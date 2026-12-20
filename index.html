@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,137 +55,389 @@ footer{text-align:center;color:#777;font-size:11px;padding:24px 10px}
   <h1>Till Finder</h1>
   <div class="subtitle">Search cakes, locations and prices</div>
 </header>
+
 <main id="app">
   <div class="search-wrap">
     <input id="search" type="search" autocomplete="off" placeholder="Search for a cake or item…" aria-label="Search cakes and items">
     <span class="search-icon">⌕</span>
   </div>
+
   <div class="controls">
     <select id="locationFilter" aria-label="Filter by location">
       <option value="">All locations</option>
     </select>
   </div>
+
   <div class="section-heading">
     <h2 id="resultsHeading">Items</h2>
     <span class="count" id="resultCount"></span>
   </div>
+
   <div id="results" class="results"></div>
   <footer>Read-only till reference</footer>
 </main>
+
 <section id="detail" class="hidden" aria-live="polite">
   <div class="detail-inner">
     <button class="back" id="backButton">‹ Back to search</button>
     <div class="label">Item details</div>
     <h2 class="detail-title" id="detailName"></h2>
+
     <div class="location-box">
       <div class="label">Location</div>
       <div class="location-path" id="detailLocation"></div>
     </div>
+
     <div class="price-box">
       <div class="label">Price</div>
       <div id="detailPrices"></div>
     </div>
   </div>
 </section>
+
 <script>
 (function(){
 "use strict";
-const embeddedDatabaseBase64 = "__TILL_ITEMS_JSON_BASE64__";
-const resultsEl=document.getElementById("results");
-const searchEl=document.getElementById("search");
-const locationEl=document.getElementById("locationFilter");
-const countEl=document.getElementById("resultCount");
-const headingEl=document.getElementById("resultsHeading");
-const detailEl=document.getElementById("detail");
-let cakes=[];
 
-function decodeDatabase(){
-  const binary=atob(embeddedDatabaseBase64);
-  const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-  return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+// ======================================
+// DATABASE CONFIGURATION
+// ======================================
+
+// Till_Items.json must be in the same
+// directory as this index.html file.
+
+const DATABASE_URL = "./Till_Items.json";
+
+// ======================================
+// ELEMENTS
+// ======================================
+
+const resultsEl = document.getElementById("results");
+const searchEl = document.getElementById("search");
+const locationEl = document.getElementById("locationFilter");
+const countEl = document.getElementById("resultCount");
+const headingEl = document.getElementById("resultsHeading");
+const detailEl = document.getElementById("detail");
+
+let cakes = [];
+
+// ======================================
+// LOAD DATABASE
+// ======================================
+
+async function loadDatabase(){
+
+  const url = DATABASE_URL +
+    (DATABASE_URL.includes("?") ? "&" : "?") +
+    "updated=" + Date.now();
+
+  const response = await fetch(url, {
+    method: "GET",
+    cache: "no-store"
+  });
+
+  if(!response.ok){
+    throw new Error(
+      "Database request failed. HTTP " + response.status
+    );
+  }
+
+  const db = await response.json();
+
+  if(!db || !Array.isArray(db.cakes)){
+    throw new Error(
+      "Till_Items.json does not contain a valid cakes array."
+    );
+  }
+
+  return db;
 }
+
+// ======================================
+// GENERAL FUNCTIONS
+// ======================================
+
 function escapeHTML(value){
-  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  return String(value ?? "").replace(/[&<>"']/g,ch=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[ch]));
 }
+
 function locationPath(item){
-  const loc=Array.isArray(item.location)?item.location.filter(Boolean):[item.location].filter(Boolean);
-  return loc.join(" › ")||"Location not set";
+
+  const loc = Array.isArray(item.location)
+    ? item.location.filter(Boolean)
+    : [item.location].filter(Boolean);
+
+  return loc.join(" › ") || "Location not set";
 }
+
 function money(value){
-  const n=Number(value);
-  return Number.isFinite(n)?new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"}).format(n):"";
+
+  const n = Number(value);
+
+  return Number.isFinite(n)
+    ? new Intl.NumberFormat("en-GB",{
+        style:"currency",
+        currency:"GBP"
+      }).format(n)
+    : "";
 }
+
 function availablePrices(item){
-  const p=item.prices||{};
-  return ["B","C","D"].map(t=>({tier:t,value:Number(p[t])})).filter(x=>Number.isFinite(x.value)&&x.value>0);
+
+  const p = item.prices || {};
+
+  return ["B","C","D"]
+    .map(t=>({
+      tier:t,
+      value:Number(p[t])
+    }))
+    .filter(x=>
+      Number.isFinite(x.value) && x.value > 0
+    );
 }
+
 function priceSummary(item){
-  const p=availablePrices(item);
-  if(!p.length)return "Price not set";
-  if(p.length===1 && Number(item.prices?.B||0)===0 && Number(item.prices?.C||0)===0 && Number(item.prices?.D||0)>0)
-    return "Final price "+money(item.prices.D);
-  if(p.length===1)return money(p[0].value);
-  return p.map(x=>x.tier+": "+money(x.value)).join(" · ");
+
+  const p = availablePrices(item);
+
+  if(!p.length){
+    return "Price not set";
+  }
+
+  // Single-price products:
+  // B = 0, C = 0, D = actual price.
+
+  if(
+    p.length === 1 &&
+    Number(item.prices?.B || 0) === 0 &&
+    Number(item.prices?.C || 0) === 0 &&
+    Number(item.prices?.D || 0) > 0
+  ){
+    return "Final price " + money(item.prices.D);
+  }
+
+  if(p.length === 1){
+    return money(p[0].value);
+  }
+
+  return p.map(x=>
+    x.tier + ": " + money(x.value)
+  ).join(" · ");
 }
+
+// ======================================
+// LOCATION FILTER
+// ======================================
+
 function buildLocationOptions(){
-  const paths=[...new Set(cakes.map(locationPath))].sort((a,b)=>a.localeCompare(b));
+
+  const paths = [
+    ...new Set(cakes.map(locationPath))
+  ].sort((a,b)=>a.localeCompare(b));
+
   paths.forEach(path=>{
-    const option=document.createElement("option");
-    option.value=path;option.textContent=path;
+
+    const option = document.createElement("option");
+
+    option.value = path;
+    option.textContent = path;
+
     locationEl.appendChild(option);
   });
 }
+
+// ======================================
+// SEARCH AND RESULTS
+// ======================================
+
 function render(){
-  const query=searchEl.value.trim().toLocaleLowerCase();
-  const location=locationEl.value;
-  const matches=cakes.filter(item=>{
-    const name=String(item.name||"").toLocaleLowerCase();
-    const path=locationPath(item);
-    return (!query||name.includes(query)||path.toLocaleLowerCase().includes(query))&&(!location||path===location);
-  }).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-  resultsEl.innerHTML="";
-  countEl.textContent=matches.length+" item"+(matches.length===1?"":"s");
-  headingEl.textContent=query?"Search results":"Items";
+
+  const query = searchEl.value
+    .trim()
+    .toLocaleLowerCase();
+
+  const location = locationEl.value;
+
+  const matches = cakes.filter(item=>{
+
+    const name = String(item.name || "")
+      .toLocaleLowerCase();
+
+    const path = locationPath(item);
+
+    return (
+      (!query ||
+        name.includes(query) ||
+        path.toLocaleLowerCase().includes(query)
+      ) &&
+      (!location || path === location)
+    );
+
+  }).sort((a,b)=>
+    String(a.name || "").localeCompare(
+      String(b.name || "")
+    )
+  );
+
+  resultsEl.innerHTML = "";
+
+  countEl.textContent =
+    matches.length +
+    " item" +
+    (matches.length === 1 ? "" : "s");
+
+  headingEl.textContent =
+    query ? "Search results" : "Items";
+
   if(!matches.length){
-    resultsEl.innerHTML='<div class="empty">No matching items found.</div>';
+
+    resultsEl.innerHTML =
+      '<div class="empty">No matching items found.</div>';
+
     return;
   }
+
   matches.forEach(item=>{
-    const button=document.createElement("button");
-    button.className="result";
-    button.type="button";
-    button.innerHTML='<div class="result-top"><span class="result-name">'+escapeHTML(item.name||"Unnamed item")+'</span><span class="result-price">'+escapeHTML(priceSummary(item))+'</span></div><div class="result-location">'+escapeHTML(locationPath(item))+'</div>';
-    button.addEventListener("click",()=>showDetail(item));
+
+    const button = document.createElement("button");
+
+    button.className = "result";
+    button.type = "button";
+
+    button.innerHTML =
+      '<div class="result-top">' +
+        '<span class="result-name">' +
+          escapeHTML(item.name || "Unnamed item") +
+        '</span>' +
+        '<span class="result-price">' +
+          escapeHTML(priceSummary(item)) +
+        '</span>' +
+      '</div>' +
+      '<div class="result-location">' +
+        escapeHTML(locationPath(item)) +
+      '</div>';
+
+    button.addEventListener("click",()=>{
+      showDetail(item);
+    });
+
     resultsEl.appendChild(button);
   });
 }
+
+// ======================================
+// ITEM DETAILS
+// ======================================
+
 function showDetail(item){
-  document.getElementById("detailName").textContent=item.name||"Unnamed item";
-  document.getElementById("detailLocation").textContent=locationPath(item);
-  const target=document.getElementById("detailPrices");
-  const p=availablePrices(item);
+
+  document.getElementById("detailName").textContent =
+    item.name || "Unnamed item";
+
+  document.getElementById("detailLocation").textContent =
+    locationPath(item);
+
+  const target = document.getElementById("detailPrices");
+
+  const p = availablePrices(item);
+
   if(!p.length){
-    target.innerHTML='<div class="no-price">No price recorded.</div>';
-  }else if(p.length===1&&Number(item.prices?.B||0)===0&&Number(item.prices?.C||0)===0&&Number(item.prices?.D||0)>0){
-    target.innerHTML='<div class="final-price">'+money(item.prices.D)+'</div><div class="no-price">Final price</div>';
+
+    target.innerHTML =
+      '<div class="no-price">No price recorded.</div>';
+
+  }else if(
+    p.length === 1 &&
+    Number(item.prices?.B || 0) === 0 &&
+    Number(item.prices?.C || 0) === 0 &&
+    Number(item.prices?.D || 0) > 0
+  ){
+
+    target.innerHTML =
+      '<div class="final-price">' +
+        money(item.prices.D) +
+      '</div>' +
+      '<div class="no-price">Final price</div>';
+
   }else{
-    target.innerHTML='<div class="price-list">'+p.map(x=>'<div class="price-row"><span class="price-tier">Price '+x.tier+'</span><span class="price-value">'+money(x.value)+'</span></div>').join("")+'</div>';
+
+    target.innerHTML =
+      '<div class="price-list">' +
+        p.map(x=>
+          '<div class="price-row">' +
+            '<span class="price-tier">Price ' +
+              x.tier +
+            '</span>' +
+            '<span class="price-value">' +
+              money(x.value) +
+            '</span>' +
+          '</div>'
+        ).join("") +
+      '</div>';
   }
+
   detailEl.classList.remove("hidden");
 }
-function hideDetail(){detailEl.classList.add("hidden");}
-document.getElementById("backButton").addEventListener("click",hideDetail);
-searchEl.addEventListener("input",render);
-locationEl.addEventListener("change",render);
-try{
-  const db=decodeDatabase();
-  if(!db||!Array.isArray(db.cakes))throw new Error("The JSON file does not contain a valid cakes array.");
-  cakes=db.cakes.filter(item=>item&&typeof item==="object");
-  buildLocationOptions();
-  render();
-}catch(error){
-  document.getElementById("app").innerHTML='<div class="error"><strong>Could not load Till_Items.json</strong><br>'+escapeHTML(error.message)+'</div>';
+
+function hideDetail(){
+  detailEl.classList.add("hidden");
 }
+
+// ======================================
+// EVENT LISTENERS
+// ======================================
+
+document.getElementById("backButton")
+  .addEventListener("click",hideDetail);
+
+searchEl.addEventListener("input",render);
+
+locationEl.addEventListener("change",render);
+
+// ======================================
+// START WEBSITE
+// ======================================
+
+async function startWebsite(){
+
+  try{
+
+    const db = await loadDatabase();
+
+    cakes = db.cakes.filter(item=>
+      item && typeof item === "object"
+    );
+
+    buildLocationOptions();
+    render();
+
+  }catch(error){
+
+    console.error("Till Finder error:",error);
+
+    document.getElementById("app").innerHTML =
+      '<div class="error">' +
+        '<strong>Could not load Till_Items.json</strong><br>' +
+        escapeHTML(error.message) +
+        '<br><br>' +
+        'Check your internet connection and make sure ' +
+        'Till_Items.json is in the same directory as index.html.' +
+        '<br><br>' +
+        '<button type="button" onclick="location.reload()">' +
+          'Try again' +
+        '</button>' +
+      '</div>';
+  }
+}
+
+startWebsite();
+
 })();
 </script>
 </body>
