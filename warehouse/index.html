@@ -156,6 +156,11 @@ th,td {
   padding:10px 0;
   border-bottom:1px solid var(--border);
 }
+.auth-intro {
+  font-size:14px;
+  line-height:1.5;
+  margin-bottom:20px;
+}
 @media(max-width:550px) {
   main {padding:12px}
   header {padding:13px}
@@ -178,28 +183,103 @@ th,td {
 
 <section id="authSection" class="auth panel">
   <h2 id="authTitle">Welcome back</h2>
-  <p class="muted">Sign in to access warehouse stock.</p>
+  <p class="muted auth-intro" id="authDescription">
+    Sign in using your username and six-digit PIN.
+  </p>
+
+  <!-- REGISTRATION FIELDS -->
 
   <div id="registerFields" class="hidden">
-    <label>Full name</label>
-    <input id="registerName" placeholder="Your full name">
+
+    <label>First name</label>
+    <input
+      id="registerName"
+      type="text"
+      placeholder="e.g. Lewis"
+      autocomplete="given-name"
+    >
+
+    <label>Surname or surname initial</label>
+    <input
+      id="registerSurname"
+      type="text"
+      placeholder="e.g. Richardson or R"
+      autocomplete="family-name"
+    >
+
+    <label>Department</label>
+    <select id="registerDepartment">
+      <option value="">Choose department</option>
+      <option value="foh">Front of House (FOH)</option>
+      <option value="boh">Back of House (BOH)</option>
+    </select>
+
+    <label>Create six-digit PIN</label>
+    <input
+      id="registerPin"
+      type="password"
+      inputmode="numeric"
+      maxlength="6"
+      pattern="[0-9]{6}"
+      placeholder="Six-digit PIN"
+      autocomplete="new-password"
+    >
+
+    <label>Confirm six-digit PIN</label>
+    <input
+      id="registerConfirmPin"
+      type="password"
+      inputmode="numeric"
+      maxlength="6"
+      pattern="[0-9]{6}"
+      placeholder="Enter PIN again"
+      autocomplete="new-password"
+    >
+
   </div>
 
-  <label>Email address</label>
-  <input id="authEmail" type="email" placeholder="name@example.com">
+  <!-- LOGIN FIELDS -->
 
-  <label>Password</label>
-  <input id="authPassword" type="password" placeholder="Password">
+  <div id="loginFields">
+
+    <label>Username</label>
+    <input
+      id="authUsername"
+      type="text"
+      placeholder="e.g. Lewis R"
+      autocomplete="username"
+      autocapitalize="none"
+    >
+
+    <label>Six-digit PIN</label>
+    <input
+      id="authPin"
+      type="password"
+      inputmode="numeric"
+      maxlength="6"
+      placeholder="Enter your PIN"
+      autocomplete="current-password"
+    >
+
+  </div>
 
   <div id="message"></div>
 
-  <button id="authButton" style="width:100%" onclick="authenticate()">
+  <button
+    id="authButton"
+    style="width:100%"
+    onclick="authenticate()"
+  >
     Sign in
   </button>
 
   <p style="text-align:center;margin-top:18px">
-    <button class="secondary" id="switchAuth" onclick="toggleAuth()">
-      Create an account
+    <button
+      class="secondary"
+      id="switchAuth"
+      onclick="toggleAuth()"
+    >
+      Request an account
     </button>
   </p>
 </section>
@@ -388,8 +468,48 @@ let products = [];
 let basket = {};
 let registering = false;
 
+/* =====================================================
+   EDGE FUNCTION CONNECTION
+===================================================== */
+
+async function callEdgeFunction(functionName, body) {
+  const response = await fetch(
+    `${SUPABASE_URL}/functions/v1/${functionName}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`
+      },
+      body: JSON.stringify(body)
+    }
+  );
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response.");
+  }
+
+  if (!response.ok || result.success !== true) {
+    throw new Error(
+      result.error || result.message || "The request could not be completed."
+    );
+  }
+
+  return result;
+}
+
+/* =====================================================
+   MESSAGES AND AUTHENTICATION SCREEN
+===================================================== */
+
 function message(text, type="error") {
   const el = document.getElementById("message");
+
   if (el) {
     el.className = type;
     el.textContent = text;
@@ -398,65 +518,149 @@ function message(text, type="error") {
 
 function toggleAuth() {
   registering = !registering;
-  document.getElementById("registerFields").classList.toggle("hidden",!registering);
+
+  document.getElementById("registerFields")
+    .classList.toggle("hidden", !registering);
+
+  document.getElementById("loginFields")
+    .classList.toggle("hidden", registering);
+
   document.getElementById("authTitle").textContent =
     registering ? "Request an account" : "Welcome back";
+
+  document.getElementById("authDescription").textContent =
+    registering
+      ? "Complete the details below to request access to the warehouse."
+      : "Sign in using your username and six-digit PIN.";
+
   document.getElementById("authButton").textContent =
     registering ? "Register" : "Sign in";
+
   document.getElementById("switchAuth").textContent =
-    registering ? "Back to sign in" : "Create an account";
+    registering ? "Back to sign in" : "Request an account";
+
   message("");
 }
 
+/* =====================================================
+   LOGIN AND REGISTRATION
+===================================================== */
+
 async function authenticate() {
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
-
-  if (!email || !password) {
-    message("Enter your email address and password.");
-    return;
-  }
-
   const button = document.getElementById("authButton");
+
   button.disabled = true;
   message("Please wait...", "muted");
 
   try {
     if (registering) {
-      const fullName = document.getElementById("registerName").value.trim();
-
-      if (!fullName) {
-        message("Enter your full name.");
-        return;
-      }
-
-      const {data,error} = await db.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {full_name:fullName}
-        }
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        await checkUser();
-      } else {
-        message("Registration submitted. Check your email if verification is required. Your account must also be approved by an administrator.", "success");
-      }
-
+      await registerUser();
     } else {
-      const {error} = await db.auth.signInWithPassword({email,password});
-      if (error) throw error;
-      await checkUser();
+      await loginUser();
     }
-  } catch(e) {
-    message(e.message);
+  } catch (error) {
+    message(error.message || "Something went wrong.");
   } finally {
     button.disabled = false;
   }
 }
+
+async function loginUser() {
+  const username = document.getElementById("authUsername").value.trim();
+  const pin = document.getElementById("authPin").value;
+
+  if (!username || !/^\d{6}$/.test(pin)) {
+    throw new Error("Enter your username and six-digit PIN.");
+  }
+
+  const result = await callEdgeFunction("login-user", {
+    username,
+    pin
+  });
+
+  if (
+    !result.session ||
+    !result.session.access_token ||
+    !result.session.refresh_token
+  ) {
+    throw new Error("The login service returned an incomplete session.");
+  }
+
+  const {error} = await db.auth.setSession({
+    access_token: result.session.access_token,
+    refresh_token: result.session.refresh_token
+  });
+
+  if (error) throw error;
+
+  await checkUser();
+}
+
+async function registerUser() {
+  const firstName =
+    document.getElementById("registerName").value.trim();
+
+  const surnameInitial =
+    document.getElementById("registerSurname").value.trim();
+
+  const department =
+    document.getElementById("registerDepartment").value;
+
+  const pin =
+    document.getElementById("registerPin").value;
+
+  const confirmPin =
+    document.getElementById("registerConfirmPin").value;
+
+  if (!firstName || !surnameInitial || !department) {
+    throw new Error("Complete all registration fields.");
+  }
+
+  if (!/^\d{6}$/.test(pin)) {
+    throw new Error("Your PIN must contain exactly six digits.");
+  }
+
+  if (pin !== confirmPin) {
+    throw new Error("The PINs do not match.");
+  }
+
+  const result = await callEdgeFunction("register-user", {
+    firstName,
+    surnameInitial,
+    department,
+    pin,
+    confirmPin
+  });
+
+  document.getElementById("registerName").value = "";
+  document.getElementById("registerSurname").value = "";
+  document.getElementById("registerDepartment").value = "";
+  document.getElementById("registerPin").value = "";
+  document.getElementById("registerConfirmPin").value = "";
+
+  message(
+    `${result.message} Your username is: ${result.username}`,
+    "success"
+  );
+
+  document.getElementById("authTitle").textContent =
+    "Registration submitted";
+
+  document.getElementById("authDescription").textContent =
+    "Your account must be approved by an administrator before you can sign in.";
+
+  document.getElementById("authButton").classList.add("hidden");
+  document.getElementById("switchAuth").textContent = "Back to sign in";
+  document.getElementById("switchAuth").onclick = function() {
+    document.getElementById("authButton").classList.remove("hidden");
+    document.getElementById("switchAuth").onclick = toggleAuth;
+    toggleAuth();
+  };
+}
+
+/* =====================================================
+   LOAD AND CHECK CURRENT USER
+===================================================== */
 
 async function checkUser() {
   const {data:{user},error:authError} = await db.auth.getUser();
@@ -470,12 +674,15 @@ async function checkUser() {
 
   const {data,error} = await db
     .from("profiles")
-    .select("id,full_name,role,approval_status")
+    .select("id,full_name,username,role,approval_status")
     .eq("id",user.id)
     .single();
 
   if (error || !data) {
-    showWaiting("Your profile could not be loaded. Please contact an administrator.");
+    showWaiting(
+      "Profile unavailable",
+      "Your profile could not be loaded. Please contact an administrator."
+    );
     return;
   }
 
@@ -483,9 +690,15 @@ async function checkUser() {
 
   if (profile.approval_status !== "approved") {
     if (profile.approval_status === "rejected") {
-      showWaiting("Registration rejected","Your registration has been rejected. Please contact an administrator.");
+      showWaiting(
+        "Registration rejected",
+        "Your registration has been rejected. Please contact an administrator."
+      );
     } else {
-      showWaiting("Account awaiting approval","Your registration has been received. An administrator must approve your account before you can access warehouse stock.");
+      showWaiting(
+        "Account awaiting approval",
+        "Your registration has been received. An administrator must approve your account before you can access warehouse stock."
+      );
     }
     return;
   }
@@ -508,16 +721,20 @@ function showWaiting(title,text) {
   document.getElementById("waitingText").textContent = text;
 }
 
+/* =====================================================
+   MAIN APPLICATION
+===================================================== */
+
 async function showApp() {
   document.getElementById("authSection").classList.add("hidden");
   document.getElementById("waitingSection").classList.add("hidden");
   document.getElementById("appSection").classList.remove("hidden");
 
-  document.getElementById("headerUser").textContent =
-    profile.full_name || currentUser.email;
+  const displayName = profile.full_name || profile.username || "User";
 
+  document.getElementById("headerUser").textContent = displayName;
   document.getElementById("welcomeText").textContent =
-    "Welcome, " + (profile.full_name || "User");
+    "Welcome, " + displayName;
 
   document.getElementById("roleText").textContent =
     "Role: " + profile.role;
@@ -525,7 +742,9 @@ async function showApp() {
   const isAdmin = profile.role === "admin";
   const isManager = profile.role === "manager";
 
-  document.getElementById("adminTab").classList.toggle("hidden",!isAdmin && !isManager);
+  document.getElementById("adminTab")
+    .classList.toggle("hidden", !isAdmin && !isManager);
+
   document.getElementById("adminTab").textContent =
     isAdmin ? "Admin" : "Management";
 
@@ -534,17 +753,21 @@ async function showApp() {
 
 async function logout() {
   await db.auth.signOut();
+
   currentUser = null;
   profile = null;
   basket = {};
+
   showAuth();
 }
 
 function showTab(tab,button) {
   const tabs = ["dashboard","stock","basket","history","admin"];
+
   tabs.forEach(t => {
     const element = document.getElementById(t+"Tab") ||
       document.getElementById("adminTabContent");
+
     if (element) element.classList.add("hidden");
   });
 
@@ -554,13 +777,19 @@ function showTab(tab,button) {
 
   if (target) target.classList.remove("hidden");
 
-  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tabs button")
+    .forEach(b => b.classList.remove("active"));
+
   if (button) button.classList.add("active");
 
   if (tab === "history") loadHistory();
   if (tab === "admin") loadPendingUsers();
   if (tab === "basket") renderBasket();
 }
+
+/* =====================================================
+   STOCK DATA
+===================================================== */
 
 async function loadData() {
   const [catResult,productResult,stockResult] = await Promise.all([
@@ -578,7 +807,7 @@ async function loadData() {
 
   products = (productResult.data || []).map(p => {
     const level = stock.find(s => s.product_id === p.id);
-    return {...p,quantity:level ? level.quantity : 0};
+    return {...p,quantity:level ? Number(level.quantity) : 0};
   });
 
   populateCategoryFilters();
@@ -601,6 +830,7 @@ function populateCategoryFilters() {
 
 function updateStats() {
   document.getElementById("statProducts").textContent = products.length;
+
   document.getElementById("statUnits").textContent =
     products.reduce((a,p) => a + Number(p.quantity),0);
 
@@ -653,6 +883,10 @@ function renderProducts() {
   }).join("");
 }
 
+/* =====================================================
+   BASKET
+===================================================== */
+
 function addToBasket(id,type) {
   const input = document.getElementById("qty-"+id);
   const quantity = Number(input.value);
@@ -694,6 +928,7 @@ function renderBasket() {
 
   container.innerHTML = entries.map(([id,item]) => {
     const p = products.find(x => x.id === id);
+
     return `
       <div class="basket-item">
         <div>
@@ -713,6 +948,7 @@ function removeBasketItem(id) {
 
 function clearBasket() {
   if (!confirm("Clear the basket?")) return;
+
   basket = {};
   updateBasketCount();
   renderBasket();
@@ -720,6 +956,7 @@ function clearBasket() {
 
 async function confirmBasket() {
   const entries = Object.entries(basket);
+
   if (!entries.length) return alert("Your basket is empty.");
 
   const notes = document.getElementById("movementNotes").value.trim();
@@ -747,10 +984,15 @@ async function confirmBasket() {
   updateBasketCount();
 
   alert("Stock movements recorded successfully.");
+
   await loadData();
   renderBasket();
   showTab("dashboard",document.querySelector(".tabs button"));
 }
+
+/* =====================================================
+   MOVEMENT HISTORY
+===================================================== */
 
 async function loadHistory() {
   const {data,error} = await db
@@ -769,6 +1011,7 @@ async function loadHistory() {
 
   document.getElementById("historyRows").innerHTML = rows.map(m => {
     const p = products.find(x => x.id === m.product_id);
+
     return `
       <tr>
         <td>${new Date(m.created_at).toLocaleString("en-GB")}</td>
@@ -780,6 +1023,10 @@ async function loadHistory() {
       </tr>`;
   }).join("") || '<tr><td colspan="6">No movements recorded.</td></tr>';
 }
+
+/* =====================================================
+   ADMINISTRATION
+===================================================== */
 
 async function loadPendingUsers() {
   const container = document.getElementById("pendingUsers");
@@ -839,6 +1086,10 @@ function rejectUser(id) {
   updateApproval(id,"rejected");
 }
 
+/* =====================================================
+   PRODUCTS AND CATEGORIES
+===================================================== */
+
 async function addProduct() {
   const name = document.getElementById("newProductName").value.trim();
   const sku = document.getElementById("newProductSku").value.trim();
@@ -889,6 +1140,10 @@ async function addCategory() {
   await loadData();
 }
 
+/* =====================================================
+   UTILITIES AND SESSION STARTUP
+===================================================== */
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;",
@@ -900,9 +1155,7 @@ function escapeHTML(value) {
 }
 
 db.auth.onAuthStateChange((event,session) => {
-  if (session && !currentUser) {
-    setTimeout(checkUser,0);
-  } else if (!session) {
+  if (event === "SIGNED_OUT") {
     currentUser = null;
     profile = null;
     showAuth();
@@ -911,8 +1164,12 @@ db.auth.onAuthStateChange((event,session) => {
 
 (async function start() {
   const {data:{session}} = await db.auth.getSession();
-  if (session) await checkUser();
-  else showAuth();
+
+  if (session) {
+    await checkUser();
+  } else {
+    showAuth();
+  }
 })();
 </script>
 
