@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>View Stock | Warehouse</title>
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../../assets/stocktracker/js/auth.js"></script>
+  <script src="../../../assets/stocktracker/js/permissions.js"></script>
+  <script src="../../../assets/stocktracker/js/locations.js"></script>
+  <script src="../../../assets/stocktracker/js/stock.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <a href="index.html" class="home-link">⌂</a>
+      <h1>View Stock</h1>
+      <p>Warehouse inventory</p>
+    </div>
+    <div class="header-actions">
+      <span id="headerUser">Loading...</span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="page-heading">
+        <div>
+          <h2>Current stock</h2>
+          <p>View products and their current quantities.</p>
+        </div>
+        <label>
+          Location
+          <select id="locationSelector"></select>
+        </label>
+      </div>
+
+      <div class="toolbar">
+        <input id="searchStock" type="search" placeholder="Search products or SKU...">
+        <button id="refreshStock" type="button">Refresh</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody">
+            <tr><td colspan="5">Loading stock...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p id="pageMessage" class="notice" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    (async function () {
+      const db = window.stockTrackerDb;
+      const message = document.getElementById("pageMessage");
+
+      if (!db) {
+        message.textContent = "Database connection unavailable.";
+        return;
+      }
+
+      const { data: sessionData } = await db.auth.getSession();
+
+      if (!sessionData.session) {
+        window.location.href = "../../index.html";
+        return;
+      }
+
+      const { data: profile, error } = await db
+        .from("profiles")
+        .select("id,full_name,username,approval_status")
+        .eq("id", sessionData.session.user.id)
+        .single();
+
+      if (error || !profile || profile.approval_status !== "approved") {
+        await db.auth.signOut();
+        window.location.href = "../../index.html";
+        return;
+      }
+
+      document.getElementById("headerUser").textContent =
+        profile.full_name || profile.username || "User";
+
+      const permissionsLoaded = await window.StockTrackerPermissions.load();
+
+      if (!permissionsLoaded) {
+        message.textContent = "Could not load your permissions.";
+        return;
+      }
+
+      await window.StockTrackerLocations.load();
+
+      const locationId = window.StockTrackerLocations.getCurrentId();
+
+      if (!window.StockTrackerPermissions.hasLocationPermission("view_stock", locationId)) {
+        message.textContent = "You do not have permission to view stock at this location.";
+        document.querySelector(".table-wrap").style.display = "none";
+        return;
+      }
+
+      await window.StockTrackerStock.load();
+      window.StockTrackerStock.render();
+
+      document.getElementById("refreshStock").addEventListener("click", async () => {
+        await window.StockTrackerStock.load();
+        window.StockTrackerStock.render();
+      });
+
+      document.getElementById("searchStock").addEventListener("input", (event) => {
+        const query = event.target.value.toLowerCase();
+
+        document.querySelectorAll("#stockTableBody tr").forEach((row) => {
+          row.style.display = row.textContent.toLowerCase().includes(query)
+            ? ""
+            : "none";
+        });
+      });
+
+      document.getElementById("locationSelector").addEventListener("change", async () => {
+        const selectedId = document.getElementById("locationSelector").value;
+        window.StockTrackerLocations.setCurrent(selectedId);
+
+        const allowed = window.StockTrackerPermissions.hasLocationPermission(
+          "view_stock",
+          selectedId
+        );
+
+        document.querySelector(".table-wrap").style.display = allowed ? "" : "none";
+
+        if (allowed) {
+          await window.StockTrackerStock.load();
+          window.StockTrackerStock.render();
+          message.textContent = "";
+        } else {
+          message.textContent = "You do not have permission to view stock at this location.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
