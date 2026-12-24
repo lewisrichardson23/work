@@ -1,3 +1,7 @@
+/* =========================================================
+   STOCKTRACKER - AUTHENTICATION
+   File: assets/stocktracker/js/auth.js
+   ========================================================= */
 
 (function () {
   "use strict";
@@ -11,9 +15,10 @@
   let isRegistering = false;
   let currentUser = null;
   let checkingUser = false;
+  let initialised = false;
 
   function getDb() {
-    return window.stockTrackerDb;
+    return window.stockTrackerDb || null;
   }
 
   function element(id) {
@@ -22,38 +27,59 @@
 
   function setVisible(id, visible) {
     const el = element(id);
+
     if (el) {
       el.style.display = visible ? "" : "none";
+      el.classList.toggle("hidden", !visible);
     }
   }
 
-  function setMessage(message, type) {
+  function setMessage(message, type = "") {
     const el = element("message");
+
     if (!el) return;
 
     el.textContent = message || "";
-    el.className = type || "";
+    el.className = type;
   }
 
   function setButtonLoading(loading) {
     const button = element("authButton");
+
     if (!button) return;
 
     button.disabled = loading;
 
     if (loading) {
-      button.dataset.originalText = button.textContent;
+      if (!button.dataset.originalText) {
+        button.dataset.originalText =
+          button.textContent;
+      }
+
       button.textContent = isRegistering
         ? "Creating account..."
         : "Signing in...";
     } else {
       button.textContent =
         button.dataset.originalText ||
-        (isRegistering ? "Create account" : "Sign in");
+        (isRegistering
+          ? "Create account"
+          : "Sign in");
+
+      delete button.dataset.originalText;
     }
   }
 
-  async function callEdgeFunction(functionName, payload) {
+  function normaliseUsername(value) {
+    return String(value || "")
+      .trim()
+      .toLowerCase();
+  }
+
+  async function callEdgeFunction(
+    functionName,
+    payload
+  ) {
     const response = await fetch(
       `${SUPABASE_URL}/functions/v1/${functionName}`,
       {
@@ -71,11 +97,17 @@
 
     try {
       result = await response.json();
-    } catch (error) {
-      throw new Error("The server returned an invalid response.");
+    } catch {
+      throw new Error(
+        "The server returned an invalid response."
+      );
     }
 
-    if (!response.ok || !result || result.success !== true) {
+    if (
+      !response.ok ||
+      !result ||
+      result.success !== true
+    ) {
       throw new Error(
         result?.error ||
         result?.message ||
@@ -89,7 +121,7 @@
   function toggleAuth() {
     isRegistering = !isRegistering;
 
-    setMessage("", "");
+    setMessage("");
 
     setVisible("registerFields", isRegistering);
     setVisible("loginFields", !isRegistering);
@@ -125,123 +157,228 @@
   }
 
   async function authenticate() {
+    if (isRegistering) {
+      return registerUser();
+    }
+
+    return loginUser();
+  }
+
+  async function loginUser() {
     const db = getDb();
 
     if (!db) {
-      setMessage("The application has not finished loading. Please refresh.", "error");
+      setMessage(
+        "The application has not finished loading. Please refresh.",
+        "error"
+      );
       return;
     }
 
-    setMessage("", "");
+    const username = normaliseUsername(
+      element("authUsername")?.value
+    );
+
+    const pin = String(
+      element("authPin")?.value || ""
+    ).trim();
+
+    if (!username || !pin) {
+      setMessage(
+        "Enter your username and PIN.",
+        "error"
+      );
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pin)) {
+      setMessage(
+        "Your PIN must contain exactly 6 digits.",
+        "error"
+      );
+      return;
+    }
+
+    setMessage("");
     setButtonLoading(true);
 
     try {
-      if (isRegistering) {
-        await registerUser();
-      } else {
-        await loginUser();
+      const result = await callEdgeFunction(
+        "login-user",
+        {
+          username,
+          pin
+        }
+      );
+
+      if (
+        !result.session?.access_token ||
+        !result.session?.refresh_token
+      ) {
+        throw new Error(
+          "The server did not return a valid login session."
+        );
       }
+
+      const { error } = await db.auth.setSession({
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token
+      });
+
+      if (error) throw error;
+
+      await checkUser();
+
     } catch (error) {
-      console.error("StockTracker authentication error:", error);
-      setMessage(error.message || "Something went wrong. Please try again.", "error");
+      console.error(
+        "StockTracker login error:",
+        error
+      );
+
+      setMessage(
+        error.message ||
+        "Could not sign in. Please try again.",
+        "error"
+      );
     } finally {
       setButtonLoading(false);
     }
   }
 
-  async function loginUser() {
-    const username = element("authUsername")?.value.trim();
-    const pin = element("authPin")?.value.trim();
+  async function registerUser() {
+    const firstName = element("registerName")
+      ?.value.trim();
 
-    if (!username || !pin) {
-      throw new Error("Enter your username and PIN.");
-    }
+    const surnameInitial = element("registerSurname")
+      ?.value.trim();
 
-    if (!/^\d{6}$/.test(pin)) {
-      throw new Error("Your PIN must contain exactly 6 digits.");
-    }
+    const department = element("registerDepartment")
+      ?.value;
 
-    const result = await callEdgeFunction("login-user", {
-      username,
-      pin
-    });
+    const pin = String(
+      element("registerPin")?.value || ""
+    ).trim();
+
+    const confirmPin = String(
+      element("registerConfirmPin")?.value || ""
+    ).trim();
 
     if (
-      !result.session ||
-      !result.session.access_token ||
-      !result.session.refresh_token
+      !firstName ||
+      !surnameInitial ||
+      !department ||
+      !pin ||
+      !confirmPin
     ) {
-      throw new Error("The server did not return a valid login session.");
+      setMessage(
+        "Complete all registration fields.",
+        "error"
+      );
+      return;
     }
 
-    const db = getDb();
-
-    const { error } = await db.auth.setSession({
-      access_token: result.session.access_token,
-      refresh_token: result.session.refresh_token
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    await checkUser();
-  }
-
-  async function registerUser() {
-    const firstName = element("registerName")?.value.trim();
-    const surnameInitial = element("registerSurname")?.value.trim();
-    const department = element("registerDepartment")?.value;
-    const pin = element("registerPin")?.value.trim();
-    const confirmPin = element("registerConfirmPin")?.value.trim();
-
-    if (!firstName || !surnameInitial || !department || !pin || !confirmPin) {
-      throw new Error("Complete all registration fields.");
+    if (!["foh", "boh"].includes(department)) {
+      setMessage(
+        "Select a valid department.",
+        "error"
+      );
+      return;
     }
 
     if (!/^\d{6}$/.test(pin)) {
-      throw new Error("Your PIN must contain exactly 6 digits.");
+      setMessage(
+        "Your PIN must contain exactly 6 digits.",
+        "error"
+      );
+      return;
     }
 
     if (pin !== confirmPin) {
-      throw new Error("Your PIN entries do not match.");
+      setMessage(
+        "Your PIN entries do not match.",
+        "error"
+      );
+      return;
     }
 
-    const result = await callEdgeFunction("register-user", {
-      firstName,
-      surnameInitial,
-      department,
-      pin,
-      confirmPin
-    });
+    setButtonLoading(true);
+    setMessage("");
 
-    const username = result.username || "";
+    try {
+      const result = await callEdgeFunction(
+        "register-user",
+        {
+          firstName,
+          surnameInitial,
+          department,
+          pin,
+          confirmPin
+        }
+      );
 
-    setMessage(
-      result.message ||
-      `Registration submitted. Your username is ${username}. Your account must be approved before you can sign in.`,
-      "success"
-    );
+      if (element("registerPin")) {
+        element("registerPin").value = "";
+      }
 
-    const usernameField = element("authUsername");
-    if (usernameField && username) {
-      usernameField.value = username;
+      if (element("registerConfirmPin")) {
+        element("registerConfirmPin").value = "";
+      }
+
+      if (result.username && element("authUsername")) {
+        element("authUsername").value =
+          result.username;
+      }
+
+      isRegistering = false;
+
+      setVisible("registerFields", false);
+      setVisible("loginFields", true);
+
+      const title = element("authTitle");
+      const description = element("authDescription");
+      const button = element("authButton");
+      const switchButton = element("switchAuth");
+
+      if (title) title.textContent = "Welcome back";
+
+      if (description) {
+        description.textContent =
+          "Sign in to access StockTracker.";
+      }
+
+      if (button) button.textContent = "Sign in";
+
+      if (switchButton) {
+        switchButton.textContent =
+          "Need an account? Register";
+      }
+
+      setMessage(
+        result.message ||
+        `Registration submitted. Your username is ${result.username || "shown above"}. Your account must be approved before you can sign in.`,
+        "success"
+      );
+
+    } catch (error) {
+      console.error(
+        "StockTracker registration error:",
+        error
+      );
+
+      setMessage(
+        error.message ||
+        "Could not submit registration.",
+        "error"
+      );
+    } finally {
+      setButtonLoading(false);
     }
-
-    const pinField = element("registerPin");
-    const confirmField = element("registerConfirmPin");
-
-    if (pinField) pinField.value = "";
-    if (confirmField) confirmField.value = "";
-
-    isRegistering = true;
-    toggleAuth();
   }
 
   async function checkUser() {
     const db = getDb();
 
-    if (!db || checkingUser) return;
+    if (!db || checkingUser) return null;
 
     checkingUser = true;
 
@@ -254,21 +391,41 @@
       if (userError || !user) {
         currentUser = null;
         showAuth();
-        return;
+        return null;
       }
 
-      const { data: profile, error: profileError } = await db
-        .from("profiles")
-        .select("id,full_name,username,role,approval_status")
-        .eq("id", user.id)
-        .single();
+      const { data: profile, error: profileError } =
+        await db
+          .from("profiles")
+          .select(`
+            id,
+            full_name,
+            username,
+            role,
+            department,
+            approval_status,
+            is_active,
+            must_change_password
+          `)
+          .eq("id", user.id)
+          .single();
 
       if (profileError || !profile) {
-        console.error("Could not load user profile:", profileError);
+        console.error(
+          "Could not load user profile:",
+          profileError
+        );
+
         await db.auth.signOut();
+
         showAuth();
-        setMessage("Your account profile could not be loaded. Please contact a manager.", "error");
-        return;
+
+        setMessage(
+          "Your account profile could not be loaded. Please contact a manager.",
+          "error"
+        );
+
+        return null;
       }
 
       currentUser = {
@@ -281,7 +438,8 @@
           "Registration not approved",
           "Your registration has not been approved. Please speak to a manager."
         );
-        return;
+
+        return null;
       }
 
       if (profile.approval_status !== "approved") {
@@ -289,13 +447,32 @@
           "Awaiting approval",
           "Your registration has been received. A manager must approve your account before you can access StockTracker."
         );
-        return;
+
+        return null;
+      }
+
+      if (profile.is_active === false) {
+        showWaiting(
+          "Account inactive",
+          "Your account is currently inactive. Please speak to a manager."
+        );
+
+        return null;
       }
 
       showApp(profile);
+
+      return profile;
+
     } catch (error) {
-      console.error("StockTracker profile check failed:", error);
+      console.error(
+        "StockTracker profile check failed:",
+        error
+      );
+
       showAuth();
+      return null;
+
     } finally {
       checkingUser = false;
     }
@@ -307,10 +484,15 @@
     setVisible("appSection", false);
 
     currentUser = null;
-    setMessage("", "");
+
+    if (!element("message")) return;
+
+    if (!element("message").classList.contains("success")) {
+      setMessage("");
+    }
   }
 
-  function showWaiting(title, text) {
+  function showWaiting(title, message) {
     setVisible("authSection", false);
     setVisible("waitingSection", true);
     setVisible("appSection", false);
@@ -318,8 +500,13 @@
     const titleElement = element("waitingTitle");
     const textElement = element("waitingText");
 
-    if (titleElement) titleElement.textContent = title;
-    if (textElement) textElement.textContent = text;
+    if (titleElement) {
+      titleElement.textContent = title;
+    }
+
+    if (textElement) {
+      textElement.textContent = message;
+    }
   }
 
   function showApp(profile) {
@@ -327,85 +514,139 @@
     setVisible("waitingSection", false);
     setVisible("appSection", true);
 
-    const fullName = profile.full_name || profile.username || "User";
+    const fullName =
+      profile.full_name ||
+      profile.username ||
+      "User";
+
     const role = profile.role || "staff";
 
     const headerUser = element("headerUser");
     const welcomeText = element("welcomeText");
     const roleText = element("roleText");
 
-    if (headerUser) headerUser.textContent = fullName;
-    if (welcomeText) welcomeText.textContent = `Welcome, ${fullName}`;
-    if (roleText) roleText.textContent = role;
+    if (headerUser) {
+      headerUser.textContent = fullName;
+    }
+
+    if (welcomeText) {
+      welcomeText.textContent =
+        `Welcome, ${fullName}`;
+    }
+
+    if (roleText) {
+      roleText.textContent = role;
+    }
 
     const adminTab = element("adminTab");
 
     if (adminTab) {
       adminTab.style.display =
-        role === "admin" || role === "manager"
+        ["admin", "manager"].includes(role)
           ? ""
           : "none";
     }
 
-    if (typeof window.initialiseStockTracker === "function") {
+    const mustChangeBanner =
+      element("mustChangePinBanner");
+
+    if (mustChangeBanner) {
+      mustChangeBanner.style.display =
+        profile.must_change_password
+          ? ""
+          : "none";
+    }
+
+    if (
+      typeof window.initialiseStockTracker ===
+      "function"
+    ) {
       window.initialiseStockTracker(profile);
     }
+
+    window.dispatchEvent(
+      new CustomEvent("stocktracker:authenticated", {
+        detail: { profile }
+      })
+    );
   }
 
   async function logout() {
     const db = getDb();
 
-    if (db) {
+    if (!db) return;
+
+    try {
       const { error } = await db.auth.signOut();
 
-      if (error) {
-        console.error("StockTracker logout error:", error);
-        setMessage("Could not sign out. Please try again.", "error");
-        return;
-      }
-    }
+      if (error) throw error;
 
-    currentUser = null;
-    showAuth();
+      currentUser = null;
+      showAuth();
+
+    } catch (error) {
+      console.error(
+        "StockTracker logout error:",
+        error
+      );
+
+      setMessage(
+        "Could not sign out. Please try again.",
+        "error"
+      );
+    }
   }
 
-  function initialiseAuthentication() {
+  async function initialiseAuthentication() {
+    if (initialised) return;
+
+    initialised = true;
+
     const db = getDb();
 
     if (!db) {
-      console.error("StockTracker: Supabase client is unavailable.");
+      console.error(
+        "StockTracker: Supabase client is unavailable."
+      );
       return;
     }
 
-    // Restore an existing session when the page loads.
-    db.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        console.error("Could not restore session:", error);
-        showAuth();
-        return;
-      }
+    const {
+      data: { session },
+      error
+    } = await db.auth.getSession();
 
-      if (data.session) {
-        checkUser();
-      } else {
-        showAuth();
-      }
-    });
+    if (error) {
+      console.error(
+        "Could not restore session:",
+        error
+      );
 
-    // Keep the interface in sync when the session changes.
+      showAuth();
+      return;
+    }
+
+    if (session) {
+      await checkUser();
+    } else {
+      showAuth();
+    }
+
     db.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         currentUser = null;
         showAuth();
       }
 
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        Promise.resolve().then(() => checkUser());
+      if (
+        event === "SIGNED_IN" ||
+        event === "TOKEN_REFRESHED"
+      ) {
+        Promise.resolve().then(checkUser);
       }
     });
   }
 
-  // Expose functions for the existing HTML buttons and other scripts.
   window.authenticate = authenticate;
   window.toggleAuth = toggleAuth;
   window.loginUser = loginUser;
@@ -419,7 +660,8 @@
 
   window.StockTrackerAuth = Object.freeze({
     initialise: initialiseAuthentication,
-    getCurrentUser: () => currentUser
+    getCurrentUser: () => currentUser,
+    isAuthenticated: () => Boolean(currentUser)
   });
 
   if (document.readyState === "loading") {
