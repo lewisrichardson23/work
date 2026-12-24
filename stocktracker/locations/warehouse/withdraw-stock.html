@@ -2,203 +2,223 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Withdraw Stock | Warehouse</title>
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../../assets/stocktracker/js/auth.js"></script>
-  <script src="../../../assets/stocktracker/js/permissions.js"></script>
-  <script src="../../../assets/stocktracker/js/locations.js"></script>
-  <script src="../../../assets/stocktracker/js/stock.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Withdraw Stock | StockTracker</title>
+<link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../../assets/stocktracker/js/auth.js"></script>
+<script src="../../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../../assets/stocktracker/js/locations.js"></script>
+<script src="../../../assets/stocktracker/js/navigation.js"></script>
+<script src="../../../assets/stocktracker/js/stock.js"></script>
 </head>
 <body>
-<header class="header">
-  <div>
-    <a href="index.html" class="home-link">⌂</a>
-    <h1>Withdraw Stock</h1>
-    <p>Record stock removed</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
+<header>
+  <div><h1>Withdraw Stock</h1><small>Record outgoing stock</small></div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="index.html">Warehouse</a>
+    <a class="btn btn-secondary" href="/work/stocktracker/">Home</a>
+    <button class="btn btn-danger" onclick="logout()">Sign out</button>
   </div>
 </header>
+<main class="page-container">
+  <div class="page-heading">
+    <div><h1>Withdraw Stock</h1><p>Record stock leaving this location.</p></div>
+  </div>
 
-<main>
+  <div id="message" aria-live="polite"></div>
+
   <section class="panel">
-    <div class="page-heading">
-      <div>
-        <h2>Withdraw stock</h2>
-        <p>Record products removed from this location.</p>
+    <form id="withdrawForm">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="productSelect">Product</label>
+          <select id="productSelect" required>
+            <option value="">Select a product</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="availableQuantity">Available quantity</label>
+          <input id="availableQuantity" type="text" readonly value="Select a product">
+        </div>
+
+        <div class="form-group">
+          <label for="quantity">Quantity to withdraw</label>
+          <input id="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="notes">Reason / notes (optional)</label>
+          <textarea id="notes" placeholder="Enter a reason for the withdrawal"></textarea>
+        </div>
       </div>
-      <label>Location
-        <select id="locationSelector"></select>
-      </label>
-    </div>
-
-    <form id="stockForm">
-      <label for="product">Product</label>
-      <select id="product" required>
-        <option value="">Select a product</option>
-      </select>
-
-      <div class="stat">
-        <span>Current quantity</span>
-        <strong id="currentQuantity">—</strong>
-      </div>
-
-      <label for="quantity">Quantity to withdraw</label>
-      <input id="quantity" type="number" min="1" step="1" inputmode="numeric" required>
-
-      <label for="notes">Reason / notes (optional)</label>
-      <textarea id="notes" rows="3" placeholder="Enter a reason or reference"></textarea>
 
       <div class="form-actions">
-        <button type="submit" id="submitButton">Withdraw stock</button>
-        <button type="reset" class="secondary">Clear</button>
+        <button class="btn btn-danger" id="submitButton" type="submit">Withdraw Stock</button>
+        <a class="btn btn-secondary" href="index.html">Cancel</a>
       </div>
     </form>
-
-    <p id="pageMessage" class="notice" role="status"></p>
   </section>
 </main>
 
 <script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const form = document.getElementById("stockForm");
-  const productSelect = document.getElementById("product");
-  const quantityInput = document.getElementById("quantity");
-  const currentQuantity = document.getElementById("currentQuantity");
-  const message = document.getElementById("pageMessage");
-  const submitButton = document.getElementById("submitButton");
+(function () {
+  "use strict";
 
-  function say(text, type = "notice") {
-    message.textContent = text;
-    message.className = type;
+  const $ = id => document.getElementById(id);
+  let loading = false;
+  let productRows = [];
+
+  function show(message, type = "error") {
+    $("message").textContent = message;
+    $("message").className = type;
   }
 
-  if (!db) {
-    say("Database connection unavailable.", "error");
-    return;
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
   }
 
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../../index.html";
-    return;
+  function getSelectedQuantity() {
+    const id = $("productSelect").value;
+    const item = productRows.find(row => row.product_id === id);
+    return Number(item?.stock?.quantity || 0);
   }
 
-  const { data: profile, error: profileError } = await db
-    .from("profiles")
-    .select("id,full_name,username,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (profileError || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../../index.html";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  await window.StockTrackerLocations.load();
-
-  if (!await window.StockTrackerPermissions.load()) {
-    say("Could not load your permissions.", "error");
-    return;
+  function updateAvailable() {
+    const quantity = getSelectedQuantity();
+    $("availableQuantity").value = quantity;
+    $("quantity").max = quantity;
   }
 
   async function loadProducts() {
-    const locationId = window.StockTrackerLocations.getCurrentId();
+    const db = window.stockTrackerDb;
+    const locations = window.StockTrackerLocations;
+    const p = window.StockTrackerPermissions;
+    const location = locations?.getCurrent();
 
-    productSelect.innerHTML = '<option value="">Select a product</option>';
-    currentQuantity.textContent = "—";
-
-    if (!locationId || !window.StockTrackerPermissions.hasLocationPermission("withdraw_stock", locationId)) {
-      say("You do not have permission to withdraw stock at this location.", "error");
+    if (!location ||
+        location.enable_withdraw_stock === false ||
+        !p?.hasLocationPermission("withdraw_stock", location.id)) {
+      show("You do not have permission to withdraw stock at this location.");
+      $("submitButton").disabled = true;
       return;
     }
 
     const { data, error } = await db
       .from("product_locations")
       .select("product_id, products(id,name,sku,unit,active)")
-      .eq("location_id", locationId)
+      .eq("location_id", location.id)
       .eq("is_active", true);
 
     if (error) {
-      say("Could not load products.", "error");
+      show("Could not load the products assigned to this location.");
       return;
     }
 
     const products = (data || [])
       .map(row => row.products)
       .filter(product => product && product.active !== false)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a,b) => a.name.localeCompare(b.name));
 
-    products.forEach(product => {
-      const option = document.createElement("option");
-      option.value = product.id;
-      option.textContent = `${product.name}${product.sku ? " (" + product.sku + ")" : ""}`;
-      productSelect.appendChild(option);
-    });
+    await window.StockTrackerStock.load();
+
+    const stock = window.StockTrackerStock.getAll();
+
+    productRows = products.map(product => ({
+      product_id: product.id,
+      product,
+      stock: stock.find(item => item.product_id === product.id) || {
+        quantity: 0
+      }
+    }));
+
+    $("productSelect").innerHTML =
+      '<option value="">Select a product</option>' +
+      productRows.map(row =>
+        `<option value="${row.product_id}">${escapeHTML(row.product.name)}${row.product.sku ? " (" + escapeHTML(row.product.sku) + ")" : ""}</option>`
+      ).join("");
+
+    $("submitButton").disabled = false;
+    updateAvailable();
   }
 
-  await loadProducts();
+  async function initialise() {
+    const p = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations;
+    if (!p || !locations) return;
 
-  await window.StockTrackerStock.load();
-
-  productSelect.addEventListener("change", () => {
-    const quantity = window.StockTrackerStock.getProductStock(productSelect.value);
-    currentQuantity.textContent = quantity;
-    quantityInput.max = quantity;
-  });
-
-  document.getElementById("locationSelector").addEventListener("change", async event => {
-    window.StockTrackerLocations.setCurrent(event.target.value);
-    await window.StockTrackerPermissions.load();
-    await loadProducts();
-    await window.StockTrackerStock.load();
-  });
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const available = window.StockTrackerStock.getProductStock(productSelect.value);
-    const requested = Number(quantityInput.value);
-
-    if (requested > available) {
-      say(`You cannot withdraw ${requested}. Only ${available} are available.`, "error");
+    if (!await p.load()) {
+      show("Could not load permissions.");
       return;
     }
 
-    submitButton.disabled = true;
-    say("Recording withdrawal...");
+    await locations.load();
+    await loadProducts();
+  }
+
+  $("productSelect").addEventListener("change", updateAvailable);
+
+  $("withdrawForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (loading) return;
+
+    const productId = $("productSelect").value;
+    const quantity = Number($("quantity").value);
+    const available = getSelectedQuantity();
+
+    if (!productId) {
+      show("Select a product.");
+      return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      show("Enter a positive whole-number quantity.");
+      return;
+    }
+
+    if (quantity > available) {
+      show(`Only ${available} units are currently available.`);
+      return;
+    }
+
+    loading = true;
+    $("submitButton").disabled = true;
+    $("submitButton").textContent = "Withdrawing...";
 
     try {
       await window.StockTrackerStock.recordMovement({
-        productId: productSelect.value,
+        productId,
         movementType: "removal",
-        quantity: requested,
-        notes: document.getElementById("notes").value.trim()
+        quantity,
+        notes: $("notes").value.trim()
       });
 
-      form.reset();
-      currentQuantity.textContent = "—";
-      say("Stock withdrawal recorded successfully.", "success");
+      show("Stock withdrawn successfully.", "success");
+      $("withdrawForm").reset();
+      await loadProducts();
+
     } catch (error) {
-      console.error(error);
-      say(error.message || "Could not record withdrawal.", "error");
+      show(error.message || "Could not withdraw stock.");
+
     } finally {
-      submitButton.disabled = false;
+      loading = false;
+      $("submitButton").disabled = false;
+      $("submitButton").textContent = "Withdraw Stock";
     }
+  });
+
+  window.addEventListener("stocktracker:authenticated", initialise);
+  window.addEventListener("stocktracker:locationchange", loadProducts);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.StockTrackerAuth?.getCurrentUser()) initialise();
   });
 })();
 </script>
