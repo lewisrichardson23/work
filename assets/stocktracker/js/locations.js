@@ -1,3 +1,7 @@
+/* =========================================================
+   STOCKTRACKER - LOCATIONS
+   File: assets/stocktracker/js/locations.js
+   ========================================================= */
 
 (function () {
   "use strict";
@@ -7,7 +11,7 @@
   let loading = false;
 
   function getDb() {
-    return window.stockTrackerDb;
+    return window.stockTrackerDb || null;
   }
 
   function getElement(id) {
@@ -18,17 +22,21 @@
     return window.StockTrackerAuth?.getCurrentUser() || null;
   }
 
+  function getPermissions() {
+    return window.StockTrackerPermissions || null;
+  }
+
   function showMessage(message, type = "error") {
     if (typeof window.showMessage === "function") {
       window.showMessage(message, type);
       return;
     }
 
-    const element = getElement("message");
+    const target = getElement("message");
 
-    if (element) {
-      element.textContent = message;
-      element.className = type;
+    if (target) {
+      target.textContent = message;
+      target.className = type;
     } else {
       console.log(message);
     }
@@ -46,13 +54,53 @@
     return [...locations];
   }
 
+  function canAccess(locationId) {
+    const user = getCurrentUser();
+
+    if (!user) return false;
+
+    if (["admin", "manager"].includes(user.role)) {
+      return true;
+    }
+
+    const permissions = getPermissions();
+
+    if (!permissions) return false;
+
+    return permissions.canAccessLocation(locationId);
+  }
+
+  function notifyLocationChange(location) {
+    window.dispatchEvent(
+      new CustomEvent("stocktracker:locationchange", {
+        detail: {
+          location,
+          locationId: location?.id || null
+        }
+      })
+    );
+  }
+
   function setActiveLocation(locationId) {
     const selected = locations.find(
-      (location) => location.id === locationId
+      location => location.id === locationId
     );
 
     if (!selected) {
-      showMessage("That location is not available.", "error");
+      showMessage(
+        "That location is not available.",
+        "error"
+      );
+
+      return false;
+    }
+
+    if (!canAccess(selected.id)) {
+      showMessage(
+        "You do not have permission to access this location.",
+        "error"
+      );
+
       return false;
     }
 
@@ -64,14 +112,7 @@
       selector.value = selected.id;
     }
 
-    window.dispatchEvent(
-      new CustomEvent("stocktracker:locationchange", {
-        detail: {
-          location: selected,
-          locationId: selected.id
-        }
-      })
-    );
+    notifyLocationChange(selected);
 
     return true;
   }
@@ -83,7 +124,7 @@
 
     selector.replaceChildren();
 
-    locations.forEach((location) => {
+    locations.forEach(location => {
       const option = document.createElement("option");
 
       option.value = location.id;
@@ -103,11 +144,15 @@
     const db = getDb();
 
     if (!db) {
-      showMessage("The database connection is not ready.", "error");
+      showMessage(
+        "The database connection is not ready.",
+        "error"
+      );
+
       return [];
     }
 
-    if (loading) return locations;
+    if (loading) return getLocations();
 
     loading = true;
 
@@ -123,18 +168,34 @@
           enable_add_stock,
           enable_withdraw_stock,
           enable_history,
-          is_active
+          is_active,
+          created_at
         `)
         .eq("is_active", true)
         .order("name", { ascending: true });
 
       if (error) throw error;
 
-      locations = data || [];
+      const user = getCurrentUser();
+
+      if (!user) {
+        locations = [];
+        activeLocation = null;
+        renderLocationSelector();
+        return [];
+      }
+
+      const allLocations = data || [];
+
+      locations = allLocations.filter(location =>
+        canAccess(location.id)
+      );
 
       if (
         activeLocation &&
-        !locations.some((location) => location.id === activeLocation.id)
+        !locations.some(
+          location => location.id === activeLocation.id
+        )
       ) {
         activeLocation = null;
       }
@@ -146,21 +207,23 @@
       renderLocationSelector();
 
       if (activeLocation) {
-        window.dispatchEvent(
-          new CustomEvent("stocktracker:locationchange", {
-            detail: {
-              location: activeLocation,
-              locationId: activeLocation.id
-            }
-          })
-        );
+        notifyLocationChange(activeLocation);
       }
 
       return getLocations();
+
     } catch (error) {
-      console.error("StockTracker: Could not load locations:", error);
-      showMessage("Could not load locations. Please refresh and try again.");
+      console.error(
+        "StockTracker: Could not load locations:",
+        error
+      );
+
+      showMessage(
+        "Could not load locations. Please refresh and try again."
+      );
+
       return [];
+
     } finally {
       loading = false;
     }
@@ -169,7 +232,9 @@
   function initialiseLocations() {
     const selector = getElement("locationSelector");
 
-    if (selector) {
+    if (selector && !selector.dataset.locationReady) {
+      selector.dataset.locationReady = "true";
+
       selector.addEventListener("change", () => {
         setActiveLocation(selector.value);
       });
@@ -177,10 +242,17 @@
 
     window.addEventListener(
       "stocktracker:locationchange",
-      (event) => {
+      event => {
         if (event.detail?.location) {
           activeLocation = event.detail.location;
         }
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:authenticated",
+      () => {
+        loadLocations();
       }
     );
   }
@@ -191,7 +263,8 @@
     getAll: getLocations,
     getCurrent: getLocation,
     getCurrentId: getLocationId,
-    setCurrent: setActiveLocation
+    setCurrent: setActiveLocation,
+    canAccess
   });
 
   if (document.readyState === "loading") {
