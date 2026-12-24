@@ -5,138 +5,70 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111827">
-  <title>Audit History | StockTracker</title>
+  <title>Admin Audit History | StockTracker</title>
   <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="home-button" href="index.html" aria-label="Back to Management">⌂</a>
+    <div>
+      <h1>Admin Audit History</h1>
+      <p>Restricted system records</p>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <section class="page-heading">
+      <div>
+        <h2>System audit history</h2>
+        <p>Review security-sensitive and administrative events.</p>
+      </div>
+      <button type="button" class="btn" onclick="location.reload()">Refresh</button>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <input id="auditSearch" type="search" placeholder="Search audit records">
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Date and time</th>
+              <th>Administrator</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="auditRecords">
+            <tr>
+              <td colspan="5">Audit records will appear here after backend integration.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="notice">This page is intended for Level 5 Admin access only. Access will be enforced by the backend as well as the website.</p>
+  </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/stocktracker/js/supabase.js"></script>
   <script src="../../assets/stocktracker/js/auth.js"></script>
-</head>
-<body>
-<header class="header">
-  <div>
-    <a href="index.html" class="home-link">⌂</a>
-    <h1>Audit History</h1>
-    <p>Administrative audit records</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
-  </div>
-</header>
+  <script src="../../assets/stocktracker/js/permissions.js"></script>
+  <script>
+    const search = document.getElementById("auditSearch");
 
-<main>
-  <section class="panel">
-    <h2>Audit records</h2>
-    <p>Review recorded administrative and security-related changes.</p>
+    search.addEventListener("input", () => {
+      const query = search.value.toLowerCase();
 
-    <div class="toolbar">
-      <input id="searchAudit" type="search" placeholder="Search audit records...">
-      <button id="refreshAudit" type="button">Refresh</button>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Administrator</th>
-            <th>Target member</th>
-            <th>Action</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody id="auditTable">
-          <tr><td colspan="5">Loading audit history...</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p id="pageMessage" class="notice" role="status"></p>
-  </section>
-</main>
-
-<script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const table = document.getElementById("auditTable");
-  const message = document.getElementById("pageMessage");
-
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[c]);
-  }
-
-  if (!db) {
-    message.textContent = "Database connection unavailable.";
-    return;
-  }
-
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../index.html";
-    return;
-  }
-
-  const { data: profile, error: profileError } = await db
-    .from("profiles")
-    .select("id,full_name,username,role,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (profileError || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../index.html";
-    return;
-  }
-
-  if (profile.role !== "admin") {
-    table.innerHTML = '<tr><td colspan="5">Audit history is restricted to administrators.</td></tr>';
-    message.textContent = "You do not have permission to view administrative audit records.";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  const { data, error } = await db
-    .from("admin_audit_log")
-    .select("id,actor_id,target_user_id,action_type,details,created_at")
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (error) {
-    table.innerHTML = '<tr><td colspan="5">Could not load audit history.</td></tr>';
-    message.textContent = "Audit history could not be loaded.";
-    return;
-  }
-
-  table.innerHTML = (data || []).map(item => `
-    <tr>
-      <td>${escapeHTML(new Date(item.created_at).toLocaleString())}</td>
-      <td>${escapeHTML(item.actor_id)}</td>
-      <td>${escapeHTML(item.target_user_id || "—")}</td>
-      <td>${escapeHTML(item.action_type)}</td>
-      <td>${escapeHTML(JSON.stringify(item.details || {}))}</td>
-    </tr>
-  `).join("") || '<tr><td colspan="5">No audit records found.</td></tr>';
-
-  document.getElementById("searchAudit").addEventListener("input", event => {
-    const query = event.target.value.toLowerCase();
-
-    table.querySelectorAll("tr").forEach(row => {
-      row.style.display = row.textContent.toLowerCase().includes(query) ? "" : "none";
+      document.querySelectorAll("#auditRecords tr").forEach(row => {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+      });
     });
-  });
-
-  document.getElementById("refreshAudit").addEventListener("click", () => {
-    location.reload();
-  });
-
-  message.textContent = `${data?.length || 0} audit records loaded.`;
-})();
-</script>
+  </script>
 </body>
 </html>
