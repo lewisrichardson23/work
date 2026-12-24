@@ -1,0 +1,206 @@
+
+(function () {
+  "use strict";
+
+  let locations = [];
+  let activeLocation = null;
+  let loading = false;
+
+  function getDb() {
+    return window.stockTrackerDb;
+  }
+
+  function getElement(id) {
+    return document.getElementById(id);
+  }
+
+  function getCurrentUser() {
+    return window.StockTrackerAuth?.getCurrentUser() || null;
+  }
+
+  function showMessage(message, type = "error") {
+    if (typeof window.showMessage === "function") {
+      window.showMessage(message, type);
+      return;
+    }
+
+    const element = getElement("message");
+
+    if (element) {
+      element.textContent = message;
+      element.className = type;
+    } else {
+      console.log(message);
+    }
+  }
+
+  function getLocationId() {
+    return activeLocation?.id || null;
+  }
+
+  function getLocation() {
+    return activeLocation;
+  }
+
+  function getLocations() {
+    return [...locations];
+  }
+
+  function setActiveLocation(locationId) {
+    const selected = locations.find(
+      (location) => location.id === locationId
+    );
+
+    if (!selected) {
+      showMessage("That location is not available.", "error");
+      return false;
+    }
+
+    activeLocation = selected;
+
+    const selector = getElement("locationSelector");
+
+    if (selector) {
+      selector.value = selected.id;
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("stocktracker:locationchange", {
+        detail: {
+          location: selected,
+          locationId: selected.id
+        }
+      })
+    );
+
+    return true;
+  }
+
+  function renderLocationSelector() {
+    const selector = getElement("locationSelector");
+
+    if (!selector) return;
+
+    selector.replaceChildren();
+
+    locations.forEach((location) => {
+      const option = document.createElement("option");
+
+      option.value = location.id;
+      option.textContent = location.name;
+
+      selector.appendChild(option);
+    });
+
+    if (activeLocation) {
+      selector.value = activeLocation.id;
+    }
+
+    selector.disabled = locations.length === 0;
+  }
+
+  async function loadLocations() {
+    const db = getDb();
+
+    if (!db) {
+      showMessage("The database connection is not ready.", "error");
+      return [];
+    }
+
+    if (loading) return locations;
+
+    loading = true;
+
+    try {
+      const { data, error } = await db
+        .from("locations")
+        .select(`
+          id,
+          name,
+          slug,
+          enable_view_stock,
+          enable_confirm_stock,
+          enable_add_stock,
+          enable_withdraw_stock,
+          enable_history,
+          is_active
+        `)
+        .eq("is_active", true)
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+
+      locations = data || [];
+
+      if (
+        activeLocation &&
+        !locations.some((location) => location.id === activeLocation.id)
+      ) {
+        activeLocation = null;
+      }
+
+      if (!activeLocation && locations.length > 0) {
+        activeLocation = locations[0];
+      }
+
+      renderLocationSelector();
+
+      if (activeLocation) {
+        window.dispatchEvent(
+          new CustomEvent("stocktracker:locationchange", {
+            detail: {
+              location: activeLocation,
+              locationId: activeLocation.id
+            }
+          })
+        );
+      }
+
+      return getLocations();
+    } catch (error) {
+      console.error("StockTracker: Could not load locations:", error);
+      showMessage("Could not load locations. Please refresh and try again.");
+      return [];
+    } finally {
+      loading = false;
+    }
+  }
+
+  function initialiseLocations() {
+    const selector = getElement("locationSelector");
+
+    if (selector) {
+      selector.addEventListener("change", () => {
+        setActiveLocation(selector.value);
+      });
+    }
+
+    window.addEventListener(
+      "stocktracker:locationchange",
+      (event) => {
+        if (event.detail?.location) {
+          activeLocation = event.detail.location;
+        }
+      }
+    );
+  }
+
+  window.StockTrackerLocations = Object.freeze({
+    initialise: initialiseLocations,
+    load: loadLocations,
+    getAll: getLocations,
+    getCurrent: getLocation,
+    getCurrentId: getLocationId,
+    setCurrent: setActiveLocation
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initialiseLocations,
+      { once: true }
+    );
+  } else {
+    initialiseLocations();
+  }
+})();
