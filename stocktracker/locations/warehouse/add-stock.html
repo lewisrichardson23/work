@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Add Stock | Warehouse</title>
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../../assets/stocktracker/js/auth.js"></script>
+  <script src="../../../assets/stocktracker/js/permissions.js"></script>
+  <script src="../../../assets/stocktracker/js/locations.js"></script>
+  <script src="../../../assets/stocktracker/js/stock.js"></script>
+</head>
+<body>
+<header class="header">
+  <div>
+    <a href="index.html" class="home-link">⌂</a>
+    <h1>Add Stock</h1>
+    <p>Record incoming stock</p>
+  </div>
+  <div class="header-actions">
+    <span id="headerUser">Loading...</span>
+    <button onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="page-heading">
+      <div>
+        <h2>Add stock</h2>
+        <p>Record products received into this location.</p>
+      </div>
+      <label>Location
+        <select id="locationSelector"></select>
+      </label>
+    </div>
+
+    <form id="stockForm">
+      <label for="product">Product</label>
+      <select id="product" required>
+        <option value="">Select a product</option>
+      </select>
+
+      <label for="quantity">Quantity received</label>
+      <input id="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" rows="3" placeholder="Delivery reference or other details"></textarea>
+
+      <div class="form-actions">
+        <button type="submit" id="submitButton">Add stock</button>
+        <button type="reset" class="secondary">Clear</button>
+      </div>
+    </form>
+
+    <p id="pageMessage" class="notice" role="status"></p>
+  </section>
+</main>
+
+<script>
+(async function () {
+  const db = window.stockTrackerDb;
+  const form = document.getElementById("stockForm");
+  const productSelect = document.getElementById("product");
+  const message = document.getElementById("pageMessage");
+  const submitButton = document.getElementById("submitButton");
+
+  function say(text, type = "notice") {
+    message.textContent = text;
+    message.className = type;
+  }
+
+  if (!db) {
+    say("Database connection unavailable.", "error");
+    return;
+  }
+
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) {
+    location.href = "../../index.html";
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from("profiles")
+    .select("id,full_name,username,approval_status")
+    .eq("id", sessionData.session.user.id)
+    .single();
+
+  if (profileError || !profile || profile.approval_status !== "approved") {
+    await db.auth.signOut();
+    location.href = "../../index.html";
+    return;
+  }
+
+  document.getElementById("headerUser").textContent =
+    profile.full_name || profile.username || "User";
+
+  await window.StockTrackerLocations.load();
+  const permissionsLoaded = await window.StockTrackerPermissions.load();
+
+  async function loadProducts() {
+    const locationId = window.StockTrackerLocations.getCurrentId();
+
+    productSelect.innerHTML = '<option value="">Loading products...</option>';
+
+    if (!locationId || !window.StockTrackerPermissions.hasLocationPermission("add_stock", locationId)) {
+      productSelect.innerHTML = '<option value="">No permission for this location</option>';
+      say("You do not have permission to add stock at this location.", "error");
+      return;
+    }
+
+    const { data, error } = await db
+      .from("product_locations")
+      .select("product_id, products(id,name,sku,unit,active)")
+      .eq("location_id", locationId)
+      .eq("is_active", true);
+
+    if (error) {
+      say("Could not load products.", "error");
+      return;
+    }
+
+    const products = (data || [])
+      .map(row => row.products)
+      .filter(product => product && product.active !== false)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    productSelect.innerHTML = '<option value="">Select a product</option>';
+
+    products.forEach(product => {
+      const option = document.createElement("option");
+      option.value = product.id;
+      option.textContent = `${product.name}${product.sku ? " (" + product.sku + ")" : ""}`;
+      productSelect.appendChild(option);
+    });
+
+    if (!products.length) {
+      productSelect.innerHTML = '<option value="">No assigned products</option>';
+    }
+  }
+
+  if (!permissionsLoaded) {
+    say("Could not load your permissions.", "error");
+    return;
+  }
+
+  await loadProducts();
+
+  document.getElementById("locationSelector").addEventListener("change", async event => {
+    window.StockTrackerLocations.setCurrent(event.target.value);
+    await window.StockTrackerPermissions.load();
+    await loadProducts();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    submitButton.disabled = true;
+    say("Recording stock...");
+
+    try {
+      await window.StockTrackerStock.recordMovement({
+        productId: productSelect.value,
+        movementType: "addition",
+        quantity: document.getElementById("quantity").value,
+        notes: document.getElementById("notes").value.trim()
+      });
+
+      form.reset();
+      say("Stock addition recorded successfully.", "success");
+    } catch (error) {
+      console.error(error);
+      say(error.message || "Could not record stock addition.", "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
