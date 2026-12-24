@@ -2,272 +2,544 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#10131b">
-    <title>Work | Systems</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>StockTracker</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+  <link rel="stylesheet" href="../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../assets/stocktracker/css/warehouse.css">
 
-        body {
-            min-height: 100vh;
-            min-height: 100dvh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background:
-                radial-gradient(
-                    ellipse at 50% 0%,
-                    rgba(55, 91, 145, 0.16),
-                    transparent 60%
-                ),
-                #10131b;
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont,
-                "Segoe UI", sans-serif;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 520px;
-        }
-
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 28px;
-        }
-
-        .brand {
-            color: #a1a9b8;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 2px;
-        }
-
-        .status {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            color: #778399;
-            font-size: 11px;
-            letter-spacing: 1px;
-        }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #69d5a5;
-            box-shadow: 0 0 10px rgba(105, 213, 165, 0.5);
-        }
-
-        .buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .menu-button {
-            display: flex;
-            align-items: center;
-            width: 100%;
-            min-height: 112px;
-            padding: 24px;
-            border: 1px solid #343f52;
-            border-radius: 20px;
-            background: #1b2230;
-            color: #ffffff;
-            text-decoration: none;
-            transition:
-                transform 0.2s ease,
-                border-color 0.2s ease,
-                background 0.2s ease;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .menu-button:active {
-            transform: scale(0.98);
-        }
-
-        .menu-button:hover {
-            background: #222c3c;
-        }
-
-        .icon-box {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 54px;
-            height: 54px;
-            flex-shrink: 0;
-            border-radius: 15px;
-            margin-right: 19px;
-        }
-
-        .till .icon-box {
-            background: #263b59;
-        }
-
-        .warehouse .icon-box {
-            background: #24463d;
-        }
-
-        .icon-box svg {
-            width: 27px;
-            height: 27px;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 1.8;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-        }
-
-        .till .icon-box {
-            color: #78aeff;
-        }
-
-        .warehouse .icon-box {
-            color: #69d5a5;
-        }
-
-        .button-text {
-            flex: 1;
-            font-size: 19px;
-            font-weight: 650;
-            letter-spacing: -0.4px;
-        }
-
-        .arrow {
-            width: 23px;
-            height: 23px;
-            fill: none;
-            stroke: #8491a5;
-            stroke-width: 1.8;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            transition: transform 0.2s ease;
-        }
-
-        .till:hover .arrow {
-            stroke: #78aeff;
-            transform: translate(3px, -3px);
-        }
-
-        .warehouse:hover .arrow {
-            stroke: #69d5a5;
-            transform: translate(3px, -3px);
-        }
-
-        .till:hover {
-            border-color: #527eb8;
-        }
-
-        .warehouse:hover {
-            border-color: #43866b;
-        }
-
-        .footer {
-            margin-top: 32px;
-            text-align: center;
-            color: #667286;
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 2px;
-        }
-
-        @media (max-width: 480px) {
-            .container {
-                max-width: 100%;
-            }
-
-            .menu-button {
-                min-height: 100px;
-                padding: 20px;
-            }
-
-            .button-text {
-                font-size: 17px;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            * {
-                transition: none !important;
-            }
-        }
-    </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/stocktracker/js/supabase.js"></script>
+  <script src="../assets/stocktracker/js/auth.js"></script>
+  <script src="../assets/stocktracker/js/permissions.js"></script>
+  <script src="../assets/stocktracker/js/locations.js"></script>
+  <script src="../assets/stocktracker/js/navigation.js"></script>
+  <script src="../assets/stocktracker/js/stock.js"></script>
 </head>
 
 <body>
 
-    <main class="container">
+  <header>
+    <div>
+      <h1>StockTracker</h1>
+      <small>Warehouse stock management</small>
+    </div>
+  </header>
 
-        <header class="header">
-            <div class="brand">SYSTEMS</div>
+  <main class="page-container">
 
-            <div class="status">
-                <span class="status-dot"></span>
-                SYSTEM PORTAL
-            </div>
-        </header>
+    <!-- LOGIN AND REGISTRATION -->
 
-        <nav class="buttons">
+    <section id="authSection" class="panel auth">
 
-            <!-- Till Search -->
-            <a class="menu-button till" href="/work/tills/">
+      <div class="text-center">
+        <h1 id="authTitle">Welcome back</h1>
 
-                <div class="icon-box">
-                    <svg viewBox="0 0 24 24">
-                        <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                        <path d="m16 16 5 5"></path>
-                    </svg>
-                </div>
+        <p id="authDescription" class="auth-intro">
+          Sign in to access StockTracker.
+        </p>
+      </div>
 
-                <span class="button-text">Till Search</span>
+      <div id="message" aria-live="polite"></div>
 
-                <svg class="arrow" viewBox="0 0 24 24">
-                    <path d="M7 17 17 7"></path>
-                    <path d="M7 7h10v10"></path>
-                </svg>
+      <form onsubmit="event.preventDefault(); authenticate();">
 
-            </a>
+        <div id="loginFields">
 
-            <!-- Warehouse Stock -->
-            <a class="menu-button warehouse" href="/work/stocktracker/">
+          <div class="form-group">
+            <label for="authUsername">Username</label>
+            <input
+              id="authUsername"
+              type="text"
+              autocomplete="username"
+              placeholder="Your username"
+              required
+            >
+          </div>
 
-                <div class="icon-box">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M3 10 12 4l9 6"></path>
-                        <path d="M5 9v11h14V9"></path>
-                        <path d="M9 20v-7h6v7"></path>
-                        <path d="M3 20h18"></path>
-                    </svg>
-                </div>
+          <div class="form-group">
+            <label for="authPin">Six-digit PIN</label>
+            <input
+              id="authPin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="current-password"
+              placeholder="Enter your PIN"
+              required
+            >
+          </div>
 
-                <span class="button-text">Warehouse Stock</span>
+        </div>
 
-                <svg class="arrow" viewBox="0 0 24 24">
-                    <path d="M7 17 17 7"></path>
-                    <path d="M7 7h10v10"></path>
-                </svg>
+        <div id="registerFields" class="hidden">
 
-            </a>
+          <div class="form-group">
+            <label for="registerName">First name</label>
+            <input
+              id="registerName"
+              type="text"
+              autocomplete="given-name"
+              placeholder="First name"
+            >
+          </div>
 
-        </nav>
+          <div class="form-group">
+            <label for="registerSurname">Surname or surname initial</label>
+            <input
+              id="registerSurname"
+              type="text"
+              placeholder="Surname or initial"
+            >
+          </div>
 
-        <footer class="footer">
-            SYSTEMS · WORKSPACE
-        </footer>
+          <div class="form-group">
+            <label for="registerDepartment">Department</label>
+            <select id="registerDepartment">
+              <option value="">Select department</option>
+              <option value="foh">FOH</option>
+              <option value="boh">BOH</option>
+            </select>
+          </div>
 
-    </main>
+          <div class="form-group">
+            <label for="registerPin">Create six-digit PIN</label>
+            <input
+              id="registerPin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              autocomplete="new-password"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="registerConfirmPin">Confirm PIN</label>
+            <input
+              id="registerConfirmPin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              autocomplete="new-password"
+            >
+          </div>
+
+          <div class="notice">
+            New accounts must be approved before access is granted.
+          </div>
+
+        </div>
+
+        <button
+          id="authButton"
+          class="btn btn-primary"
+          type="submit"
+          style="width:100%"
+        >
+          Sign in
+        </button>
+
+      </form>
+
+      <div class="text-center mt-2">
+        <button
+          id="switchAuth"
+          class="btn btn-secondary"
+          type="button"
+          onclick="toggleAuth()"
+          style="width:100%"
+        >
+          Need an account? Register
+        </button>
+      </div>
+
+    </section>
+
+    <!-- WAITING FOR APPROVAL -->
+
+    <section id="waitingSection" class="panel auth hidden">
+
+      <div class="text-center">
+        <h2 id="waitingTitle">Awaiting approval</h2>
+
+        <p id="waitingText">
+          Your account is awaiting approval.
+        </p>
+      </div>
+
+      <button
+        class="btn btn-secondary"
+        onclick="logout()"
+        style="width:100%"
+      >
+        Sign out
+      </button>
+
+    </section>
+
+    <!-- LOGGED-IN HOMEPAGE -->
+
+    <section id="appSection" class="hidden">
+
+      <div class="page-heading">
+        <div>
+          <h1 id="welcomeText">Welcome</h1>
+          <p>
+            <span id="headerUser"></span>
+            · <span id="roleText"></span>
+          </p>
+        </div>
+
+        <button
+          class="btn btn-danger"
+          type="button"
+          onclick="logout()"
+        >
+          Sign out
+        </button>
+      </div>
+
+      <!-- REQUIRED PIN CHANGE -->
+
+      <div id="mustChangePinBanner" class="notice hidden">
+        <strong>PIN change required</strong>
+
+        <p>
+          You must change your temporary PIN before continuing.
+        </p>
+
+        <a
+          class="btn btn-primary"
+          href="/work/stocktracker/profile/change-pin.html"
+        >
+          Change PIN
+        </a>
+      </div>
+
+      <!-- LOCATION BOXES -->
+
+      <div class="panel mt-2">
+
+        <div class="page-heading">
+          <div>
+            <h2>Your Locations</h2>
+            <p>Select a location to manage its stock.</p>
+          </div>
+
+          <button
+            class="btn btn-secondary"
+            type="button"
+            onclick="refreshDashboard()"
+          >
+            Refresh
+          </button>
+        </div>
+
+        <div
+          id="locationCards"
+          class="action-grid"
+          aria-live="polite"
+        >
+          <div class="empty-state">
+            <strong>Loading locations</strong>
+            Please wait.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MANAGEMENT BOX -->
+
+      <div
+        id="managementCard"
+        class="panel hidden"
+      >
+
+        <h2>Management</h2>
+
+        <p class="text-muted">
+          Manage members, locations, products and permissions.
+        </p>
+
+        <a
+          class="btn btn-primary"
+          href="/work/stocktracker/management/"
+        >
+          Open Management
+        </a>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const BASE = "/work/stocktracker/";
+
+    let refreshPromise = null;
+
+    function el(id) {
+      return document.getElementById(id);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(
+        /[&<>"']/g,
+        character => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[character]
+      );
+    }
+
+    function setHidden(element, hidden) {
+      if (!element) return;
+
+      element.classList.toggle("hidden", hidden);
+      element.style.display = hidden ? "none" : "";
+    }
+
+    function showLocationMessage(message) {
+      const target = el("locationCards");
+
+      if (!target) return;
+
+      target.innerHTML = `
+        <div class="empty-state">
+          <strong>${escapeHTML(message)}</strong>
+        </div>
+      `;
+    }
+
+    function renderLocations() {
+      const target = el("locationCards");
+
+      if (!target) return;
+
+      const locations =
+        window.StockTrackerLocations?.getAll() || [];
+
+      const permissions =
+        window.StockTrackerPermissions;
+
+      if (!permissions || !permissions.hasLoaded()) {
+        showLocationMessage(
+          "Loading your location permissions."
+        );
+        return;
+      }
+
+      const accessibleLocations = locations.filter(location => {
+        if (!location || !location.id || !location.slug) {
+          return false;
+        }
+
+        if (location.is_active === false) {
+          return false;
+        }
+
+        return permissions.canAccessLocation(location.id);
+      });
+
+      if (!accessibleLocations.length) {
+        showLocationMessage(
+          "No locations are currently available to your account."
+        );
+        return;
+      }
+
+      target.innerHTML = accessibleLocations.map(location => {
+        const slug = encodeURIComponent(location.slug);
+
+        return `
+          <a
+            class="action-card"
+            href="${BASE}locations/${slug}/"
+          >
+            <span class="action-icon">📦</span>
+            <h3>${escapeHTML(location.name)}</h3>
+            <p>Open this stock location.</p>
+          </a>
+        `;
+      }).join("");
+    }
+
+    function renderManagement() {
+      const card = el("managementCard");
+
+      if (!card) return;
+
+      const permissions =
+        window.StockTrackerPermissions;
+
+      const canView =
+        Boolean(
+          permissions &&
+          permissions.hasLoaded() &&
+          permissions.canViewManagement()
+        );
+
+      setHidden(card, !canView);
+    }
+
+    function waitForPermissions() {
+      const permissions =
+        window.StockTrackerPermissions;
+
+      if (!permissions) {
+        return Promise.resolve(false);
+      }
+
+      if (permissions.hasLoaded()) {
+        return Promise.resolve(true);
+      }
+
+      return new Promise(resolve => {
+        let finished = false;
+
+        function finish(result) {
+          if (finished) return;
+
+          finished = true;
+
+          window.removeEventListener(
+            "stocktracker:permissionsloaded",
+            onLoaded
+          );
+
+          clearTimeout(timeout);
+
+          resolve(result);
+        }
+
+        function onLoaded() {
+          finish(permissions.hasLoaded());
+        }
+
+        window.addEventListener(
+          "stocktracker:permissionsloaded",
+          onLoaded
+        );
+
+        const timeout = setTimeout(() => {
+          finish(permissions.hasLoaded());
+        }, 12000);
+
+        if (permissions.hasLoaded()) {
+          finish(true);
+        }
+      });
+    }
+
+    async function refreshDashboard() {
+      if (refreshPromise) {
+        return refreshPromise;
+      }
+
+      refreshPromise = (async function () {
+        const permissions =
+          window.StockTrackerPermissions;
+
+        const locations =
+          window.StockTrackerLocations;
+
+        if (!permissions || !locations) {
+          showLocationMessage(
+            "The application has not finished loading. Please refresh."
+          );
+          return;
+        }
+
+        showLocationMessage(
+          "Loading your locations."
+        );
+
+        const permissionsReady =
+          await waitForPermissions();
+
+        if (!permissionsReady) {
+          showLocationMessage(
+            "Could not load your permissions. Please refresh."
+          );
+
+          setHidden(el("managementCard"), true);
+          return;
+        }
+
+        try {
+          await locations.load();
+
+          renderLocations();
+          renderManagement();
+
+        } catch (error) {
+          console.error(
+            "StockTracker homepage loading error:",
+            error
+          );
+
+          showLocationMessage(
+            "Could not load your locations. Please try refreshing."
+          );
+        }
+      })();
+
+      try {
+        await refreshPromise;
+      } finally {
+        refreshPromise = null;
+      }
+    }
+
+    window.refreshDashboard = refreshDashboard;
+
+    window.addEventListener(
+      "stocktracker:authenticated",
+      () => {
+        refreshDashboard();
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:permissionsloaded",
+      () => {
+        if (
+          window.StockTrackerAuth?.isAuthenticated()
+        ) {
+          renderLocations();
+          renderManagement();
+        }
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:locationchange",
+      () => {
+        renderLocations();
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:unauthenticated",
+      () => {
+        setHidden(el("managementCard"), true);
+      }
+    );
+
+  })();
+  </script>
 
 </body>
 </html>
