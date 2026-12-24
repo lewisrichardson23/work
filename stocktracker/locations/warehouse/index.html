@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Warehouse | StockTracker</title>
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../../assets/stocktracker/js/auth.js"></script>
+  <script src="../../../assets/stocktracker/js/permissions.js"></script>
+  <script src="../../../assets/stocktracker/js/locations.js"></script>
+  <script src="../../../assets/stocktracker/js/stock.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <a href="../../index.html" class="home-link">⌂</a>
+      <h1>Warehouse</h1>
+      <p>Stock management</p>
+    </div>
+    <div class="header-actions">
+      <span id="headerUser">Loading...</span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="pageContent" class="panel">
+      <div class="page-heading">
+        <div>
+          <h2>Warehouse dashboard</h2>
+          <p>Manage stock held in the Warehouse.</p>
+        </div>
+        <label>
+          Location
+          <select id="locationSelector">
+            <option>Loading locations...</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span>Total products</span>
+          <strong id="totalProducts">—</strong>
+        </div>
+        <div class="stat">
+          <span>Low stock</span>
+          <strong id="lowStock">—</strong>
+        </div>
+        <div class="stat">
+          <span>Stock units</span>
+          <strong id="totalUnits">—</strong>
+        </div>
+      </div>
+
+      <h3>Warehouse actions</h3>
+
+      <div class="action-grid">
+        <a class="action-card" href="view-stock.html">
+          <span>📦</span>
+          <strong>View stock</strong>
+          <small>See current stock levels</small>
+        </a>
+
+        <a class="action-card" href="confirm-stock.html">
+          <span>✓</span>
+          <strong>Confirm stock</strong>
+          <small>Complete a stock count</small>
+        </a>
+
+        <a class="action-card" href="add-stock.html">
+          <span>＋</span>
+          <strong>Add stock</strong>
+          <small>Record incoming stock</small>
+        </a>
+
+        <a class="action-card" href="withdraw-stock.html">
+          <span>−</span>
+          <strong>Withdraw stock</strong>
+          <small>Record stock removed</small>
+        </a>
+
+        <a class="action-card" href="history.html">
+          <span>↺</span>
+          <strong>Stock history</strong>
+          <small>Review previous movements</small>
+        </a>
+      </div>
+
+      <div id="pageMessage" class="notice" role="status"></div>
+    </section>
+  </main>
+
+  <script>
+    (async function () {
+      const db = window.stockTrackerDb;
+
+      if (!db) {
+        document.getElementById("pageMessage").textContent =
+          "Database connection unavailable.";
+        return;
+      }
+
+      const { data: sessionData } = await db.auth.getSession();
+
+      if (!sessionData.session) {
+        window.location.href = "../../index.html";
+        return;
+      }
+
+      const { data: profile, error } = await db
+        .from("profiles")
+        .select("id,full_name,username,role,approval_status")
+        .eq("id", sessionData.session.user.id)
+        .single();
+
+      if (error || !profile || profile.approval_status !== "approved") {
+        await db.auth.signOut();
+        window.location.href = "../../index.html";
+        return;
+      }
+
+      document.getElementById("headerUser").textContent =
+        profile.full_name || profile.username || "User";
+
+      await window.StockTrackerLocations.load();
+      await window.StockTrackerPermissions.load();
+      await window.StockTrackerStock.load();
+
+      const items = window.StockTrackerStock.getAll();
+      const low = window.StockTrackerStock.getLowStockItems();
+
+      document.getElementById("totalProducts").textContent = items.length;
+      document.getElementById("lowStock").textContent = low.length;
+      document.getElementById("totalUnits").textContent =
+        items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+      document.getElementById("pageMessage").textContent =
+        "Warehouse data loaded.";
+    })();
+  </script>
+</body>
+</html>
