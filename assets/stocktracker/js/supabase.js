@@ -1,3 +1,7 @@
+/* =========================================================
+   STOCKTRACKER - SUPABASE CONNECTION
+   File: assets/stocktracker/js/supabase.js
+   ========================================================= */
 
 (function () {
   "use strict";
@@ -12,6 +16,10 @@
     console.error(
       "StockTracker: Supabase library has not loaded."
     );
+    return;
+  }
+
+  if (window.stockTrackerDb) {
     return;
   }
 
@@ -32,5 +40,7 @@
     }
   );
 
-  console.info("StockTracker: Supabase client initialised.");
+  console.info(
+    "StockTracker: Supabase client initialised."
+  );
 })();
