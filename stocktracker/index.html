@@ -26,20 +26,11 @@
       <h1>StockTracker</h1>
       <small>Warehouse stock management</small>
     </div>
-
-    <div class="page-actions">
-      <a class="btn btn-secondary" href="/work/stocktracker/profile/">
-        My Profile
-      </a>
-      <button class="btn btn-danger" onclick="logout()">
-        Sign out
-      </button>
-    </div>
   </header>
 
   <main class="page-container">
 
-    <!-- LOGIN -->
+    <!-- LOGIN AND REGISTRATION -->
 
     <section id="authSection" class="panel auth">
 
@@ -191,7 +182,7 @@
 
     </section>
 
-    <!-- APPLICATION -->
+    <!-- LOGGED-IN HOMEPAGE -->
 
     <section id="appSection" class="hidden">
 
@@ -205,11 +196,15 @@
         </div>
       </div>
 
+      <!-- REQUIRED PIN CHANGE -->
+
       <div id="mustChangePinBanner" class="notice hidden">
         <strong>PIN change required</strong>
+
         <p>
           You must change your temporary PIN before continuing.
         </p>
+
         <a
           class="btn btn-primary"
           href="/work/stocktracker/profile/change-pin.html"
@@ -218,47 +213,30 @@
         </a>
       </div>
 
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <small>Locations available</small>
-          <strong id="locationCount">0</strong>
-        </div>
-
-        <div class="stat-card">
-          <small>Products in selected location</small>
-          <strong id="productCount">0</strong>
-        </div>
-
-        <div class="stat-card">
-          <small>Low-stock products</small>
-          <strong id="lowStockCount">0</strong>
-        </div>
-
-        <div class="stat-card">
-          <small>Total units</small>
-          <strong id="totalUnits">0</strong>
-        </div>
-
-      </div>
+      <!-- LOCATION BOXES -->
 
       <div class="panel mt-2">
 
         <div class="page-heading">
           <div>
-            <h2>Stock locations</h2>
+            <h2>Your Locations</h2>
             <p>Select a location to manage its stock.</p>
           </div>
 
           <button
             class="btn btn-secondary"
+            type="button"
             onclick="refreshDashboard()"
           >
             Refresh
           </button>
         </div>
 
-        <div id="locationCards" class="action-grid">
+        <div
+          id="locationCards"
+          class="action-grid"
+          aria-live="polite"
+        >
           <div class="empty-state">
             <strong>Loading locations</strong>
             Please wait.
@@ -267,27 +245,13 @@
 
       </div>
 
-      <div class="panel">
-
-        <h2>All Locations</h2>
-
-        <p class="text-muted">
-          View stock across every location you are permitted to access.
-        </p>
-
-        <a
-          class="btn btn-primary"
-          href="/work/stocktracker/all-locations.html"
-        >
-          View All Locations
-        </a>
-
-      </div>
+      <!-- MANAGEMENT BOX -->
 
       <div
-        id="adminTab"
+        id="managementCard"
         class="panel hidden"
       >
+
         <h2>Management</h2>
 
         <p class="text-muted">
@@ -299,22 +263,6 @@
           href="/work/stocktracker/management/"
         >
           Open Management
-        </a>
-      </div>
-
-      <div class="panel">
-
-        <h2>My account</h2>
-
-        <p class="text-muted">
-          View your account details or change your PIN.
-        </p>
-
-        <a
-          class="btn btn-secondary"
-          href="/work/stocktracker/profile/"
-        >
-          My Profile
         </a>
 
       </div>
@@ -328,6 +276,8 @@
     "use strict";
 
     const BASE = "/work/stocktracker/";
+
+    let refreshPromise = null;
 
     function el(id) {
       return document.getElementById(id);
@@ -346,16 +296,23 @@
       );
     }
 
-    function showDashboardMessage(message) {
+    function setHidden(element, hidden) {
+      if (!element) return;
+
+      element.classList.toggle("hidden", hidden);
+      element.style.display = hidden ? "none" : "";
+    }
+
+    function showLocationMessage(message) {
       const target = el("locationCards");
 
-      if (target) {
-        target.innerHTML = `
-          <div class="empty-state">
-            <strong>${escapeHTML(message)}</strong>
-          </div>
-        `;
-      }
+      if (!target) return;
+
+      target.innerHTML = `
+        <div class="empty-state">
+          <strong>${escapeHTML(message)}</strong>
+        </div>
+      `;
     }
 
     function renderLocations() {
@@ -366,17 +323,36 @@
       const locations =
         window.StockTrackerLocations?.getAll() || [];
 
-      el("locationCount").textContent =
-        locations.length;
+      const permissions =
+        window.StockTrackerPermissions;
 
-      if (!locations.length) {
-        showDashboardMessage(
+      if (!permissions || !permissions.hasLoaded()) {
+        showLocationMessage(
+          "Loading your location permissions."
+        );
+        return;
+      }
+
+      const accessibleLocations = locations.filter(location => {
+        if (!location || !location.id || !location.slug) {
+          return false;
+        }
+
+        if (location.is_active === false) {
+          return false;
+        }
+
+        return permissions.canAccessLocation(location.id);
+      });
+
+      if (!accessibleLocations.length) {
+        showLocationMessage(
           "No locations are currently available to your account."
         );
         return;
       }
 
-      target.innerHTML = locations.map(location => {
+      target.innerHTML = accessibleLocations.map(location => {
         const slug = encodeURIComponent(location.slug);
 
         return `
@@ -392,110 +368,178 @@
       }).join("");
     }
 
-    function renderStats() {
-      const stock =
-        window.StockTrackerStock?.getAll() || [];
+    function renderManagement() {
+      const card = el("managementCard");
 
-      const low =
-        window.StockTrackerStock?.getLowStockItems() || [];
+      if (!card) return;
 
-      const total =
-        window.StockTrackerStock?.getTotalUnits() || 0;
-
-      el("productCount").textContent = stock.length;
-      el("lowStockCount").textContent = low.length;
-      el("totalUnits").textContent = total;
-    }
-
-    async function refreshDashboard() {
       const permissions =
         window.StockTrackerPermissions;
 
-      const locations =
-        window.StockTrackerLocations;
-
-      const stock =
-        window.StockTrackerStock;
-
-      if (!permissions || !locations || !stock) {
-        showDashboardMessage(
-          "The application has not finished loading."
+      const canView =
+        Boolean(
+          permissions &&
+          permissions.hasLoaded() &&
+          permissions.canViewManagement()
         );
-        return;
+
+      setHidden(card, !canView);
+    }
+
+    function waitForPermissions() {
+      const permissions =
+        window.StockTrackerPermissions;
+
+      if (!permissions) {
+        return Promise.resolve(false);
       }
 
-      const permissionsLoaded = await permissions.load();
-
-      if (!permissionsLoaded) {
-        showDashboardMessage(
-          "Could not load your permissions. Please refresh."
-        );
-        return;
+      if (permissions.hasLoaded()) {
+        return Promise.resolve(true);
       }
 
-      await locations.load();
+      return new Promise(resolve => {
+        let finished = false;
 
-      renderLocations();
+        function finish(result) {
+          if (finished) return;
 
-      const selectedLocation = locations.getCurrent();
+          finished = true;
 
-      if (selectedLocation) {
-        await stock.load();
-        renderStats();
-      } else {
-        el("productCount").textContent = "0";
-        el("lowStockCount").textContent = "0";
-        el("totalUnits").textContent = "0";
+          window.removeEventListener(
+            "stocktracker:permissionsloaded",
+            onLoaded
+          );
+
+          clearTimeout(timeout);
+
+          resolve(result);
+        }
+
+        function onLoaded() {
+          finish(permissions.hasLoaded());
+        }
+
+        window.addEventListener(
+          "stocktracker:permissionsloaded",
+          onLoaded
+        );
+
+        const timeout = setTimeout(() => {
+          finish(permissions.hasLoaded());
+        }, 12000);
+
+        if (permissions.hasLoaded()) {
+          finish(true);
+        }
+      });
+    }
+
+    async function refreshDashboard() {
+      if (refreshPromise) {
+        return refreshPromise;
+      }
+
+      refreshPromise = (async function () {
+        const permissions =
+          window.StockTrackerPermissions;
+
+        const locations =
+          window.StockTrackerLocations;
+
+        if (!permissions || !locations) {
+          showLocationMessage(
+            "The application has not finished loading. Please refresh."
+          );
+          return;
+        }
+
+        showLocationMessage(
+          "Loading your locations."
+        );
+
+        const permissionsReady =
+          await waitForPermissions();
+
+        if (!permissionsReady) {
+          showLocationMessage(
+            "Could not load your permissions. Please refresh."
+          );
+
+          setHidden(el("managementCard"), true);
+          return;
+        }
+
+        try {
+          await locations.load();
+
+          renderLocations();
+          renderManagement();
+
+        } catch (error) {
+          console.error(
+            "StockTracker homepage loading error:",
+            error
+          );
+
+          showLocationMessage(
+            "Could not load your locations. Please try refreshing."
+          );
+        }
+      })();
+
+      try {
+        await refreshPromise;
+      } finally {
+        refreshPromise = null;
       }
     }
 
     window.refreshDashboard = refreshDashboard;
 
+    // A user has successfully signed in.
     window.addEventListener(
       "stocktracker:authenticated",
-      async () => {
-        await refreshDashboard();
+      () => {
+        refreshDashboard();
       }
     );
 
+    // Permissions have finished loading.
     window.addEventListener(
       "stocktracker:permissionsloaded",
+      () => {
+        if (
+          window.StockTrackerAuth?.isAuthenticated()
+        ) {
+          renderLocations();
+          renderManagement();
+        }
+      }
+    );
+
+    // Locations may have changed elsewhere in the application.
+    window.addEventListener(
+      "stocktracker:locationchange",
       () => {
         renderLocations();
       }
     );
 
+    // Keep the homepage in sync if the user signs out.
     window.addEventListener(
-      "stocktracker:stockloaded",
+      "stocktracker:unauthenticated",
       () => {
-        renderStats();
+        setHidden(el("managementCard"), true);
       }
     );
 
-    window.addEventListener(
-      "stocktracker:locationchange",
-      async () => {
-        const stock = window.StockTrackerStock;
-
-        if (stock) {
-          await stock.load();
-          renderStats();
-        }
-      }
-    );
-
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        const user =
-          window.StockTrackerAuth?.getCurrentUser();
-
-        if (user) {
-          refreshDashboard();
-        }
-      },
-      { once: true }
-    );
+    // Expose rendering functions if needed by other page scripts.
+    window.StockTrackerHomepage = Object.freeze({
+      refresh: refreshDashboard,
+      renderLocations,
+      renderManagement
+    });
 
   })();
   </script>
