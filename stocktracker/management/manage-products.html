@@ -8,202 +8,114 @@
   <title>Manage Products | StockTracker</title>
   <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../assets/stocktracker/js/auth.js"></script>
 </head>
 <body>
-<header class="header">
-  <div>
-    <a href="index.html" class="home-link">⌂</a>
-    <h1>Manage Products</h1>
-    <p>Products and categories</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
-  </div>
-</header>
-
-<main>
-  <section class="panel">
-    <h2>Products</h2>
-
-    <div class="toolbar">
-      <input id="searchProducts" type="search" placeholder="Search products or SKU...">
-      <select id="productStatus">
-        <option value="">All products</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-      </select>
+  <header class="app-header">
+    <a class="home-button" href="index.html" aria-label="Back to Management">⌂</a>
+    <div>
+      <h1>Manage Products</h1>
+      <p>Products and categories</p>
     </div>
+  </header>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>SKU</th>
-            <th>Category</th>
-            <th>Unit</th>
-            <th>Minimum</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="productsTable">
-          <tr><td colspan="6">Loading products...</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <main class="page-container">
+    <section class="page-heading">
+      <div>
+        <h2>Products</h2>
+        <p>Create, edit and deactivate stock products.</p>
+      </div>
+      <button type="button" class="btn" onclick="location.reload()">Refresh</button>
+    </section>
 
-    <div class="panel">
-      <h3>Add product</h3>
+    <section class="panel">
+      <h3>Add a product</h3>
       <form id="productForm">
         <label for="productName">Product name</label>
-        <input id="productName" type="text" maxlength="120" required>
+        <input id="productName" type="text" placeholder="Product name" disabled>
 
-        <label for="productSku">SKU (optional)</label>
-        <input id="productSku" type="text" maxlength="80">
+        <label for="productSku">SKU</label>
+        <input id="productSku" type="text" placeholder="Product code" disabled>
 
         <label for="productCategory">Category</label>
-        <select id="productCategory">
+        <select id="productCategory" disabled>
           <option value="">Select category</option>
         </select>
 
         <label for="productUnit">Unit</label>
-        <input id="productUnit" type="text" maxlength="30" placeholder="e.g. units, boxes, kg" required>
+        <input id="productUnit" type="text" placeholder="e.g. Each, Kg, Case" disabled>
 
         <label for="minimumStock">Minimum stock</label>
-        <input id="minimumStock" type="number" min="0" step="1" value="0" required>
+        <input id="minimumStock" type="number" min="0" step="1" disabled>
 
-        <button type="submit" disabled>Add product (not connected)</button>
+        <button type="button" class="btn" disabled>Add product</button>
       </form>
-    </div>
+    </section>
 
-    <div class="panel">
+    <section class="panel">
+      <h3>Product list</h3>
+      <div class="toolbar">
+        <input id="productSearch" type="search" placeholder="Search products">
+        <select id="productStatus">
+          <option value="">All products</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th>Category</th>
+              <th>Unit</th>
+              <th>Minimum</th>
+              <th>Status</th>
+              <th>Manage</th>
+            </tr>
+          </thead>
+          <tbody id="productsTable">
+            <tr>
+              <td colspan="7">Products will appear here after backend integration.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
       <h3>Categories</h3>
-      <div id="categoriesList">Loading categories...</div>
+      <p>Product categories will be managed here.</p>
+      <div id="categoriesList">Categories will appear here after backend integration.</div>
+      <button type="button" class="btn" disabled>Add category</button>
+    </section>
 
-      <form id="categoryForm">
-        <label for="categoryName">New category name</label>
-        <input id="categoryName" type="text" maxlength="80" required>
-        <label for="categoryDescription">Description</label>
-        <textarea id="categoryDescription" rows="2"></textarea>
-        <button type="submit" disabled>Add category (not connected)</button>
-      </form>
-    </div>
+    <p class="notice">Product grouping fields will be retained when products are edited.</p>
+  </main>
 
-    <p id="pageMessage" class="notice" role="status"></p>
-  </section>
-</main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../assets/stocktracker/js/auth.js"></script>
+  <script src="../../assets/stocktracker/js/permissions.js"></script>
+  <script>
+    const search = document.getElementById("productSearch");
+    const status = document.getElementById("productStatus");
 
-<script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const message = document.getElementById("pageMessage");
-  const productsTable = document.getElementById("productsTable");
-  const categoriesList = document.getElementById("categoriesList");
+    function filterProducts() {
+      const query = search.value.toLowerCase();
+      const selected = status.value.toLowerCase();
 
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[c]);
-  }
+      document.querySelectorAll("#productsTable tr").forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.hidden =
+          !text.includes(query) ||
+          (selected && !text.includes(selected));
+      });
+    }
 
-  if (!db) {
-    message.textContent = "Database connection unavailable.";
-    return;
-  }
-
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../index.html";
-    return;
-  }
-
-  const { data: profile, error: profileError } = await db
-    .from("profiles")
-    .select("id,full_name,username,role,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (profileError || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../index.html";
-    return;
-  }
-
-  if (!["admin", "manager"].includes(profile.role)) {
-    location.href = "../index.html";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  const [productResult, categoryResult] = await Promise.all([
-    db.from("products")
-      .select("id,name,sku,unit,minimum_stock,active,categories(name)")
-      .order("name", { ascending: true }),
-
-    db.from("categories")
-      .select("id,name,description")
-      .order("name", { ascending: true })
-  ]);
-
-  if (productResult.error) {
-    productsTable.innerHTML = '<tr><td colspan="6">Could not load products.</td></tr>';
-  } else {
-    productsTable.innerHTML = (productResult.data || []).map(product => `
-      <tr data-active="${product.active ? "active" : "inactive"}">
-        <td>${escapeHTML(product.name)}</td>
-        <td>${escapeHTML(product.sku || "—")}</td>
-        <td>${escapeHTML(product.categories?.name || "—")}</td>
-        <td>${escapeHTML(product.unit || "—")}</td>
-        <td>${escapeHTML(product.minimum_stock ?? 0)}</td>
-        <td>${product.active ? "Active" : "Inactive"}</td>
-      </tr>
-    `).join("") || '<tr><td colspan="6">No products found.</td></tr>';
-  }
-
-  if (categoryResult.error) {
-    categoriesList.textContent = "Could not load categories.";
-  } else {
-    const categories = categoryResult.data || [];
-    categoriesList.innerHTML = categories.length
-      ? categories.map(category => `<p><strong>${escapeHTML(category.name)}</strong> — ${escapeHTML(category.description || "No description")}</p>`).join("")
-      : "No categories found.";
-
-    const selector = document.getElementById("productCategory");
-
-    categories.forEach(category => {
-      const option = document.createElement("option");
-      option.value = category.id;
-      option.textContent = category.name;
-      selector.appendChild(option);
-    });
-  }
-
-  function filterProducts() {
-    const query = document.getElementById("searchProducts").value.toLowerCase();
-    const status = document.getElementById("productStatus").value;
-
-    productsTable.querySelectorAll("tr").forEach(row => {
-      const matchesText = row.textContent.toLowerCase().includes(query);
-      const matchesStatus = !status || row.dataset.active === status;
-      row.style.display = matchesText && matchesStatus ? "" : "none";
-    });
-  }
-
-  document.getElementById("searchProducts").addEventListener("input", filterProducts);
-  document.getElementById("productStatus").addEventListener("change", filterProducts);
-
-  document.getElementById("productForm").addEventListener("submit", event => event.preventDefault());
-  document.getElementById("categoryForm").addEventListener("submit", event => event.preventDefault());
-
-  message.textContent = "Product and category records loaded. Changes will be connected through the secure management service.";
-})();
-</script>
+    search.addEventListener("input", filterProducts);
+    status.addEventListener("change", filterProducts);
+  </script>
 </body>
 </html>
