@@ -8,168 +8,76 @@
   <title>Manage Locations | StockTracker</title>
   <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="home-button" href="index.html" aria-label="Back to Management">⌂</a>
+    <div>
+      <h1>Manage Locations</h1>
+      <p>Storage locations and available actions</p>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <section class="page-heading">
+      <div>
+        <h2>Locations</h2>
+        <p>Create and configure stock locations.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Create a location</h3>
+      <form id="createLocationForm">
+        <label for="locationName">Location name</label>
+        <input id="locationName" type="text" placeholder="e.g. Dry Store" disabled>
+
+        <h3>Enable actions for this location</h3>
+        <p>All actions start disabled. Select only the actions this location should support.</p>
+
+        <div class="permission-list">
+          <label><input type="checkbox" disabled> View stock</label>
+          <label><input type="checkbox" disabled> Confirm stock</label>
+          <label><input type="checkbox" disabled> Add stock</label>
+          <label><input type="checkbox" disabled> Withdraw stock</label>
+          <label><input type="checkbox" disabled> View history</label>
+        </div>
+
+        <button type="button" class="btn" disabled>Create location</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3>Existing locations</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>View</th>
+              <th>Confirm</th>
+              <th>Add</th>
+              <th>Withdraw</th>
+              <th>History</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="locationsTable">
+            <tr>
+              <td colspan="7">Locations will appear here after backend integration.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="notice">New locations will use the shared location page template. You will not need to create a new folder or HTML page for every location.</p>
+  </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/stocktracker/js/supabase.js"></script>
   <script src="../../assets/stocktracker/js/auth.js"></script>
-</head>
-<body>
-<header class="header">
-  <div>
-    <a href="index.html" class="home-link">⌂</a>
-    <h1>Manage Locations</h1>
-    <p>Location configuration</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
-  </div>
-</header>
-
-<main>
-  <section class="panel">
-    <h2>Locations</h2>
-    <p>Manage the locations available within StockTracker.</p>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Slug</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="locationsTable">
-          <tr><td colspan="4">Loading locations...</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="panel">
-      <h3>Create location</h3>
-      <form id="locationForm">
-        <label for="locationName">Location name</label>
-        <input id="locationName" type="text" maxlength="80" placeholder="e.g. Dry Cupboard" required>
-
-        <label for="locationSlug">Location slug</label>
-        <input id="locationSlug" type="text" maxlength="80" placeholder="e.g. dry-cupboard" required>
-
-        <p>New locations will start with all stock actions disabled. You can configure permissions after creation.</p>
-
-        <button type="submit" disabled>Create location (not connected)</button>
-      </form>
-    </div>
-
-    <div id="locationEditor" class="panel hidden">
-      <h3>Location settings</h3>
-      <p id="selectedLocation">No location selected.</p>
-
-      <div class="permission-list">
-        <label><input type="checkbox" id="enableView"> View stock</label>
-        <label><input type="checkbox" id="enableConfirm"> Confirm stock</label>
-        <label><input type="checkbox" id="enableAdd"> Add stock</label>
-        <label><input type="checkbox" id="enableWithdraw"> Withdraw stock</label>
-        <label><input type="checkbox" id="enableHistory"> View history</label>
-      </div>
-
-      <button type="button" id="closeEditor">Close</button>
-      <button type="button" disabled>Save settings (not connected)</button>
-    </div>
-
-    <p id="pageMessage" class="notice" role="status"></p>
-  </section>
-</main>
-
-<script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const message = document.getElementById("pageMessage");
-  const table = document.getElementById("locationsTable");
-
-  if (!db) {
-    message.textContent = "Database connection unavailable.";
-    return;
-  }
-
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../index.html";
-    return;
-  }
-
-  const { data: profile, error: profileError } = await db
-    .from("profiles")
-    .select("id,full_name,username,role,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (profileError || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../index.html";
-    return;
-  }
-
-  if (!["admin", "manager"].includes(profile.role)) {
-    location.href = "../index.html";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  const { data, error } = await db
-    .from("locations")
-    .select("id,name,slug,is_active,enable_view_stock,enable_confirm_stock,enable_add_stock,enable_withdraw_stock,enable_history")
-    .order("name", { ascending: true });
-
-  if (error) {
-    table.innerHTML = '<tr><td colspan="4">Could not load locations. Your account may not have access.</td></tr>';
-    message.textContent = "Location data could not be loaded.";
-    return;
-  }
-
-  table.innerHTML = (data || []).map(location => `
-    <tr>
-      <td>${escapeHTML(location.name)}</td>
-      <td>${escapeHTML(location.slug)}</td>
-      <td>${location.is_active ? "Active" : "Inactive"}</td>
-      <td><button type="button" data-location="${location.id}">View settings</button></td>
-    </tr>
-  `).join("") || '<tr><td colspan="4">No locations found.</td></tr>';
-
-  table.querySelectorAll("[data-location]").forEach(button => {
-    button.addEventListener("click", () => {
-      const item = data.find(location => location.id === button.dataset.location);
-      if (!item) return;
-
-      document.getElementById("selectedLocation").textContent = item.name;
-      document.getElementById("enableView").checked = item.enable_view_stock;
-      document.getElementById("enableConfirm").checked = item.enable_confirm_stock;
-      document.getElementById("enableAdd").checked = item.enable_add_stock;
-      document.getElementById("enableWithdraw").checked = item.enable_withdraw_stock;
-      document.getElementById("enableHistory").checked = item.enable_history;
-      document.getElementById("locationEditor").classList.remove("hidden");
-    });
-  });
-
-  document.getElementById("closeEditor").addEventListener("click", () => {
-    document.getElementById("locationEditor").classList.add("hidden");
-  });
-
-  document.getElementById("locationForm").addEventListener("submit", event => {
-    event.preventDefault();
-  });
-
-  message.textContent = "Locations loaded. Creation and configuration changes will be connected through the secure management service.";
-  
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[c]);
-  }
-})();
-</script>
+  <script src="../../assets/stocktracker/js/locations.js"></script>
+  <script src="../../assets/stocktracker/js/permissions.js"></script>
 </body>
 </html>
