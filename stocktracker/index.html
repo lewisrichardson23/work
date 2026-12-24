@@ -2,903 +2,503 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111827">
-<title>Warehouse Stock Manager</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>StockTracker</title>
 
-<link rel="stylesheet" href="../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../assets/stocktracker/css/warehouse.css">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/stocktracker/js/supabase.js"></script>
+  <script src="../assets/stocktracker/js/auth.js"></script>
+  <script src="../assets/stocktracker/js/permissions.js"></script>
+  <script src="../assets/stocktracker/js/locations.js"></script>
+  <script src="../assets/stocktracker/js/navigation.js"></script>
+  <script src="../assets/stocktracker/js/stock.js"></script>
 </head>
 
 <body>
 
-<header>
-  <h1>📦 Warehouse Stock</h1>
-  <div id="headerUser" class="muted"></div>
-</header>
-
-<main>
-
-<section id="authSection" class="auth panel">
-  <h2 id="authTitle">Welcome back</h2>
-  <p class="muted auth-intro" id="authDescription">
-    Sign in using your username and six-digit PIN.
-  </p>
-
-  <div id="registerFields" class="hidden">
-    <label>First name</label>
-    <input id="registerName" type="text" placeholder="e.g. Lewis" autocomplete="given-name">
-
-    <label>Surname or surname initial</label>
-    <input id="registerSurname" type="text" placeholder="e.g. Richardson or R" autocomplete="family-name">
-
-    <label>Department</label>
-    <select id="registerDepartment">
-      <option value="">Choose department</option>
-      <option value="foh">Front of House (FOH)</option>
-      <option value="boh">Back of House (BOH)</option>
-    </select>
-
-    <label>Create six-digit PIN</label>
-    <input id="registerPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Six-digit PIN" autocomplete="new-password">
-
-    <label>Confirm six-digit PIN</label>
-    <input id="registerConfirmPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Enter PIN again" autocomplete="new-password">
-  </div>
-
-  <div id="loginFields">
-    <label>Username</label>
-    <input id="authUsername" type="text" placeholder="e.g. Lewis R" autocomplete="username" autocapitalize="none">
-
-    <label>Six-digit PIN</label>
-    <input id="authPin" type="password" inputmode="numeric" maxlength="6" placeholder="Enter your PIN" autocomplete="current-password">
-  </div>
-
-  <div id="message"></div>
-
-  <button id="authButton" style="width:100%" onclick="authenticate()">
-    Sign in
-  </button>
-
-  <p style="text-align:center;margin-top:18px">
-    <button class="secondary" id="switchAuth" onclick="toggleAuth()">
-      Request an account
-    </button>
-  </p>
-</section>
-
-<section id="waitingSection" class="hidden panel">
-  <h2 id="waitingTitle">Account awaiting approval</h2>
-  <p id="waitingText">
-    Your registration has been received. An administrator must approve
-    your account before you can access warehouse stock.
-  </p>
-  <button class="secondary" onclick="logout()">Sign out</button>
-</section>
-
-<section id="appSection" class="hidden">
-
-  <div class="row" style="margin-bottom:15px">
+  <header>
     <div>
-      <strong id="welcomeText">Warehouse dashboard</strong>
-      <div class="muted" id="roleText"></div>
-    </div>
-    <button class="secondary" onclick="logout()">Sign out</button>
-  </div>
-
-  <div class="tabs">
-    <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
-    <button onclick="showTab('stock',this)">Stock</button>
-    <button onclick="showTab('basket',this)">Basket <span id="basketCount">0</span></button>
-    <button onclick="showTab('history',this)">History</button>
-    <button id="adminTab" class="hidden" onclick="showTab('admin',this)">Admin</button>
-  </div>
-
-  <div id="dashboardTab">
-    <div class="grid">
-      <div class="stat">
-        <span class="muted">Products</span>
-        <strong id="statProducts">0</strong>
-      </div>
-      <div class="stat">
-        <span class="muted">Total units</span>
-        <strong id="statUnits">0</strong>
-      </div>
-      <div class="stat">
-        <span class="muted">Low stock</span>
-        <strong id="statLow">0</strong>
-      </div>
-      <div class="stat">
-        <span class="muted">Out of stock</span>
-        <strong id="statOut">0</strong>
-      </div>
+      <h1>StockTracker</h1>
+      <small>Warehouse stock management</small>
     </div>
 
-    <div class="panel" style="margin-top:16px">
-      <h2>Stock overview</h2>
-      <p class="muted">Your current warehouse stock levels.</p>
-      <button onclick="showTab('stock',document.querySelector('.tabs button:nth-child(2)'))">
-        View stock
+    <div class="page-actions">
+      <a class="btn btn-secondary" href="/work/stocktracker/profile/">
+        My Profile
+      </a>
+      <button class="btn btn-danger" onclick="logout()">
+        Sign out
       </button>
     </div>
-  </div>
+  </header>
 
-  <div id="stockTab" class="hidden">
-    <div class="panel">
-      <h2>Stock</h2>
-      <input id="searchProducts" placeholder="Search products..." oninput="renderProducts()">
-      <select id="categoryFilter" onchange="renderProducts()">
-        <option value="">All categories</option>
-      </select>
-    </div>
-    <div id="productList" class="grid"></div>
-  </div>
+  <main class="page-container">
 
-  <div id="basketTab" class="hidden">
-    <div class="panel">
-      <h2>Stock movement basket</h2>
-      <p class="muted">
-        Add several products, then confirm the stock movement.
-      </p>
+    <!-- LOGIN -->
 
-      <label>Movement type</label>
-      <select id="movementType">
-        <option value="removal">Take stock out</option>
-        <option value="addition">Add a delivery</option>
-      </select>
+    <section id="authSection" class="panel auth">
 
-      <div id="basketItems"></div>
+      <div class="text-center">
+        <h1 id="authTitle">Welcome back</h1>
 
-      <label>Notes (optional)</label>
-      <textarea id="movementNotes" placeholder="Reason for movement or delivery reference"></textarea>
-
-      <div class="row">
-        <button class="secondary" onclick="clearBasket()">Clear basket</button>
-        <button class="green" onclick="confirmBasket()">Confirm movement</button>
+        <p id="authDescription" class="auth-intro">
+          Sign in to access StockTracker.
+        </p>
       </div>
-    </div>
-  </div>
 
-  <div id="historyTab" class="hidden">
-    <div class="panel">
-      <h2>Stock movement history</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Product</th>
-              <th>Movement</th>
-              <th>Quantity</th>
-              <th>Previous</th>
-              <th>New</th>
-            </tr>
-          </thead>
-          <tbody id="historyRows"></tbody>
-        </table>
+      <div id="message" aria-live="polite"></div>
+
+      <form onsubmit="event.preventDefault(); authenticate();">
+
+        <div id="loginFields">
+
+          <div class="form-group">
+            <label for="authUsername">Username</label>
+            <input
+              id="authUsername"
+              type="text"
+              autocomplete="username"
+              placeholder="Your username"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="authPin">Six-digit PIN</label>
+            <input
+              id="authPin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="current-password"
+              placeholder="Enter your PIN"
+              required
+            >
+          </div>
+
+        </div>
+
+        <div id="registerFields" class="hidden">
+
+          <div class="form-group">
+            <label for="registerName">First name</label>
+            <input
+              id="registerName"
+              type="text"
+              autocomplete="given-name"
+              placeholder="First name"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="registerSurname">Surname or surname initial</label>
+            <input
+              id="registerSurname"
+              type="text"
+              placeholder="Surname or initial"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="registerDepartment">Department</label>
+            <select id="registerDepartment">
+              <option value="">Select department</option>
+              <option value="foh">FOH</option>
+              <option value="boh">BOH</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="registerPin">Create six-digit PIN</label>
+            <input
+              id="registerPin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              autocomplete="new-password"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="registerConfirmPin">Confirm PIN</label>
+            <input
+              id="registerConfirmPin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              autocomplete="new-password"
+            >
+          </div>
+
+          <div class="notice">
+            New accounts must be approved before access is granted.
+          </div>
+
+        </div>
+
+        <button
+          id="authButton"
+          class="btn btn-primary"
+          type="submit"
+          style="width:100%"
+        >
+          Sign in
+        </button>
+
+      </form>
+
+      <div class="text-center mt-2">
+        <button
+          id="switchAuth"
+          class="btn btn-secondary"
+          type="button"
+          onclick="toggleAuth()"
+          style="width:100%"
+        >
+          Need an account? Register
+        </button>
       </div>
-    </div>
-  </div>
 
-  <div id="adminTabContent" class="hidden">
-    <div class="panel">
-      <h2>Pending registrations</h2>
-      <p class="muted">Approve or reject requests to join the warehouse.</p>
-      <div id="pendingUsers">Loading...</div>
-    </div>
+    </section>
 
-    <div class="panel">
-      <h2>Add product</h2>
+    <!-- WAITING FOR APPROVAL -->
 
-      <label>Product name</label>
-      <input id="newProductName" placeholder="Product name">
+    <section id="waitingSection" class="panel auth hidden">
 
-      <label>SKU / product code</label>
-      <input id="newProductSku" placeholder="Unique product code">
+      <div class="text-center">
+        <h2 id="waitingTitle">Awaiting approval</h2>
 
-      <label>Category</label>
-      <select id="newProductCategory">
-        <option value="">No category</option>
-      </select>
+        <p id="waitingText">
+          Your account is awaiting approval.
+        </p>
+      </div>
 
-      <label>Unit</label>
-      <input id="newProductUnit" value="individual">
+      <button
+        class="btn btn-secondary"
+        onclick="logout()"
+        style="width:100%"
+      >
+        Sign out
+      </button>
 
-      <label>Minimum stock level</label>
-      <input id="newProductMinimum" type="number" min="0" value="0">
+    </section>
 
-      <button onclick="addProduct()">Add product</button>
-    </div>
+    <!-- APPLICATION -->
 
-    <div class="panel">
-      <h2>Add category</h2>
-      <label>Category name</label>
-      <input id="newCategoryName" placeholder="Category name">
-      <label>Description</label>
-      <input id="newCategoryDescription" placeholder="Optional description">
-      <button onclick="addCategory()">Add category</button>
-    </div>
-  </div>
+    <section id="appSection" class="hidden">
 
-</section>
-
-</main>
-
-<script>
-const SUPABASE_URL = "https://njledggjcapqctmabras.supabase.co";
-const SUPABASE_KEY = "sb_publishable_fGASwJVeOUvRgxDSGF9ILg_-LggScKO";
-
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let currentUser = null;
-let profile = null;
-let categories = [];
-let products = [];
-let basket = {};
-let registering = false;
-
-async function callEdgeFunction(functionName, body) {
-  const response = await fetch(
-    `${SUPABASE_URL}/functions/v1/${functionName}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_KEY,
-        "Authorization": `Bearer ${SUPABASE_KEY}`
-      },
-      body: JSON.stringify(body)
-    }
-  );
-
-  let result;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("The server returned an invalid response.");
-  }
-
-  if (!response.ok || result.success !== true) {
-    throw new Error(
-      result.error || result.message || "The request could not be completed."
-    );
-  }
-
-  return result;
-}
-
-function message(text, type="error") {
-  const el = document.getElementById("message");
-
-  if (el) {
-    el.className = type;
-    el.textContent = text;
-  }
-}
-
-function toggleAuth() {
-  registering = !registering;
-
-  document.getElementById("registerFields")
-    .classList.toggle("hidden", !registering);
-
-  document.getElementById("loginFields")
-    .classList.toggle("hidden", registering);
-
-  document.getElementById("authTitle").textContent =
-    registering ? "Request an account" : "Welcome back";
-
-  document.getElementById("authDescription").textContent =
-    registering
-      ? "Complete the details below to request access to the warehouse."
-      : "Sign in using your username and six-digit PIN.";
-
-  document.getElementById("authButton").textContent =
-    registering ? "Register" : "Sign in";
-
-  document.getElementById("switchAuth").textContent =
-    registering ? "Back to sign in" : "Request an account";
-
-  message("");
-}
-
-async function authenticate() {
-  const button = document.getElementById("authButton");
-
-  button.disabled = true;
-  message("Please wait...", "muted");
-
-  try {
-    if (registering) {
-      await registerUser();
-    } else {
-      await loginUser();
-    }
-  } catch (error) {
-    message(error.message || "Something went wrong.");
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function loginUser() {
-  const username = document.getElementById("authUsername").value.trim();
-  const pin = document.getElementById("authPin").value;
-
-  if (!username || !/^\d{6}$/.test(pin)) {
-    throw new Error("Enter your username and six-digit PIN.");
-  }
-
-  const result = await callEdgeFunction("login-user", {
-    username,
-    pin
-  });
-
-  if (
-    !result.session ||
-    !result.session.access_token ||
-    !result.session.refresh_token
-  ) {
-    throw new Error("The login service returned an incomplete session.");
-  }
-
-  const {error} = await db.auth.setSession({
-    access_token: result.session.access_token,
-    refresh_token: result.session.refresh_token
-  });
-
-  if (error) throw error;
-
-  await checkUser();
-}
-
-async function registerUser() {
-  const firstName =
-    document.getElementById("registerName").value.trim();
-
-  const surnameInitial =
-    document.getElementById("registerSurname").value.trim();
-
-  const department =
-    document.getElementById("registerDepartment").value;
-
-  const pin =
-    document.getElementById("registerPin").value;
-
-  const confirmPin =
-    document.getElementById("registerConfirmPin").value;
-
-  if (!firstName || !surnameInitial || !department) {
-    throw new Error("Complete all registration fields.");
-  }
-
-  if (!/^\d{6}$/.test(pin)) {
-    throw new Error("Your PIN must contain exactly six digits.");
-  }
-
-  if (pin !== confirmPin) {
-    throw new Error("The PINs do not match.");
-  }
-
-  const result = await callEdgeFunction("register-user", {
-    firstName,
-    surnameInitial,
-    department,
-    pin,
-    confirmPin
-  });
-
-  document.getElementById("registerName").value = "";
-  document.getElementById("registerSurname").value = "";
-  document.getElementById("registerDepartment").value = "";
-  document.getElementById("registerPin").value = "";
-  document.getElementById("registerConfirmPin").value = "";
-
-  message(
-    `${result.message} Your username is: ${result.username}`,
-    "success"
-  );
-
-  document.getElementById("authTitle").textContent =
-    "Registration submitted";
-
-  document.getElementById("authDescription").textContent =
-    "Your account must be approved by an administrator before you can sign in.";
-
-  document.getElementById("authButton").classList.add("hidden");
-  document.getElementById("switchAuth").textContent = "Back to sign in";
-  document.getElementById("switchAuth").onclick = function() {
-    document.getElementById("authButton").classList.remove("hidden");
-    document.getElementById("switchAuth").onclick = toggleAuth;
-    toggleAuth();
-  };
-}
-
-async function checkUser() {
-  const {data:{user},error:authError} = await db.auth.getUser();
-
-  if (authError || !user) {
-    showAuth();
-    return;
-  }
-
-  currentUser = user;
-
-  const {data,error} = await db
-    .from("profiles")
-    .select("id,full_name,username,role,approval_status")
-    .eq("id",user.id)
-    .single();
-
-  if (error || !data) {
-    showWaiting(
-      "Profile unavailable",
-      "Your profile could not be loaded. Please contact an administrator."
-    );
-    return;
-  }
-
-  profile = data;
-
-  if (profile.approval_status !== "approved") {
-    if (profile.approval_status === "rejected") {
-      showWaiting(
-        "Registration rejected",
-        "Your registration has been rejected. Please contact an administrator."
-      );
-    } else {
-      showWaiting(
-        "Account awaiting approval",
-        "Your registration has been received. An administrator must approve your account before you can access warehouse stock."
-      );
-    }
-    return;
-  }
-
-  showApp();
-}
-
-function showAuth() {
-  document.getElementById("authSection").classList.remove("hidden");
-  document.getElementById("waitingSection").classList.add("hidden");
-  document.getElementById("appSection").classList.add("hidden");
-  document.getElementById("headerUser").textContent = "";
-}
-
-function showWaiting(title,text) {
-  document.getElementById("authSection").classList.add("hidden");
-  document.getElementById("appSection").classList.add("hidden");
-  document.getElementById("waitingSection").classList.remove("hidden");
-  document.getElementById("waitingTitle").textContent = title;
-  document.getElementById("waitingText").textContent = text;
-}
-
-async function showApp() {
-  document.getElementById("authSection").classList.add("hidden");
-  document.getElementById("waitingSection").classList.add("hidden");
-  document.getElementById("appSection").classList.remove("hidden");
-
-  const displayName = profile.full_name || profile.username || "User";
-
-  document.getElementById("headerUser").textContent = displayName;
-  document.getElementById("welcomeText").textContent =
-    "Welcome, " + displayName;
-
-  document.getElementById("roleText").textContent =
-    "Role: " + profile.role;
-
-  const isAdmin = profile.role === "admin";
-  const isManager = profile.role === "manager";
-
-  document.getElementById("adminTab")
-    .classList.toggle("hidden", !isAdmin && !isManager);
-
-  document.getElementById("adminTab").textContent =
-    isAdmin ? "Admin" : "Management";
-
-  await loadData();
-}
-
-async function logout() {
-  await db.auth.signOut();
-
-  currentUser = null;
-  profile = null;
-  basket = {};
-
-  showAuth();
-}
-
-function showTab(tab,button) {
-  const tabs = ["dashboard","stock","basket","history","admin"];
-
-  tabs.forEach(t => {
-    const element = document.getElementById(t+"Tab") ||
-      document.getElementById("adminTabContent");
-
-    if (element) element.classList.add("hidden");
-  });
-
-  const target = tab === "admin"
-    ? document.getElementById("adminTabContent")
-    : document.getElementById(tab+"Tab");
-
-  if (target) target.classList.remove("hidden");
-
-  document.querySelectorAll(".tabs button")
-    .forEach(b => b.classList.remove("active"));
-
-  if (button) button.classList.add("active");
-
-  if (tab === "history") loadHistory();
-  if (tab === "admin") loadPendingUsers();
-  if (tab === "basket") renderBasket();
-}
-
-async function loadData() {
-  const [catResult,productResult,stockResult] = await Promise.all([
-    db.from("categories").select("*").order("name"),
-    db.from("products").select("*").eq("active",true).order("name"),
-    db.from("stock_levels").select("*")
-  ]);
-
-  if (catResult.error) return alert(catResult.error.message);
-  if (productResult.error) return alert(productResult.error.message);
-  if (stockResult.error) return alert(stockResult.error.message);
-
-  categories = catResult.data || [];
-  const stock = stockResult.data || [];
-
-  products = (productResult.data || []).map(p => {
-    const level = stock.find(s => s.product_id === p.id);
-    return {...p,quantity:level ? Number(level.quantity) : 0};
-  });
-
-  populateCategoryFilters();
-  renderProducts();
-  updateStats();
-}
-
-function populateCategoryFilters() {
-  const filter = document.getElementById("categoryFilter");
-  const productCategory = document.getElementById("newProductCategory");
-
-  filter.innerHTML = '<option value="">All categories</option>';
-  productCategory.innerHTML = '<option value="">No category</option>';
-
-  categories.forEach(c => {
-    filter.add(new Option(c.name,c.id));
-    productCategory.add(new Option(c.name,c.id));
-  });
-}
-
-function updateStats() {
-  document.getElementById("statProducts").textContent = products.length;
-
-  document.getElementById("statUnits").textContent =
-    products.reduce((a,p) => a + Number(p.quantity),0);
-
-  document.getElementById("statLow").textContent =
-    products.filter(p => p.quantity > 0 && p.quantity <= p.minimum_stock).length;
-
-  document.getElementById("statOut").textContent =
-    products.filter(p => p.quantity === 0).length;
-}
-
-function renderProducts() {
-  const search = document.getElementById("searchProducts").value.toLowerCase();
-  const category = document.getElementById("categoryFilter").value;
-  const list = document.getElementById("productList");
-
-  const filtered = products.filter(p =>
-    (p.name.toLowerCase().includes(search) ||
-     (p.sku || "").toLowerCase().includes(search)) &&
-    (!category || p.category_id === category)
-  );
-
-  if (!filtered.length) {
-    list.innerHTML = '<p class="muted">No products found.</p>';
-    return;
-  }
-
-  list.innerHTML = filtered.map(p => {
-    const cat = categories.find(c => c.id === p.category_id);
-    let status = '<span class="badge good">In stock</span>';
-
-    if (p.quantity === 0) status = '<span class="badge out">Out of stock</span>';
-    else if (p.quantity <= p.minimum_stock) status = '<span class="badge low">Low stock</span>';
-
-    return `
-      <div class="product">
-        <h3>${escapeHTML(p.name)}</h3>
-        <div class="muted">${escapeHTML(p.sku || "")}</div>
-        <p>${escapeHTML(cat ? cat.name : "Uncategorised")}</p>
-        <div class="row">
-          <strong>${p.quantity} ${escapeHTML(p.unit || "units")}</strong>
-          ${status}
-        </div>
-        <label>Quantity</label>
-        <input type="number" min="1" step="1" id="qty-${p.id}" value="1">
-        <div class="product-actions">
-          <button class="green" onclick="addToBasket('${p.id}','addition')">Add</button>
-          <button class="red" onclick="addToBasket('${p.id}','removal')">Take</button>
-        </div>
-      </div>`;
-  }).join("");
-}
-
-function addToBasket(id,type) {
-  const input = document.getElementById("qty-"+id);
-  const quantity = Number(input.value);
-
-  if (!Number.isInteger(quantity) || quantity <= 0) {
-    alert("Enter a valid quantity.");
-    return;
-  }
-
-  const existing = basket[id];
-
-  if (existing && existing.type !== type) {
-    alert("This product is already in the basket with a different movement type. Confirm or clear the basket first.");
-    return;
-  }
-
-  basket[id] = {
-    type,
-    quantity:(existing ? existing.quantity : 0) + quantity
-  };
-
-  updateBasketCount();
-  alert("Added to basket.");
-}
-
-function updateBasketCount() {
-  document.getElementById("basketCount").textContent =
-    Object.keys(basket).length;
-}
-
-function renderBasket() {
-  const container = document.getElementById("basketItems");
-  const entries = Object.entries(basket);
-
-  if (!entries.length) {
-    container.innerHTML = '<p class="muted">Your basket is empty.</p>';
-    return;
-  }
-
-  container.innerHTML = entries.map(([id,item]) => {
-    const p = products.find(x => x.id === id);
-
-    return `
-      <div class="basket-item">
+      <div class="page-heading">
         <div>
-          <strong>${escapeHTML(p ? p.name : "Product")}</strong>
-          <div class="muted">${item.type === "addition" ? "Add delivery" : "Take stock"} · ${item.quantity}</div>
+          <h1 id="welcomeText">Welcome</h1>
+          <p>
+            <span id="headerUser"></span>
+            · <span id="roleText"></span>
+          </p>
         </div>
-        <button class="red" onclick="removeBasketItem('${id}')">Remove</button>
-      </div>`;
-  }).join("");
-}
-
-function removeBasketItem(id) {
-  delete basket[id];
-  updateBasketCount();
-  renderBasket();
-}
-
-function clearBasket() {
-  if (!confirm("Clear the basket?")) return;
-
-  basket = {};
-  updateBasketCount();
-  renderBasket();
-}
-
-async function confirmBasket() {
-  const entries = Object.entries(basket);
-
-  if (!entries.length) return alert("Your basket is empty.");
-
-  const notes = document.getElementById("movementNotes").value.trim();
-
-  if (!confirm("Confirm " + entries.length + " stock movement(s)?")) return;
-
-  for (const [id,item] of entries) {
-    const {error} = await db.rpc("record_stock_movement", {
-      p_product_id:id,
-      p_movement_type:item.type,
-      p_quantity:item.quantity,
-      p_notes:notes || null
-    });
-
-    if (error) {
-      alert("A stock movement failed: " + error.message +
-        "\nPlease check stock levels and history before trying again.");
-      await loadData();
-      return;
-    }
-  }
-
-  basket = {};
-  document.getElementById("movementNotes").value = "";
-  updateBasketCount();
-
-  alert("Stock movements recorded successfully.");
-
-  await loadData();
-  renderBasket();
-  showTab("dashboard",document.querySelector(".tabs button"));
-}
-
-async function loadHistory() {
-  const {data,error} = await db
-    .from("stock_movements")
-    .select("id,product_id,movement_type,quantity,previous_stock,new_stock,notes,created_at")
-    .order("created_at",{ascending:false})
-    .limit(100);
-
-  if (error) {
-    document.getElementById("historyRows").innerHTML =
-      `<tr><td colspan="6">${escapeHTML(error.message)}</td></tr>`;
-    return;
-  }
-
-  const rows = data || [];
-
-  document.getElementById("historyRows").innerHTML = rows.map(m => {
-    const p = products.find(x => x.id === m.product_id);
-
-    return `
-      <tr>
-        <td>${new Date(m.created_at).toLocaleString("en-GB")}</td>
-        <td>${escapeHTML(p ? p.name : "Product")}</td>
-        <td>${m.movement_type === "addition" ? "Added" : "Removed"}</td>
-        <td>${m.quantity}</td>
-        <td>${m.previous_stock}</td>
-        <td>${m.new_stock}</td>
-      </tr>`;
-  }).join("") || '<tr><td colspan="6">No movements recorded.</td></tr>';
-}
-
-async function loadPendingUsers() {
-  const container = document.getElementById("pendingUsers");
-  container.innerHTML = "Loading...";
-
-  const {data,error} = await db
-    .from("profiles")
-    .select("id,full_name,role,approval_status,created_at")
-    .eq("approval_status","pending")
-    .order("created_at",{ascending:true});
-
-  if (error) {
-    container.textContent = error.message;
-    return;
-  }
-
-  if (!data.length) {
-    container.innerHTML = '<p class="success">No pending registrations.</p>';
-    return;
-  }
-
-  container.innerHTML = data.map(u => `
-    <div class="panel">
-      <strong>${escapeHTML(u.full_name || "New user")}</strong>
-      <p class="muted">Registered: ${new Date(u.created_at).toLocaleString("en-GB")}</p>
-      <p class="muted">User ID: ${escapeHTML(u.id)}</p>
-      <div class="row">
-        <button class="green" onclick="approveUser('${u.id}')">Approve</button>
-        <button class="red" onclick="rejectUser('${u.id}')">Reject</button>
       </div>
-    </div>
-  `).join("");
-}
 
-async function updateApproval(id,status) {
-  if (!confirm(status === "approved" ? "Approve this account?" : "Reject this account?")) return;
+      <div id="mustChangePinBanner" class="notice hidden">
+        <strong>PIN change required</strong>
+        <p>
+          You must change your temporary PIN before continuing.
+        </p>
+        <a
+          class="btn btn-primary"
+          href="/work/stocktracker/profile/change-pin.html"
+        >
+          Change PIN
+        </a>
+      </div>
 
-  const {error} = await db
-    .from("profiles")
-    .update({approval_status:status})
-    .eq("id",id);
+      <div class="stats-grid">
 
-  if (error) {
-    alert(error.message);
-    return;
-  }
+        <div class="stat-card">
+          <small>Locations available</small>
+          <strong id="locationCount">0</strong>
+        </div>
 
-  alert("Account updated.");
-  loadPendingUsers();
-}
+        <div class="stat-card">
+          <small>Products in selected location</small>
+          <strong id="productCount">0</strong>
+        </div>
 
-function approveUser(id) {
-  updateApproval(id,"approved");
-}
+        <div class="stat-card">
+          <small>Low-stock products</small>
+          <strong id="lowStockCount">0</strong>
+        </div>
 
-function rejectUser(id) {
-  updateApproval(id,"rejected");
-}
+        <div class="stat-card">
+          <small>Total units</small>
+          <strong id="totalUnits">0</strong>
+        </div>
 
-async function addProduct() {
-  const name = document.getElementById("newProductName").value.trim();
-  const sku = document.getElementById("newProductSku").value.trim();
-  const category = document.getElementById("newProductCategory").value || null;
-  const unit = document.getElementById("newProductUnit").value.trim() || "individual";
-  const minimum = Number(document.getElementById("newProductMinimum").value);
+      </div>
 
-  if (!name || !sku || !Number.isInteger(minimum) || minimum < 0) {
-    alert("Enter a product name, SKU and valid minimum stock.");
-    return;
-  }
+      <div class="panel mt-2">
 
-  const {error} = await db.from("products").insert({
-    name,sku,category_id:category,unit,minimum_stock:minimum
-  });
+        <div class="page-heading">
+          <div>
+            <h2>Stock locations</h2>
+            <p>Select a location to manage its stock.</p>
+          </div>
 
-  if (error) {
-    alert(error.message);
-    return;
-  }
+          <button
+            class="btn btn-secondary"
+            onclick="refreshDashboard()"
+          >
+            Refresh
+          </button>
+        </div>
 
-  document.getElementById("newProductName").value = "";
-  document.getElementById("newProductSku").value = "";
+        <div id="locationCards" class="action-grid">
+          <div class="empty-state">
+            <strong>Loading locations</strong>
+            Please wait.
+          </div>
+        </div>
 
-  alert("Product added.");
-  await loadData();
-}
+      </div>
 
-async function addCategory() {
-  const name = document.getElementById("newCategoryName").value.trim();
-  const description = document.getElementById("newCategoryDescription").value.trim();
+      <div class="panel">
 
-  if (!name) return alert("Enter a category name.");
+        <h2>All Locations</h2>
 
-  const {error} = await db.from("categories").insert({
-    name,description:description || null
-  });
+        <p class="text-muted">
+          View stock across every location you are permitted to access.
+        </p>
 
-  if (error) {
-    alert(error.message);
-    return;
-  }
+        <a
+          class="btn btn-primary"
+          href="/work/stocktracker/all-locations.html"
+        >
+          View All Locations
+        </a>
 
-  document.getElementById("newCategoryName").value = "";
-  document.getElementById("newCategoryDescription").value = "";
+      </div>
 
-  alert("Category added.");
-  await loadData();
-}
+      <div
+        id="adminTab"
+        class="panel hidden"
+      >
+        <h2>Management</h2>
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
-}
+        <p class="text-muted">
+          Manage members, locations, products and permissions.
+        </p>
 
-db.auth.onAuthStateChange((event,session) => {
-  if (event === "SIGNED_OUT") {
-    currentUser = null;
-    profile = null;
-    showAuth();
-  }
-});
+        <a
+          class="btn btn-primary"
+          href="/work/stocktracker/management/"
+        >
+          Open Management
+        </a>
+      </div>
 
-(async function start() {
-  const {data:{session}} = await db.auth.getSession();
+      <div class="panel">
 
-  if (session) {
-    await checkUser();
-  } else {
-    showAuth();
-  }
-})();
-</script>
+        <h2>My account</h2>
+
+        <p class="text-muted">
+          View your account details or change your PIN.
+        </p>
+
+        <a
+          class="btn btn-secondary"
+          href="/work/stocktracker/profile/"
+        >
+          My Profile
+        </a>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const BASE = "/work/stocktracker/";
+
+    function el(id) {
+      return document.getElementById(id);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(
+        /[&<>"']/g,
+        character => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[character]
+      );
+    }
+
+    function showDashboardMessage(message) {
+      const target = el("locationCards");
+
+      if (target) {
+        target.innerHTML = `
+          <div class="empty-state">
+            <strong>${escapeHTML(message)}</strong>
+          </div>
+        `;
+      }
+    }
+
+    function renderLocations() {
+      const target = el("locationCards");
+
+      if (!target) return;
+
+      const locations =
+        window.StockTrackerLocations?.getAll() || [];
+
+      el("locationCount").textContent =
+        locations.length;
+
+      if (!locations.length) {
+        showDashboardMessage(
+          "No locations are currently available to your account."
+        );
+        return;
+      }
+
+      target.innerHTML = locations.map(location => {
+        const slug = encodeURIComponent(location.slug);
+
+        return `
+          <a
+            class="action-card"
+            href="${BASE}locations/${slug}/"
+          >
+            <span class="action-icon">📦</span>
+            <h3>${escapeHTML(location.name)}</h3>
+            <p>Open this stock location.</p>
+          </a>
+        `;
+      }).join("");
+    }
+
+    function renderStats() {
+      const stock =
+        window.StockTrackerStock?.getAll() || [];
+
+      const low =
+        window.StockTrackerStock?.getLowStockItems() || [];
+
+      const total =
+        window.StockTrackerStock?.getTotalUnits() || 0;
+
+      el("productCount").textContent = stock.length;
+      el("lowStockCount").textContent = low.length;
+      el("totalUnits").textContent = total;
+    }
+
+    async function refreshDashboard() {
+      const permissions =
+        window.StockTrackerPermissions;
+
+      const locations =
+        window.StockTrackerLocations;
+
+      const stock =
+        window.StockTrackerStock;
+
+      if (!permissions || !locations || !stock) {
+        showDashboardMessage(
+          "The application has not finished loading."
+        );
+        return;
+      }
+
+      const permissionsLoaded = await permissions.load();
+
+      if (!permissionsLoaded) {
+        showDashboardMessage(
+          "Could not load your permissions. Please refresh."
+        );
+        return;
+      }
+
+      await locations.load();
+
+      renderLocations();
+
+      const selectedLocation = locations.getCurrent();
+
+      if (selectedLocation) {
+        await stock.load();
+        renderStats();
+      } else {
+        el("productCount").textContent = "0";
+        el("lowStockCount").textContent = "0";
+        el("totalUnits").textContent = "0";
+      }
+    }
+
+    window.refreshDashboard = refreshDashboard;
+
+    window.addEventListener(
+      "stocktracker:authenticated",
+      async () => {
+        await refreshDashboard();
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:permissionsloaded",
+      () => {
+        renderLocations();
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:stockloaded",
+      () => {
+        renderStats();
+      }
+    );
+
+    window.addEventListener(
+      "stocktracker:locationchange",
+      async () => {
+        const stock = window.StockTrackerStock;
+
+        if (stock) {
+          await stock.load();
+          renderStats();
+        }
+      }
+    );
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        const user =
+          window.StockTrackerAuth?.getCurrentUser();
+
+        if (user) {
+          refreshDashboard();
+        }
+      },
+      { once: true }
+    );
+
+  })();
+  </script>
 
 </body>
 </html>
