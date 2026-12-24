@@ -8,138 +8,66 @@
   <title>Management | StockTracker</title>
   <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+</head>
+<body>
+  <header class="app-header">
+    <a class="home-button" href="../index.html" aria-label="Back to Stock Tracker">⌂</a>
+    <div>
+      <h1>Management</h1>
+      <p>Manage StockTracker</p>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <section class="page-heading">
+      <div>
+        <h2>Management dashboard</h2>
+        <p>Manage members, locations, products and system records.</p>
+      </div>
+    </section>
+
+    <section class="action-grid">
+      <a class="action-card" href="approve-members.html">
+        <h3>Approve Members</h3>
+        <p>Review and approve registration requests.</p>
+      </a>
+      <a class="action-card" href="manage-members.html">
+        <h3>Manage Members</h3>
+        <p>Manage member details, departments and roles.</p>
+      </a>
+      <a class="action-card" href="edit-locations.html">
+        <h3>Manage Locations</h3>
+        <p>Create, edit and deactivate storage locations.</p>
+      </a>
+      <a class="action-card" href="manage-products.html">
+        <h3>Manage Products</h3>
+        <p>Manage products, categories and product groups.</p>
+      </a>
+      <a class="action-card" href="management-actions.html">
+        <h3>Management Actions</h3>
+        <p>Review management changes and actions.</p>
+      </a>
+      <a class="action-card" href="audit-history.html">
+        <h3>Admin Audit History</h3>
+        <p>View restricted system audit records.</p>
+      </a>
+    </section>
+
+    <section class="panel">
+      <h3>Permission levels</h3>
+      <p><strong>Level 5:</strong> Admin</p>
+      <p><strong>Level 4:</strong> Manager</p>
+      <p><strong>Level 3:</strong> Head Chef (BOH) / Deputy Manager (FOH)</p>
+      <p><strong>Level 2:</strong> FOH / BOH Team Leader</p>
+      <p><strong>Level 1:</strong> FOH / BOH Staff</p>
+    </section>
+
+    <p class="notice">Management changes will be enabled after the secure backend integration is complete.</p>
+  </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/stocktracker/js/supabase.js"></script>
   <script src="../../assets/stocktracker/js/auth.js"></script>
-</head>
-<body>
-<header class="header">
-  <div>
-    <a href="../index.html" class="home-link">⌂</a>
-    <h1>Management</h1>
-    <p>StockTracker administration</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
-  </div>
-</header>
-
-<main>
-  <section class="panel">
-    <h2>Management dashboard</h2>
-    <p>Manage members, locations, products and system activity.</p>
-
-    <div class="stats-grid">
-      <div class="stat">
-        <span>Pending approvals</span>
-        <strong id="pendingCount">—</strong>
-      </div>
-      <div class="stat">
-        <span>Active locations</span>
-        <strong id="locationCount">—</strong>
-      </div>
-      <div class="stat">
-        <span>Active products</span>
-        <strong id="productCount">—</strong>
-      </div>
-    </div>
-
-    <h3>Management tools</h3>
-
-    <div class="action-grid">
-      <a class="action-card" href="approve-members.html">
-        <span>✓</span>
-        <strong>Approve members</strong>
-        <small>Review registration requests</small>
-      </a>
-
-      <a class="action-card" href="manage-members.html">
-        <span>👥</span>
-        <strong>Manage members</strong>
-        <small>Roles, departments and permissions</small>
-      </a>
-
-      <a class="action-card" href="edit-locations.html">
-        <span>📍</span>
-        <strong>Manage locations</strong>
-        <small>Create and configure locations</small>
-      </a>
-
-      <a class="action-card" href="manage-products.html">
-        <span>📦</span>
-        <strong>Manage products</strong>
-        <small>Products, categories and assignments</small>
-      </a>
-
-      <a class="action-card" href="management-actions.html">
-        <span>⚙</span>
-        <strong>Management actions</strong>
-        <small>Review management activity</small>
-      </a>
-
-      <a class="action-card" href="audit-history.html">
-        <span>📋</span>
-        <strong>Audit history</strong>
-        <small>Review administrative records</small>
-      </a>
-    </div>
-
-    <p id="pageMessage" class="notice" role="status"></p>
-  </section>
-</main>
-
-<script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const message = document.getElementById("pageMessage");
-
-  if (!db) {
-    message.textContent = "Database connection unavailable.";
-    return;
-  }
-
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../index.html";
-    return;
-  }
-
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("id,full_name,username,role,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (error || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../index.html";
-    return;
-  }
-
-  if (!["admin", "manager"].includes(profile.role)) {
-    location.href = "../index.html";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  const queries = await Promise.all([
-    db.from("locations").select("id", { count: "exact", head: true }).eq("is_active", true),
-    db.from("products").select("id", { count: "exact", head: true }).eq("active", true)
-  ]);
-
-  document.getElementById("locationCount").textContent =
-    queries[0].error ? "—" : queries[0].count ?? 0;
-
-  document.getElementById("productCount").textContent =
-    queries[1].error ? "—" : queries[1].count ?? 0;
-
-  document.getElementById("pendingCount").textContent = "—";
-  message.textContent = "Management dashboard loaded. Pending approvals will be connected through the secure management service.";
-})();
-</script>
+  <script src="../../assets/stocktracker/js/permissions.js"></script>
 </body>
 </html>
