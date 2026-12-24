@@ -2,248 +2,183 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111827">
-<title>My Profile | Warehouse Stock Manager</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
-<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
-
-<style>
-.profile-card {
-  max-width: 720px;
-  margin: 24px auto;
-}
-.profile-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.profile-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #263b59;
-  color: #fff;
-  font-size: 25px;
-  font-weight: 700;
-}
-.profile-details {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.profile-detail {
-  padding: 15px;
-  border: 1px solid #374151;
-  border-radius: 10px;
-  background: rgba(255,255,255,.025);
-  min-width: 0;
-}
-.profile-detail small {
-  display: block;
-  color: #9ca3af;
-  margin-bottom: 7px;
-}
-.profile-detail strong {
-  overflow-wrap: anywhere;
-}
-.profile-actions {
-  display: grid;
-  gap: 12px;
-  margin-top: 24px;
-}
-.profile-actions a {
-  display: block;
-  text-decoration: none;
-  text-align: center;
-}
-.status {
-  display: inline-block;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 13px;
-  background: #374151;
-}
-.status.approved { background: #14532d; color: #bbf7d0; }
-.status.pending { background: #78350f; color: #fde68a; }
-.status.rejected { background: #7f1d1d; color: #fecaca; }
-@media (max-width: 560px) {
-  .profile-details { grid-template-columns: 1fr; }
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>My Profile | StockTracker</title>
+  <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
 </head>
-
 <body>
-<header class="header">
-  <div>
-    <h1>My Profile</h1>
-    <p>Account information and settings</p>
-  </div>
-  <a href="../index.html" class="btn btn-secondary" aria-label="Back to StockTracker">⌂</a>
-</header>
+  <header class="app-header">
+    <a class="home-button" href="../index.html" aria-label="Back to Stock Tracker">⌂</a>
+    <div>
+      <h1>My Profile</h1>
+      <p>Your account details</p>
+    </div>
+  </header>
 
-<main>
-  <section class="panel profile-card">
-    <div class="profile-header">
-      <div class="profile-avatar" id="profileAvatar">?</div>
+  <main class="page-container">
+    <section class="page-heading">
       <div>
-        <h2 id="profileName">Loading profile…</h2>
-        <p id="profileUsername">Please wait</p>
+        <h2>Account information</h2>
+        <p>View your StockTracker account details.</p>
       </div>
-    </div>
+    </section>
 
-    <div id="profileMessage" class="notice" role="status">
-      Loading your account information.
-    </div>
-
-    <div class="profile-details">
-      <div class="profile-detail">
-        <small>Full name</small>
-        <strong id="fullName">—</strong>
+    <section class="panel">
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileInitials">?</div>
+        <div>
+          <h2 id="profileName">Loading profile...</h2>
+          <p id="profileUsername"></p>
+        </div>
       </div>
-      <div class="profile-detail">
-        <small>Username</small>
-        <strong id="username">—</strong>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Department</span>
+          <strong id="profileDepartment">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Role</span>
+          <strong id="profileRole">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Approval</span>
+          <strong id="profileApproval">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Account status</span>
+          <strong id="profileStatus">—</strong>
+        </div>
       </div>
-      <div class="profile-detail">
-        <small>Department</small>
-        <strong id="department">—</strong>
-      </div>
-      <div class="profile-detail">
-        <small>Role</small>
-        <strong id="role">—</strong>
-      </div>
-      <div class="profile-detail">
-        <small>Account status</small>
-        <strong id="approvalStatus">—</strong>
-      </div>
-      <div class="profile-detail">
-        <small>Account active</small>
-        <strong id="activeStatus">—</strong>
-      </div>
-    </div>
+    </section>
 
-    <div class="profile-actions">
-      <a class="btn btn-primary" href="change-pin.html">Change PIN</a>
-      <a class="btn btn-secondary" href="../index.html">Back to StockTracker</a>
-      <button class="btn btn-secondary" id="logoutButton" type="button">Log out</button>
-    </div>
-  </section>
-</main>
+    <section class="panel" id="pinChangeNotice" hidden>
+      <h3>PIN change required</h3>
+      <p>Your account requires you to change your PIN before continuing.</p>
+      <a class="btn" href="change-pin.html">Change PIN</a>
+    </section>
 
-<script src="../../assets/stocktracker/js/supabase.js"></script>
-<script src="../../assets/stocktracker/js/auth.js"></script>
+    <section class="panel">
+      <h3>Security</h3>
+      <p>Keep your six-digit PIN private. Never share it with another member.</p>
+      <a class="btn" href="change-pin.html">Change my PIN</a>
+    </section>
 
-<script>
-(function () {
-  "use strict";
+    <section class="panel">
+      <h3>Account actions</h3>
+      <button type="button" class="btn btn-danger" id="logoutButton">Log out</button>
+    </section>
 
-  const db = window.stockTrackerDb;
+    <p id="profileMessage" class="notice" role="status"></p>
+  </main>
 
-  const el = id => document.getElementById(id);
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../assets/stocktracker/js/auth.js"></script>
+  <script>
+    (async function () {
+      "use strict";
 
-  function showMessage(message, type) {
-    const box = el("profileMessage");
-    box.textContent = message;
-    box.className = type ? type : "notice";
-  }
+      const db = window.stockTrackerDb;
+      const auth = window.StockTrackerAuth;
 
-  function display(value) {
-    return value === null || value === undefined || value === ""
-      ? "Not set"
-      : String(value);
-  }
+      const byId = id => document.getElementById(id);
 
-  function titleCase(value) {
-    if (!value) return "Not set";
-    return String(value)
-      .replace(/[_-]/g, " ")
-      .replace(/\b\w/g, character => character.toUpperCase());
-  }
-
-  async function loadProfile() {
-    if (!db) {
-      showMessage("The database connection has not been initialised.", "error");
-      return;
-    }
-
-    try {
-      const { data: sessionData, error: sessionError } =
-        await db.auth.getSession();
-
-      if (sessionError) throw sessionError;
-
-      const session = sessionData.session;
-
-      if (!session) {
-        showMessage("You are not logged in. Please return to the StockTracker homepage and log in.", "error");
-        return;
+      function showMessage(message) {
+        byId("profileMessage").textContent = message;
       }
 
-      const { data: profile, error } = await db
-        .from("profiles")
-        .select("id, full_name, username, role, approval_status, is_active, department, must_change_password")
-        .eq("id", session.user.id)
-        .single();
-
-      if (error) throw error;
-
-      const name = display(profile.full_name);
-      const usernameValue = display(profile.username);
-
-      el("profileName").textContent = name;
-      el("profileUsername").textContent = usernameValue;
-      el("fullName").textContent = name;
-      el("username").textContent = usernameValue;
-      el("department").textContent = titleCase(profile.department);
-      el("role").textContent = titleCase(profile.role);
-
-      const approval = titleCase(profile.approval_status);
-      const approvalElement = el("approvalStatus");
-      approvalElement.textContent = approval;
-      approvalElement.innerHTML = "";
-
-      const status = document.createElement("span");
-      status.className = "status " + String(profile.approval_status || "").toLowerCase();
-      status.textContent = approval;
-      approvalElement.appendChild(status);
-
-      el("activeStatus").textContent = profile.is_active ? "Active" : "Inactive";
-      el("profileAvatar").textContent =
-        name !== "Not set" ? name.trim().charAt(0).toUpperCase() : "?";
-
-      if (profile.must_change_password) {
-        showMessage("Your account requires a PIN change. Please use the Change PIN option below.", "notice");
-      } else {
-        showMessage("Your account information has loaded.", "success");
+      function roleName(role) {
+        const roles = {
+          admin: "Admin",
+          manager: "Manager",
+          head_chef: "Head Chef",
+          deputy_manager: "Deputy Manager",
+          team_leader: "Team Leader",
+          staff: "Staff"
+        };
+        return roles[role] || role || "—";
       }
 
-    } catch (error) {
-      console.error("Profile load failed:", error);
-      showMessage("Unable to load your profile. Please check your login and try again.", "error");
-    }
-  }
+      function departmentName(department) {
+        if (department === "foh") return "FOH";
+        if (department === "boh") return "BOH";
+        return "—";
+      }
 
-  el("logoutButton").addEventListener("click", async function () {
-    if (window.logout) {
-      window.logout();
-      return;
-    }
+      function initials(name) {
+        return (name || "?")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(part => part[0].toUpperCase())
+          .join("");
+      }
 
-    if (db) {
-      await db.auth.signOut();
-      window.location.href = "../index.html";
-    }
-  });
+      try {
+        const { data: sessionData, error: sessionError } =
+          await db.auth.getSession();
 
-  loadProfile();
-})();
-</script>
+        if (sessionError) throw sessionError;
+
+        const user = sessionData.session?.user;
+
+        if (!user) {
+          location.href = "../index.html";
+          return;
+        }
+
+        const { data: profile, error } = await db
+          .from("profiles")
+          .select("id,full_name,username,role,approval_status,is_active,department,must_change_password")
+          .eq("id", user.id)
+          .single();
+
+        if (error) throw error;
+
+        if (!profile || profile.approval_status !== "approved" || !profile.is_active) {
+          await db.auth.signOut();
+          location.href = "../index.html";
+          return;
+        }
+
+        byId("profileName").textContent = profile.full_name || "Member";
+        byId("profileUsername").textContent =
+          profile.username ? `@${profile.username}` : "";
+        byId("profileInitials").textContent = initials(profile.full_name);
+        byId("profileDepartment").textContent =
+          departmentName(profile.department);
+        byId("profileRole").textContent = roleName(profile.role);
+        byId("profileApproval").textContent =
+          profile.approval_status || "Unknown";
+        byId("profileStatus").textContent =
+          profile.is_active ? "Active" : "Inactive";
+
+        byId("pinChangeNotice").hidden =
+          !profile.must_change_password;
+
+        if (profile.must_change_password) {
+          showMessage("You must change your PIN before using the stock system.");
+        }
+      } catch (error) {
+        console.error("Profile load failed:", error);
+        showMessage("Unable to load your profile. Please try again.");
+      }
+
+      byId("logoutButton").addEventListener("click", async () => {
+        if (!confirm("Are you sure you want to log out?")) return;
+
+        try {
+          await auth.logout();
+        } catch (error) {
+          console.error(error);
+          showMessage("Unable to log out. Please try again.");
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
