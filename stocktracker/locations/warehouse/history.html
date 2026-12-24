@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Stock History | Warehouse</title>
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../../assets/stocktracker/js/auth.js"></script>
+  <script src="../../../assets/stocktracker/js/permissions.js"></script>
+  <script src="../../../assets/stocktracker/js/locations.js"></script>
+  <script src="../../../assets/stocktracker/js/stock.js"></script>
+</head>
+<body>
+<header class="header">
+  <div>
+    <a href="index.html" class="home-link">⌂</a>
+    <h1>Stock History</h1>
+    <p>Warehouse stock movements</p>
+  </div>
+  <div class="header-actions">
+    <span id="headerUser">Loading...</span>
+    <button onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="page-heading">
+      <div>
+        <h2>Movement history</h2>
+        <p>Review additions and withdrawals.</p>
+      </div>
+      <label>Location
+        <select id="locationSelector"></select>
+      </label>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchHistory" type="search" placeholder="Search product, user or notes...">
+      <button id="refreshHistory" type="button">Refresh</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Product</th>
+            <th>Movement</th>
+            <th>Quantity</th>
+            <th>User</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          <tr><td colspan="6">Loading history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p id="pageMessage" class="notice" role="status"></p>
+  </section>
+</main>
+
+<script>
+(async function () {
+  const db = window.stockTrackerDb;
+  const body = document.getElementById("historyTableBody");
+  const message = document.getElementById("pageMessage");
+
+  function say(text, type = "notice") {
+    message.textContent = text;
+    message.className = type;
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+  }
+
+  async function loadHistory() {
+    const locationId = window.StockTrackerLocations.getCurrentId();
+
+    if (!locationId || !window.StockTrackerPermissions.hasLocationPermission("view_history", locationId)) {
+      body.innerHTML = "";
+      say("You do not have permission to view history at this location.", "error");
+      return;
+    }
+
+    say("Loading history...");
+
+    const { data, error } = await db
+      .from("stock_movements")
+      .select(`
+        id,
+        product_id,
+        user_id,
+        movement_type,
+        quantity,
+        previous_stock,
+        new_stock,
+        notes,
+        created_at,
+        products(name,sku),
+        profiles(full_name,username)
+      `)
+      .eq("location_id", locationId)
+      .order("created_at", { ascending: false })
+      .limit(250);
+
+    if (error) {
+      console.error(error);
+      body.innerHTML = "";
+      say("Could not load stock history.", "error");
+      return;
+    }
+
+    if (!data?.length) {
+      body.innerHTML = '<tr><td colspan="6">No stock movements found.</td></tr>';
+      say("");
+      return;
+    }
+
+    body.innerHTML = data.map(item => {
+      const date = new Date(item.created_at).toLocaleString();
+      const product = item.products?.name || "Unknown product";
+      const user = item.profiles?.full_name || item.profiles?.username || "Unknown user";
+
+      return `
+        <tr>
+          <td>${escapeHTML(date)}</td>
+          <td>${escapeHTML(product)}</td>
+          <td>${escapeHTML(item.movement_type)}</td>
+          <td>${escapeHTML(item.quantity)}</td>
+          <td>${escapeHTML(user)}</td>
+          <td>${escapeHTML(item.notes || "—")}</td>
+        </tr>`;
+    }).join("");
+
+    say(`${data.length} movement records loaded.`);
+  }
+
+  if (!db) {
+    say("Database connection unavailable.", "error");
+    return;
+  }
+
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) {
+    location.href = "../../index.html";
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from("profiles")
+    .select("id,full_name,username,approval_status")
+    .eq("id", sessionData.session.user.id)
+    .single();
+
+  if (profileError || !profile || profile.approval_status !== "approved") {
+    await db.auth.signOut();
+    location.href = "../../index.html";
+    return;
+  }
+
+  document.getElementById("headerUser").textContent =
+    profile.full_name || profile.username || "User";
+
+  await window.StockTrackerLocations.load();
+
+  if (!await window.StockTrackerPermissions.load()) {
+    say("Could not load your permissions.", "error");
+    return;
+  }
+
+  await loadHistory();
+
+  document.getElementById("refreshHistory").addEventListener("click", loadHistory);
+
+  document.getElementById("locationSelector").addEventListener("change", async event => {
+    window.StockTrackerLocations.setCurrent(event.target.value);
+    await window.StockTrackerPermissions.load();
+    await loadHistory();
+  });
+
+  document.getElementById("searchHistory").addEventListener("input", event => {
+    const query = event.target.value.toLowerCase();
+
+    body.querySelectorAll("tr").forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(query) ? "" : "none";
+    });
+  });
+})();
+</script>
+</body>
+</html>
