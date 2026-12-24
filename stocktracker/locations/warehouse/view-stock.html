@@ -2,158 +2,148 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111827">
-  <title>View Stock | Warehouse</title>
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../../assets/stocktracker/js/auth.js"></script>
-  <script src="../../../assets/stocktracker/js/permissions.js"></script>
-  <script src="../../../assets/stocktracker/js/locations.js"></script>
-  <script src="../../../assets/stocktracker/js/stock.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>View Stock | StockTracker</title>
+<link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../../assets/stocktracker/js/auth.js"></script>
+<script src="../../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../../assets/stocktracker/js/locations.js"></script>
+<script src="../../../assets/stocktracker/js/navigation.js"></script>
+<script src="../../../assets/stocktracker/js/stock.js"></script>
 </head>
 <body>
-  <header class="header">
-    <div>
-      <a href="index.html" class="home-link">⌂</a>
-      <h1>View Stock</h1>
-      <p>Warehouse inventory</p>
+<header>
+  <div><h1>View Stock</h1><small>Warehouse</small></div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="index.html">Warehouse</a>
+    <a class="btn btn-secondary" href="/work/stocktracker/">Home</a>
+    <button class="btn btn-danger" onclick="logout()">Sign out</button>
+  </div>
+</header>
+<main class="page-container">
+  <div class="page-heading">
+    <div><h1>Current Stock</h1><p>View stock levels for this location.</p></div>
+  </div>
+  <div id="message" aria-live="polite"></div>
+  <section class="panel">
+    <div class="filter-row">
+      <input id="searchInput" type="search" placeholder="Search product or SKU">
+      <select id="categoryFilter"><option value="">All categories</option></select>
+      <label><input id="showZero" type="checkbox" style="width:auto;margin-right:6px">Show zero stock</label>
+      <button class="btn btn-secondary" id="refreshButton">Refresh</button>
     </div>
-    <div class="header-actions">
-      <span id="headerUser">Loading...</span>
-      <button onclick="logout()">Logout</button>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Product</th><th>SKU</th><th>Quantity</th><th>Unit</th><th>Status</th></tr></thead>
+        <tbody id="stockTableBody"><tr><td colspan="5">Loading stock...</td></tr></tbody>
+      </table>
     </div>
-  </header>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let items = [];
 
-  <main>
-    <section class="panel">
-      <div class="page-heading">
-        <div>
-          <h2>Current stock</h2>
-          <p>View products and their current quantities.</p>
-        </div>
-        <label>
-          Location
-          <select id="locationSelector"></select>
-        </label>
-      </div>
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
 
-      <div class="toolbar">
-        <input id="searchStock" type="search" placeholder="Search products or SKU...">
-        <button id="refreshStock" type="button">Refresh</button>
-      </div>
+  function render() {
+    const query = $("searchInput").value.trim().toLowerCase();
+    const category = $("categoryFilter").value;
+    const showZero = $("showZero").checked;
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>SKU</th>
-              <th>Quantity</th>
-              <th>Unit</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="stockTableBody">
-            <tr><td colspan="5">Loading stock...</td></tr>
-          </tbody>
-        </table>
-      </div>
+    const filtered = items.filter(item => {
+      const product = item.products || {};
+      const matchesSearch =
+        `${product.name || ""} ${product.sku || ""}`.toLowerCase().includes(query);
+      const matchesCategory =
+        !category || product.category_id === category;
+      const matchesZero = showZero || Number(item.quantity) !== 0;
+      return matchesSearch && matchesCategory && matchesZero;
+    });
 
-      <p id="pageMessage" class="notice" role="status"></p>
-    </section>
-  </main>
+    $("stockTableBody").innerHTML = filtered.length
+      ? filtered.map(item => {
+          const p = item.products || {};
+          const quantity = Number(item.quantity || 0);
+          const low = quantity <= Number(p.minimum_stock || 0);
+          return `<tr>
+            <td>${escapeHTML(p.name || "Unknown product")}</td>
+            <td>${escapeHTML(p.sku || "—")}</td>
+            <td>${quantity}</td>
+            <td>${escapeHTML(p.unit || "units")}</td>
+            <td><span class="badge ${low ? "low" : "good"}">${low ? "Low stock" : "In stock"}</span></td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="5">No matching stock records.</td></tr>`;
+  }
 
-  <script>
-    (async function () {
-      const db = window.stockTrackerDb;
-      const message = document.getElementById("pageMessage");
+  async function load() {
+    const p = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations;
+    const stock = window.StockTrackerStock;
 
-      if (!db) {
-        message.textContent = "Database connection unavailable.";
-        return;
-      }
+    if (!p || !locations || !stock) return;
 
-      const { data: sessionData } = await db.auth.getSession();
+    const ok = await p.load();
+    if (!ok) {
+      $("message").textContent = "Could not load permissions.";
+      return;
+    }
 
-      if (!sessionData.session) {
-        window.location.href = "../../index.html";
-        return;
-      }
+    await locations.load();
+    const location = locations.getCurrent();
 
-      const { data: profile, error } = await db
-        .from("profiles")
-        .select("id,full_name,username,approval_status")
-        .eq("id", sessionData.session.user.id)
-        .single();
+    if (!location || !p.hasLocationPermission("view_stock", location.id) ||
+        location.enable_view_stock === false) {
+      $("message").textContent = "You do not have permission to view this location.";
+      return;
+    }
 
-      if (error || !profile || profile.approval_status !== "approved") {
-        await db.auth.signOut();
-        window.location.href = "../../index.html";
-        return;
-      }
+    await stock.load();
+    items = stock.getAll();
+    populateCategories();
+    render();
+  }
 
-      document.getElementById("headerUser").textContent =
-        profile.full_name || profile.username || "User";
+  async function populateCategories() {
+    const db = window.stockTrackerDb;
+    const { data, error } = await db
+      .from("categories")
+      .select("id,name")
+      .order("name");
 
-      const permissionsLoaded = await window.StockTrackerPermissions.load();
+    if (error) return;
 
-      if (!permissionsLoaded) {
-        message.textContent = "Could not load your permissions.";
-        return;
-      }
+    $("categoryFilter").innerHTML =
+      '<option value="">All categories</option>' +
+      (data || []).map(c =>
+        `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`
+      ).join("");
+  }
 
-      await window.StockTrackerLocations.load();
+  $("searchInput").addEventListener("input", render);
+  $("categoryFilter").addEventListener("change", render);
+  $("showZero").addEventListener("change", render);
+  $("refreshButton").addEventListener("click", load);
 
-      const locationId = window.StockTrackerLocations.getCurrentId();
+  window.addEventListener("stocktracker:authenticated", load);
+  window.addEventListener("stocktracker:locationchange", load);
 
-      if (!window.StockTrackerPermissions.hasLocationPermission("view_stock", locationId)) {
-        message.textContent = "You do not have permission to view stock at this location.";
-        document.querySelector(".table-wrap").style.display = "none";
-        return;
-      }
-
-      await window.StockTrackerStock.load();
-      window.StockTrackerStock.render();
-
-      document.getElementById("refreshStock").addEventListener("click", async () => {
-        await window.StockTrackerStock.load();
-        window.StockTrackerStock.render();
-      });
-
-      document.getElementById("searchStock").addEventListener("input", (event) => {
-        const query = event.target.value.toLowerCase();
-
-        document.querySelectorAll("#stockTableBody tr").forEach((row) => {
-          row.style.display = row.textContent.toLowerCase().includes(query)
-            ? ""
-            : "none";
-        });
-      });
-
-      document.getElementById("locationSelector").addEventListener("change", async () => {
-        const selectedId = document.getElementById("locationSelector").value;
-        window.StockTrackerLocations.setCurrent(selectedId);
-
-        const allowed = window.StockTrackerPermissions.hasLocationPermission(
-          "view_stock",
-          selectedId
-        );
-
-        document.querySelector(".table-wrap").style.display = allowed ? "" : "none";
-
-        if (allowed) {
-          await window.StockTrackerStock.load();
-          window.StockTrackerStock.render();
-          message.textContent = "";
-        } else {
-          message.textContent = "You do not have permission to view stock at this location.";
-        }
-      });
-    })();
-  </script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.StockTrackerAuth?.getCurrentUser()) load();
+  });
+})();
+</script>
 </body>
 </html>
