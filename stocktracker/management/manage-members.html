@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Manage Members | StockTracker</title>
+  <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../assets/stocktracker/js/auth.js"></script>
+</head>
+<body>
+<header class="header">
+  <div>
+    <a href="index.html" class="home-link">⌂</a>
+    <h1>Manage Members</h1>
+    <p>Roles and permissions</p>
+  </div>
+  <div class="header-actions">
+    <span id="headerUser">Loading...</span>
+    <button onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Members</h2>
+    <p>Manage team membership, departments, authority levels and access.</p>
+
+    <div class="toolbar">
+      <input id="searchMembers" type="search" placeholder="Search members...">
+      <select id="departmentFilter">
+        <option value="">All departments</option>
+        <option value="foh">FOH</option>
+        <option value="boh">BOH</option>
+      </select>
+      <select id="statusFilter">
+        <option value="">All statuses</option>
+        <option value="approved">Approved</option>
+        <option value="pending">Pending</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Username</th>
+            <th>Department</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Manage</th>
+          </tr>
+        </thead>
+        <tbody id="membersTable">
+          <tr><td colspan="6">Member list will appear here.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="memberEditor" class="panel hidden">
+      <h3>Edit member</h3>
+      <p id="selectedMember">No member selected.</p>
+
+      <label for="memberRole">Role</label>
+      <select id="memberRole">
+        <option value="">Select role</option>
+        <option value="staff">Staff</option>
+        <option value="team_leader">Team Leader</option>
+        <option value="head_chef">Head Chef</option>
+        <option value="deputy_manager">Deputy Manager</option>
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <label for="memberDepartment">Department</label>
+      <select id="memberDepartment">
+        <option value="foh">FOH</option>
+        <option value="boh">BOH</option>
+      </select>
+
+      <p>Changes will be submitted through the secure management service once connected.</p>
+      <button type="button" id="cancelEdit">Close</button>
+      <button type="button" id="saveMember" disabled>Save changes (not connected)</button>
+    </div>
+
+    <p id="pageMessage" class="notice" role="status">
+      Member management will be connected to the secure management service.
+    </p>
+  </section>
+</main>
+
+<script>
+(async function () {
+  const db = window.stockTrackerDb;
+  const message = document.getElementById("pageMessage");
+
+  if (!db) {
+    message.textContent = "Database connection unavailable.";
+    return;
+  }
+
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) {
+    location.href = "../index.html";
+    return;
+  }
+
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("id,full_name,username,role,approval_status")
+    .eq("id", sessionData.session.user.id)
+    .single();
+
+  if (error || !profile || profile.approval_status !== "approved") {
+    await db.auth.signOut();
+    location.href = "../index.html";
+    return;
+  }
+
+  if (!["admin", "manager"].includes(profile.role)) {
+    location.href = "../index.html";
+    return;
+  }
+
+  document.getElementById("headerUser").textContent =
+    profile.full_name || profile.username || "User";
+
+  document.getElementById("cancelEdit").addEventListener("click", () => {
+    document.getElementById("memberEditor").classList.add("hidden");
+  });
+
+  document.getElementById("searchMembers").addEventListener("input", filterRows);
+  document.getElementById("departmentFilter").addEventListener("change", filterRows);
+  document.getElementById("statusFilter").addEventListener("change", filterRows);
+
+  function filterRows() {
+    const query = document.getElementById("searchMembers").value.toLowerCase();
+    const department = document.getElementById("departmentFilter").value;
+    const status = document.getElementById("statusFilter").value;
+
+    document.querySelectorAll("#membersTable tr").forEach(row => {
+      const matchesText = row.textContent.toLowerCase().includes(query);
+      const matchesDepartment = !department || row.dataset.department === department;
+      const matchesStatus = !status || row.dataset.status === status;
+      row.style.display = matchesText && matchesDepartment && matchesStatus ? "" : "none";
+    });
+  }
+})();
+</script>
+</body>
+</html>
