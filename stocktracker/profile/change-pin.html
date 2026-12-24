@@ -2,168 +2,164 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111827">
-<title>Change PIN | Warehouse Stock Manager</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
-<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
-
-<style>
-.pin-card {
-  max-width: 520px;
-  margin: 24px auto;
-}
-.pin-form {
-  display: grid;
-  gap: 18px;
-  margin-top: 22px;
-}
-.pin-form label {
-  display: block;
-  margin-bottom: 7px;
-  font-weight: 600;
-}
-.pin-form input {
-  width: 100%;
-  box-sizing: border-box;
-  letter-spacing: 5px;
-  text-align: center;
-  font-size: 20px;
-}
-.pin-help {
-  color: #9ca3af;
-  font-size: 13px;
-  margin-top: 6px;
-}
-.pin-notice {
-  padding: 13px;
-  border: 1px solid #92400e;
-  border-radius: 9px;
-  background: rgba(120,53,15,.2);
-  color: #fde68a;
-  line-height: 1.5;
-}
-.pin-actions {
-  display: grid;
-  gap: 12px;
-}
-.pin-actions a {
-  text-decoration: none;
-  text-align: center;
-}
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Change PIN | StockTracker</title>
+  <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
 </head>
-
 <body>
-<header class="header">
-  <div>
-    <h1>Change PIN</h1>
-    <p>Update your account security PIN</p>
-  </div>
-  <a href="index.html" class="btn btn-secondary" aria-label="Back to profile">⌂</a>
-</header>
-
-<main>
-  <section class="panel pin-card">
-    <h2>Update your PIN</h2>
-
-    <p>
-      Your PIN is used to access your StockTracker account.
-      Choose a new six-digit PIN that you do not use elsewhere.
-    </p>
-
-    <div class="pin-notice">
-      The change-PIN form is prepared, but submission will be enabled
-      after the frontend and backend integration stage.
+  <header class="app-header">
+    <a class="home-button" href="index.html" aria-label="Back to Profile">⌂</a>
+    <div>
+      <h1>Change PIN</h1>
+      <p>Update your six-digit security PIN</p>
     </div>
+  </header>
 
-    <form class="pin-form" id="changePinForm">
-      <div>
+  <main class="page-container">
+    <section class="panel">
+      <h2>Update your PIN</h2>
+      <p>Your PIN must contain exactly six digits.</p>
+
+      <form id="changePinForm">
         <label for="currentPin">Current PIN</label>
         <input
           id="currentPin"
-          name="currentPin"
           type="password"
           inputmode="numeric"
           autocomplete="current-password"
           maxlength="6"
           pattern="[0-9]{6}"
-          placeholder="••••••"
           required
-          disabled
         >
-      </div>
 
-      <div>
         <label for="newPin">New PIN</label>
         <input
           id="newPin"
-          name="newPin"
           type="password"
           inputmode="numeric"
           autocomplete="new-password"
           maxlength="6"
           pattern="[0-9]{6}"
-          placeholder="••••••"
           required
-          disabled
         >
-        <p class="pin-help">Your new PIN must contain exactly six digits.</p>
-      </div>
 
-      <div>
         <label for="confirmPin">Confirm new PIN</label>
         <input
           id="confirmPin"
-          name="confirmPin"
           type="password"
           inputmode="numeric"
           autocomplete="new-password"
           maxlength="6"
           pattern="[0-9]{6}"
-          placeholder="••••••"
           required
-          disabled
         >
-      </div>
 
-      <div id="pinMessage" class="notice" role="status">
-        PIN changes will be enabled once backend integration is complete.
-      </div>
-
-      <div class="pin-actions">
-        <button type="submit" class="btn btn-primary" disabled>
+        <button type="submit" class="btn" id="changePinButton">
           Change PIN
         </button>
-        <a href="index.html" class="btn btn-secondary">Back to Profile</a>
-      </div>
-    </form>
-  </section>
-</main>
+      </form>
 
-<script src="../../assets/stocktracker/js/supabase.js"></script>
-<script src="../../assets/stocktracker/js/auth.js"></script>
+      <p id="pinMessage" class="notice" role="status" aria-live="polite"></p>
+    </section>
 
-<script>
-(function () {
-  "use strict";
+    <section class="panel">
+      <h3>PIN security</h3>
+      <ul>
+        <li>Use six digits.</li>
+        <li>Do not share your PIN.</li>
+        <li>Avoid obvious combinations such as 123456.</li>
+        <li>Do not reuse another person's PIN.</li>
+      </ul>
+    </section>
+  </main>
 
-  const form = document.getElementById("changePinForm");
-  const message = document.getElementById("pinMessage");
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/stocktracker/js/supabase.js"></script>
+  <script src="../../assets/stocktracker/js/auth.js"></script>
+  <script>
+    (function () {
+      "use strict";
 
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    message.textContent =
-      "PIN changes are not enabled yet. Please try again after the integration stage.";
-  });
-})();
-</script>
+      const form = document.getElementById("changePinForm");
+      const button = document.getElementById("changePinButton");
+      const message = document.getElementById("pinMessage");
+
+      function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("error-message", isError);
+      }
+
+      function validPin(pin) {
+        return /^\d{6}$/.test(pin);
+      }
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const currentPin = document.getElementById("currentPin").value;
+        const newPin = document.getElementById("newPin").value;
+        const confirmPin = document.getElementById("confirmPin").value;
+
+        if (![currentPin, newPin, confirmPin].every(validPin)) {
+          showMessage("All PIN fields must contain exactly six digits.", true);
+          return;
+        }
+
+        if (newPin !== confirmPin) {
+          showMessage("The new PIN entries do not match.", true);
+          return;
+        }
+
+        if (currentPin === newPin) {
+          showMessage("Your new PIN must be different from your current PIN.", true);
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Updating...";
+        showMessage("");
+
+        try {
+          const { data, error } = await window.stockTrackerDb.functions.invoke(
+            "change-pin",
+            {
+              body: {
+                currentPin,
+                newPin,
+                confirmPin
+              }
+            }
+          );
+
+          if (error) {
+            let detail = error.message || "Unable to change PIN.";
+            if (error.context && typeof error.context.json === "function") {
+              try {
+                const body = await error.context.json();
+                detail = body.error || body.message || detail;
+              } catch (_) {}
+            }
+            throw new Error(detail);
+          }
+
+          if (data && data.success === false) {
+            throw new Error(data.error || "Unable to change PIN.");
+          }
+
+          form.reset();
+          showMessage("Your PIN has been changed successfully.");
+        } catch (error) {
+          console.error("PIN change failed:", error);
+          showMessage(error.message || "Unable to change PIN. Please try again.", true);
+        } finally {
+          button.disabled = false;
+          button.textContent = "Change PIN";
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
