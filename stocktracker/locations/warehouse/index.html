@@ -2,147 +2,183 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111827">
-  <title>Warehouse | StockTracker</title>
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../../assets/stocktracker/js/auth.js"></script>
-  <script src="../../../assets/stocktracker/js/permissions.js"></script>
-  <script src="../../../assets/stocktracker/js/locations.js"></script>
-  <script src="../../../assets/stocktracker/js/stock.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Warehouse | StockTracker</title>
+<link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../../assets/stocktracker/js/auth.js"></script>
+<script src="../../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../../assets/stocktracker/js/locations.js"></script>
+<script src="../../../assets/stocktracker/js/navigation.js"></script>
+<script src="../../../assets/stocktracker/js/stock.js"></script>
 </head>
 <body>
-  <header class="header">
+<header>
+  <div>
+    <h1>Warehouse</h1>
+    <small>Stock location</small>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/work/stocktracker/">Home</a>
+    <a class="btn btn-secondary" href="/work/stocktracker/profile/">Profile</a>
+    <button class="btn btn-danger" onclick="logout()">Sign out</button>
+  </div>
+</header>
+<main class="page-container">
+  <div class="page-heading">
     <div>
-      <a href="../../index.html" class="home-link">⌂</a>
-      <h1>Warehouse</h1>
-      <p>Stock management</p>
+      <h1>Warehouse Dashboard</h1>
+      <p id="welcomeText">Loading your account...</p>
     </div>
-    <div class="header-actions">
-      <span id="headerUser">Loading...</span>
-      <button onclick="logout()">Logout</button>
+  </div>
+
+  <div id="message" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="form-group">
+      <label for="locationSelector">Select location</label>
+      <select id="locationSelector"></select>
     </div>
-  </header>
+  </section>
 
-  <main>
-    <section id="pageContent" class="panel">
-      <div class="page-heading">
-        <div>
-          <h2>Warehouse dashboard</h2>
-          <p>Manage stock held in the Warehouse.</p>
-        </div>
-        <label>
-          Location
-          <select id="locationSelector">
-            <option>Loading locations...</option>
-          </select>
-        </label>
-      </div>
+  <section class="stats-grid">
+    <div class="stat-card"><small>Products</small><strong id="totalProducts">0</strong></div>
+    <div class="stat-card"><small>Low stock</small><strong id="lowStock">0</strong></div>
+    <div class="stat-card"><small>Total units</small><strong id="totalUnits">0</strong></div>
+  </section>
 
-      <div class="stats-grid">
-        <div class="stat">
-          <span>Total products</span>
-          <strong id="totalProducts">—</strong>
-        </div>
-        <div class="stat">
-          <span>Low stock</span>
-          <strong id="lowStock">—</strong>
-        </div>
-        <div class="stat">
-          <span>Stock units</span>
-          <strong id="totalUnits">—</strong>
-        </div>
-      </div>
+  <section class="panel mt-2">
+    <h2>Stock actions</h2>
+    <div class="action-grid">
+      <a class="action-card" id="viewAction" href="view-stock.html">
+        <span class="action-icon">📦</span><h3>View Stock</h3><p>Browse current stock levels.</p>
+      </a>
+      <a class="action-card" id="countAction" href="confirm-stock.html">
+        <span class="action-icon">📋</span><h3>Confirm Stock</h3><p>Carry out a stock count.</p>
+      </a>
+      <a class="action-card" id="addAction" href="add-stock.html">
+        <span class="action-icon">➕</span><h3>Add Stock</h3><p>Record incoming stock.</p>
+      </a>
+      <a class="action-card" id="withdrawAction" href="withdraw-stock.html">
+        <span class="action-icon">➖</span><h3>Withdraw Stock</h3><p>Record stock leaving the location.</p>
+      </a>
+      <a class="action-card" id="historyAction" href="history.html">
+        <span class="action-icon">🕘</span><h3>History</h3><p>Review previous stock movements.</p>
+      </a>
+    </div>
+  </section>
 
-      <h3>Warehouse actions</h3>
+  <section class="panel">
+    <h2>All Locations</h2>
+    <p class="text-muted">View stock across locations you are authorised to access.</p>
+    <a class="btn btn-primary" href="/work/stocktracker/all-locations.html">View All Locations</a>
+  </section>
+</main>
 
-      <div class="action-grid">
-        <a class="action-card" href="view-stock.html">
-          <span>📦</span>
-          <strong>View stock</strong>
-          <small>See current stock levels</small>
-        </a>
+<script>
+(function () {
+  "use strict";
 
-        <a class="action-card" href="confirm-stock.html">
-          <span>✓</span>
-          <strong>Confirm stock</strong>
-          <small>Complete a stock count</small>
-        </a>
+  const $ = id => document.getElementById(id);
 
-        <a class="action-card" href="add-stock.html">
-          <span>＋</span>
-          <strong>Add stock</strong>
-          <small>Record incoming stock</small>
-        </a>
+  function message(text, type = "error") {
+    $("message").textContent = text;
+    $("message").className = type;
+  }
 
-        <a class="action-card" href="withdraw-stock.html">
-          <span>−</span>
-          <strong>Withdraw stock</strong>
-          <small>Record stock removed</small>
-        </a>
+  function applyPermissions() {
+    const p = window.StockTrackerPermissions;
+    const location = window.StockTrackerLocations?.getCurrent();
+    if (!p || !location) return;
 
-        <a class="action-card" href="history.html">
-          <span>↺</span>
-          <strong>Stock history</strong>
-          <small>Review previous movements</small>
-        </a>
-      </div>
+    const id = location.id;
+    const actions = [
+      ["viewAction", "view_stock", "enable_view_stock"],
+      ["countAction", "confirm_stock", "enable_confirm_stock"],
+      ["addAction", "add_stock", "enable_add_stock"],
+      ["withdrawAction", "withdraw_stock", "enable_withdraw_stock"],
+      ["historyAction", "view_history", "enable_history"]
+    ];
 
-      <div id="pageMessage" class="notice" role="status"></div>
-    </section>
-  </main>
+    actions.forEach(([elementId, permission, setting]) => {
+      const allowed =
+        location[setting] !== false &&
+        p.hasLocationPermission(permission, id);
 
-  <script>
-    (async function () {
-      const db = window.stockTrackerDb;
+      $(elementId).classList.toggle("hidden", !allowed);
+    });
+  }
 
-      if (!db) {
-        document.getElementById("pageMessage").textContent =
-          "Database connection unavailable.";
-        return;
-      }
+  async function refresh() {
+    const p = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations;
+    const stock = window.StockTrackerStock;
 
-      const { data: sessionData } = await db.auth.getSession();
+    if (!p || !locations || !stock) {
+      message("The application has not finished loading.");
+      return;
+    }
 
-      if (!sessionData.session) {
-        window.location.href = "../../index.html";
-        return;
-      }
+    const ok = await p.load();
+    if (!ok) {
+      message("Could not load your permissions. Please refresh.");
+      return;
+    }
 
-      const { data: profile, error } = await db
-        .from("profiles")
-        .select("id,full_name,username,role,approval_status")
-        .eq("id", sessionData.session.user.id)
-        .single();
+    await locations.load();
+    const selected = locations.getCurrent();
 
-      if (error || !profile || profile.approval_status !== "approved") {
-        await db.auth.signOut();
-        window.location.href = "../../index.html";
-        return;
-      }
+    if (!selected) {
+      message("You do not currently have access to an active stock location.");
+      return;
+    }
 
-      document.getElementById("headerUser").textContent =
-        profile.full_name || profile.username || "User";
+    $("locationSelector").value = selected.id;
+    applyPermissions();
 
-      await window.StockTrackerLocations.load();
-      await window.StockTrackerPermissions.load();
-      await window.StockTrackerStock.load();
+    await stock.load();
 
-      const items = window.StockTrackerStock.getAll();
-      const low = window.StockTrackerStock.getLowStockItems();
+    const items = stock.getAll();
+    $("totalProducts").textContent = items.length;
+    $("lowStock").textContent = stock.getLowStockItems().length;
+    $("totalUnits").textContent = stock.getTotalUnits();
 
-      document.getElementById("totalProducts").textContent = items.length;
-      document.getElementById("lowStock").textContent = low.length;
-      document.getElementById("totalUnits").textContent =
-        items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const user = window.StockTrackerAuth.getCurrentUser();
+    $("welcomeText").textContent =
+      user?.full_name || user?.username || "Stock location";
+  }
 
-      document.getElementById("pageMessage").textContent =
-        "Warehouse data loaded.";
-    })();
-  </script>
+  window.addEventListener("stocktracker:authenticated", refresh);
+
+  window.addEventListener("stocktracker:permissionsloaded", () => {
+    applyPermissions();
+  });
+
+  window.addEventListener("stocktracker:locationchange", async () => {
+    applyPermissions();
+    await refreshStats();
+  });
+
+  async function refreshStats() {
+    await window.StockTrackerStock.load();
+    const stock = window.StockTrackerStock;
+    $("totalProducts").textContent = stock.getAll().length;
+    $("lowStock").textContent = stock.getLowStockItems().length;
+    $("totalUnits").textContent = stock.getTotalUnits();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("locationSelector").addEventListener("change", event => {
+      window.StockTrackerLocations.setCurrent(event.target.value);
+    });
+
+    if (window.StockTrackerAuth?.getCurrentUser()) refresh();
+  });
+})();
+</script>
 </body>
 </html>
