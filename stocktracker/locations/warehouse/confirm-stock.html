@@ -2,246 +2,226 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Confirm Stock | Warehouse</title>
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
-  <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../../assets/stocktracker/js/auth.js"></script>
-  <script src="../../../assets/stocktracker/js/permissions.js"></script>
-  <script src="../../../assets/stocktracker/js/locations.js"></script>
-  <script src="../../../assets/stocktracker/js/stock.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Confirm Stock | StockTracker</title>
+<link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../../assets/stocktracker/js/auth.js"></script>
+<script src="../../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../../assets/stocktracker/js/locations.js"></script>
+<script src="../../../assets/stocktracker/js/navigation.js"></script>
+<script src="../../../assets/stocktracker/js/stock.js"></script>
 </head>
 <body>
-<header class="header">
-  <div>
-    <a href="index.html" class="home-link">⌂</a>
-    <h1>Confirm Stock</h1>
-    <p>Warehouse stock count</p>
-  </div>
-  <div class="header-actions">
-    <span id="headerUser">Loading...</span>
-    <button onclick="logout()">Logout</button>
+<header>
+  <div><h1>Confirm Stock</h1><small>Warehouse stock count</small></div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="index.html">Warehouse</a>
+    <a class="btn btn-secondary" href="/work/stocktracker/">Home</a>
+    <button class="btn btn-danger" onclick="logout()">Sign out</button>
   </div>
 </header>
+<main class="page-container">
+  <div class="page-heading">
+    <div><h1>Stock Count</h1><p>Enter the physical quantity counted for each product.</p></div>
+  </div>
 
-<main>
+  <div id="message" aria-live="polite"></div>
+
+  <div class="notice">
+    Leave a quantity blank if the product has not been counted.
+    Enter zero when the product has been checked and none remains.
+  </div>
+
   <section class="panel">
-    <div class="page-heading">
-      <div>
-        <h2>Stock count</h2>
-        <p>Enter the quantities physically counted.</p>
-      </div>
-      <label>Location
-        <select id="locationSelector"></select>
-      </label>
+    <div class="filter-row">
+      <input id="searchInput" type="search" placeholder="Search product or SKU">
+      <button class="btn btn-secondary" id="refreshButton">Refresh stock</button>
     </div>
-
-    <div class="toolbar">
-      <input id="searchStock" type="search" placeholder="Search products...">
-      <button id="refreshStock" type="button">Refresh</button>
-    </div>
-
     <div class="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>Product</th>
-            <th>Recorded</th>
-            <th>Counted</th>
-            <th>Difference</th>
-          </tr>
+          <tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th></tr>
         </thead>
         <tbody id="countTableBody">
           <tr><td colspan="4">Loading stock...</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div class="form-actions">
-      <button id="reviewCount" type="button">Review count</button>
+    <div class="form-actions mt-2">
+      <button class="btn btn-primary" id="reviewButton">Review count</button>
+      <button class="btn btn-secondary" id="clearButton">Clear entries</button>
     </div>
+  </section>
 
-    <div id="reviewPanel" class="panel hidden">
-      <h3>Review stock count</h3>
-      <p id="reviewSummary"></p>
-      <p>Check the differences before submitting. This page currently prepares the count for review; it does not yet save a formal stock-count record.</p>
-      <button id="cancelReview" type="button">Go back</button>
-      <button id="confirmReview" type="button">Confirm review</button>
+  <section id="reviewPanel" class="panel hidden">
+    <h2>Review Count</h2>
+    <div id="reviewSummary"></div>
+    <div class="notice">
+      Count submission and approval will be enabled after the stock-count backend is connected.
+      This review does not save or submit a count.
     </div>
-
-    <p id="pageMessage" class="notice" role="status"></p>
   </section>
 </main>
-
 <script>
-(async function () {
-  const db = window.stockTrackerDb;
-  const message = document.getElementById("pageMessage");
-  const body = document.getElementById("countTableBody");
-  const reviewPanel = document.getElementById("reviewPanel");
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
   let items = [];
-
-  function say(text, type = "notice") {
-    message.textContent = text;
-    message.className = type;
-  }
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
     })[c]);
   }
 
-  function render() {
-    if (!items.length) {
-      body.innerHTML = '<tr><td colspan="4">No stock records found.</td></tr>';
-      return;
-    }
-
-    body.innerHTML = items.map(item => {
-      const product = item.products || {};
-      return `
-        <tr data-product="${escapeHTML(item.product_id)}">
-          <td>${escapeHTML(product.name || "Unknown product")}</td>
-          <td class="recorded">${Number(item.quantity || 0)}</td>
-          <td>
-            <input class="counted" type="number" min="0" step="1"
-              inputmode="numeric" placeholder="Counted">
-          </td>
-          <td class="difference">—</td>
-        </tr>`;
-    }).join("");
-
-    body.querySelectorAll(".counted").forEach(input => {
-      input.addEventListener("input", () => {
-        const row = input.closest("tr");
-        const recorded = Number(row.querySelector(".recorded").textContent);
-        const difference = row.querySelector(".difference");
-
-        if (input.value === "") {
-          difference.textContent = "—";
-          return;
-        }
-
-        const counted = Number(input.value);
-        difference.textContent = Number.isInteger(counted) && counted >= 0
-          ? counted - recorded
-          : "Invalid";
-      });
-    });
-  }
-
   async function load() {
-    say("Loading stock...");
-    const permissionsLoaded = await window.StockTrackerPermissions.load();
+    const p = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations;
+    const stock = window.StockTrackerStock;
 
-    if (!permissionsLoaded) {
-      say("Could not load your permissions.", "error");
+    if (!p || !locations || !stock) return;
+
+    if (!await p.load()) {
+      $("message").textContent = "Could not load permissions.";
       return;
     }
 
-    await window.StockTrackerLocations.load();
+    await locations.load();
+    const location = locations.getCurrent();
 
-    const locationId = window.StockTrackerLocations.getCurrentId();
-
-    if (!window.StockTrackerPermissions.hasLocationPermission("confirm_stock", locationId)) {
-      body.innerHTML = "";
-      say("You do not have permission to confirm stock at this location.", "error");
+    if (!location ||
+        location.enable_confirm_stock === false ||
+        !p.hasLocationPermission("confirm_stock", location.id)) {
+      $("message").textContent = "You do not have permission to take a stock count here.";
       return;
     }
 
-    await window.StockTrackerStock.load();
-    items = window.StockTrackerStock.getAll();
+    if (!p.hasLocationPermission("perform_stock_count", location.id)) {
+      $("message").textContent = "Your account does not have stock-count permission for this location.";
+      return;
+    }
+
+    await stock.load();
+    items = stock.getAll();
     render();
-    say("");
   }
 
-  if (!db) {
-    say("Database connection unavailable.", "error");
-    return;
-  }
-
-  const { data: sessionData } = await db.auth.getSession();
-
-  if (!sessionData.session) {
-    location.href = "../../index.html";
-    return;
-  }
-
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("id,full_name,username,approval_status")
-    .eq("id", sessionData.session.user.id)
-    .single();
-
-  if (error || !profile || profile.approval_status !== "approved") {
-    await db.auth.signOut();
-    location.href = "../../index.html";
-    return;
-  }
-
-  document.getElementById("headerUser").textContent =
-    profile.full_name || profile.username || "User";
-
-  await load();
-
-  document.getElementById("refreshStock").addEventListener("click", load);
-
-  document.getElementById("locationSelector").addEventListener("change", async event => {
-    window.StockTrackerLocations.setCurrent(event.target.value);
-    reviewPanel.classList.add("hidden");
-    await load();
-  });
-
-  document.getElementById("searchStock").addEventListener("input", event => {
-    const query = event.target.value.toLowerCase();
-    body.querySelectorAll("tr").forEach(row => {
-      row.style.display = row.textContent.toLowerCase().includes(query) ? "" : "none";
+  function render() {
+    const query = $("searchInput").value.trim().toLowerCase();
+    const filtered = items.filter(item => {
+      const p = item.products || {};
+      return `${p.name || ""} ${p.sku || ""}`.toLowerCase().includes(query);
     });
-  });
 
-  document.getElementById("reviewCount").addEventListener("click", () => {
-    const rows = [...body.querySelectorAll("tr[data-product]")];
-    const entered = rows.filter(row => row.querySelector(".counted").value !== "");
+    $("countTableBody").innerHTML = filtered.length
+      ? filtered.map(item => {
+          const p = item.products || {};
+          return `<tr data-product="${escapeHTML(item.product_id)}">
+            <td>${escapeHTML(p.name || "Unknown product")}<br><small>${escapeHTML(p.sku || "")}</small></td>
+            <td>${Number(item.quantity || 0)}</td>
+            <td><input class="count-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Not counted" aria-label="Counted quantity for ${escapeHTML(p.name || "product")}"></td>
+            <td class="difference">—</td>
+          </tr>`;
+        }).join("")
+      : '<tr><td colspan="4">No products found.</td></tr>';
 
-    if (!entered.length) {
-      say("Enter at least one counted quantity.", "error");
-      return;
-    }
-
-    const invalid = entered.some(row => {
-      const value = Number(row.querySelector(".counted").value);
-      return !Number.isInteger(value) || value < 0;
+    document.querySelectorAll(".count-input").forEach(input => {
+      input.addEventListener("input", updateDifferences);
     });
+  }
+
+  function updateDifferences() {
+    document.querySelectorAll("#countTableBody tr[data-product]").forEach(row => {
+      const input = row.querySelector(".count-input");
+      const difference = row.querySelector(".difference");
+      if (!input.value.trim()) {
+        difference.textContent = "—";
+        return;
+      }
+      const item = items.find(x => x.product_id === row.dataset.product);
+      const counted = Number(input.value);
+      const recorded = Number(item?.quantity || 0);
+      difference.textContent =
+        Number.isInteger(counted) && counted >= 0
+          ? (counted - recorded > 0 ? "+" : "") + (counted - recorded)
+          : "Invalid";
+    });
+  }
+
+  function review() {
+    const rows = [...document.querySelectorAll("#countTableBody tr[data-product]")];
+    const entries = rows.map(row => {
+      const input = row.querySelector(".count-input");
+      const item = items.find(x => x.product_id === row.dataset.product);
+      return {
+        product: item?.products?.name || "Unknown product",
+        recorded: Number(item?.quantity || 0),
+        value: input.value.trim()
+      };
+    }).filter(x => x.value !== "");
+
+    const invalid = entries.some(x =>
+      !Number.isInteger(Number(x.value)) || Number(x.value) < 0
+    );
 
     if (invalid) {
-      say("All counted quantities must be zero or a positive whole number.", "error");
+      $("message").textContent = "Every entered count must be a whole number of zero or more.";
       return;
     }
 
-    const differences = entered.filter(row => {
-      return Number(row.querySelector(".counted").value) !==
-        Number(row.querySelector(".recorded").textContent);
-    }).length;
+    if (!entries.length) {
+      $("message").textContent = "Enter at least one counted quantity.";
+      return;
+    }
 
-    document.getElementById("reviewSummary").textContent =
-      `${entered.length} products counted. ${differences} differences found.`;
+    const differences = entries.filter(x =>
+      Number(x.value) !== x.recorded
+    );
 
-    reviewPanel.classList.remove("hidden");
-    say("");
+    $("reviewSummary").innerHTML = `
+      <p><strong>Products counted:</strong> ${entries.length}</p>
+      <p><strong>Products with differences:</strong> ${differences.length}</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th></tr></thead>
+          <tbody>
+            ${entries.map(x => {
+              const diff = Number(x.value) - x.recorded;
+              return `<tr>
+                <td>${escapeHTML(x.product)}</td>
+                <td>${x.recorded}</td>
+                <td>${Number(x.value)}</td>
+                <td>${diff > 0 ? "+" : ""}${diff}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    $("reviewPanel").classList.remove("hidden");
+    $("reviewPanel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  $("searchInput").addEventListener("input", render);
+  $("refreshButton").addEventListener("click", load);
+  $("reviewButton").addEventListener("click", review);
+  $("clearButton").addEventListener("click", () => {
+    document.querySelectorAll(".count-input").forEach(input => input.value = "");
+    $("reviewPanel").classList.add("hidden");
+    updateDifferences();
   });
 
-  document.getElementById("cancelReview").addEventListener("click", () => {
-    reviewPanel.classList.add("hidden");
-  });
+  window.addEventListener("stocktracker:authenticated", load);
+  window.addEventListener("stocktracker:locationchange", load);
 
-  document.getElementById("confirmReview").addEventListener("click", () => {
-    say("Review completed locally. Formal count submission will be connected during the backend phase.", "success");
-    reviewPanel.classList.add("hidden");
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.StockTrackerAuth?.getCurrentUser()) load();
   });
 })();
 </script>
