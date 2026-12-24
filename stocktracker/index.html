@@ -17,22 +17,176 @@
   <script src="../assets/stocktracker/js/locations.js"></script>
   <script src="../assets/stocktracker/js/navigation.js"></script>
   <script src="../assets/stocktracker/js/stock.js"></script>
+
+  <style>
+    /* =====================================
+       SIMPLE STOCKTRACKER HOMEPAGE
+       ===================================== */
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .home-header {
+      width: 100%;
+      padding: 22px 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color, #e5e7eb);
+    }
+
+    .home-header h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .home-container {
+      width: min(520px, calc(100% - 32px));
+      margin: 32px auto;
+    }
+
+    .home-welcome {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .home-welcome h2 {
+      margin: 0 0 6px;
+      font-size: 23px;
+    }
+
+    .home-welcome p {
+      margin: 0;
+      color: var(--text-muted, #6b7280);
+      font-size: 14px;
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .home-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 135px;
+      padding: 20px 12px;
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 14px;
+      background: var(--card-background, #ffffff);
+      color: var(--text-color, #111827);
+      text-decoration: none;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .home-tile:active {
+      transform: scale(0.97);
+    }
+
+    .home-tile:hover {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .home-tile-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .home-tile-name {
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .home-management {
+      margin-top: 14px;
+    }
+
+    .home-management .home-tile {
+      min-height: 105px;
+    }
+
+    .home-signout {
+      width: 100%;
+      margin-top: 24px;
+    }
+
+    .home-empty {
+      grid-column: 1 / -1;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted, #6b7280);
+      border: 1px solid var(--border-color, #e5e7eb);
+      border-radius: 14px;
+    }
+
+    .home-auth {
+      width: 100%;
+    }
+
+    .home-auth .text-center {
+      margin-bottom: 22px;
+    }
+
+    .home-auth h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .home-auth .auth-intro {
+      margin: 0;
+      color: var(--text-muted, #6b7280);
+    }
+
+    .home-auth .form-group {
+      margin-bottom: 17px;
+    }
+
+    .home-auth input,
+    .home-auth select {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .home-auth button {
+      min-height: 46px;
+    }
+
+    .home-hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 360px) {
+      .home-grid {
+        gap: 10px;
+      }
+
+      .home-tile {
+        min-height: 120px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-  <header>
-    <div>
-      <h1>StockTracker</h1>
-      <small>Warehouse stock management</small>
-    </div>
+  <!-- HEADER -->
+
+  <header class="home-header">
+    <h1>StockTracker</h1>
   </header>
 
-  <main class="page-container">
+  <main class="home-container">
 
     <!-- LOGIN AND REGISTRATION -->
 
-    <section id="authSection" class="panel auth">
+    <section id="authSection" class="panel auth home-auth">
 
       <div class="text-center">
         <h1 id="authTitle">Welcome back</h1>
@@ -46,10 +200,13 @@
 
       <form onsubmit="event.preventDefault(); authenticate();">
 
+        <!-- LOGIN -->
+
         <div id="loginFields">
 
           <div class="form-group">
             <label for="authUsername">Username</label>
+
             <input
               id="authUsername"
               type="text"
@@ -61,6 +218,7 @@
 
           <div class="form-group">
             <label for="authPin">Six-digit PIN</label>
+
             <input
               id="authPin"
               type="password"
@@ -75,10 +233,13 @@
 
         </div>
 
+        <!-- REGISTRATION -->
+
         <div id="registerFields" class="hidden">
 
           <div class="form-group">
             <label for="registerName">First name</label>
+
             <input
               id="registerName"
               type="text"
@@ -88,7 +249,10 @@
           </div>
 
           <div class="form-group">
-            <label for="registerSurname">Surname or surname initial</label>
+            <label for="registerSurname">
+              Surname or surname initial
+            </label>
+
             <input
               id="registerSurname"
               type="text"
@@ -98,6 +262,7 @@
 
           <div class="form-group">
             <label for="registerDepartment">Department</label>
+
             <select id="registerDepartment">
               <option value="">Select department</option>
               <option value="foh">FOH</option>
@@ -107,6 +272,7 @@
 
           <div class="form-group">
             <label for="registerPin">Create six-digit PIN</label>
+
             <input
               id="registerPin"
               type="password"
@@ -119,6 +285,7 @@
 
           <div class="form-group">
             <label for="registerConfirmPin">Confirm PIN</label>
+
             <input
               id="registerConfirmPin"
               type="password"
@@ -162,7 +329,10 @@
 
     <!-- WAITING FOR APPROVAL -->
 
-    <section id="waitingSection" class="panel auth hidden">
+    <section
+      id="waitingSection"
+      class="panel auth home-auth hidden"
+    >
 
       <div class="text-center">
         <h2 id="waitingTitle">Awaiting approval</h2>
@@ -186,17 +356,17 @@
 
     <section id="appSection" class="hidden">
 
-      <div class="page-heading">
-        <div>
-          <h1 id="welcomeText">Welcome</h1>
-          <p>
-            <span id="headerUser"></span>
-            · <span id="roleText"></span>
-          </p>
-        </div>
+      <div class="home-welcome">
+        <h2 id="welcomeText">Welcome</h2>
+
+        <p>
+          <span id="headerUser"></span>
+          ·
+          <span id="roleText"></span>
+        </p>
       </div>
 
-      <!-- REQUIRED PIN CHANGE -->
+      <!-- PIN CHANGE NOTICE -->
 
       <div id="mustChangePinBanner" class="notice hidden">
         <strong>PIN change required</strong>
@@ -215,57 +385,45 @@
 
       <!-- LOCATION BOXES -->
 
-      <div class="panel mt-2">
-
-        <div class="page-heading">
-          <div>
-            <h2>Your Locations</h2>
-            <p>Select a location to manage its stock.</p>
-          </div>
-
-          <button
-            class="btn btn-secondary"
-            type="button"
-            onclick="refreshDashboard()"
-          >
-            Refresh
-          </button>
+      <div
+        id="locationCards"
+        class="home-grid"
+        aria-live="polite"
+      >
+        <div class="home-empty">
+          Loading locations...
         </div>
-
-        <div
-          id="locationCards"
-          class="action-grid"
-          aria-live="polite"
-        >
-          <div class="empty-state">
-            <strong>Loading locations</strong>
-            Please wait.
-          </div>
-        </div>
-
       </div>
 
       <!-- MANAGEMENT BOX -->
 
       <div
         id="managementCard"
-        class="panel hidden"
+        class="home-management hidden"
       >
 
-        <h2>Management</h2>
-
-        <p class="text-muted">
-          Manage members, locations, products and permissions.
-        </p>
-
         <a
-          class="btn btn-primary"
+          class="home-tile"
           href="/work/stocktracker/management/"
         >
-          Open Management
+          <span class="home-tile-icon">⚙️</span>
+
+          <span class="home-tile-name">
+            Management
+          </span>
         </a>
 
       </div>
+
+      <!-- SIGN OUT -->
+
+      <button
+        class="btn btn-danger home-signout"
+        type="button"
+        onclick="logout()"
+      >
+        Sign out
+      </button>
 
     </section>
 
@@ -300,7 +458,7 @@
       if (!element) return;
 
       element.classList.toggle("hidden", hidden);
-      element.style.display = hidden ? "none" : "";
+      element.classList.toggle("home-hidden", hidden);
     }
 
     function showLocationMessage(message) {
@@ -309,8 +467,8 @@
       if (!target) return;
 
       target.innerHTML = `
-        <div class="empty-state">
-          <strong>${escapeHTML(message)}</strong>
+        <div class="home-empty">
+          ${escapeHTML(message)}
         </div>
       `;
     }
@@ -327,9 +485,7 @@
         window.StockTrackerPermissions;
 
       if (!permissions || !permissions.hasLoaded()) {
-        showLocationMessage(
-          "Loading your location permissions."
-        );
+        showLocationMessage("Loading locations...");
         return;
       }
 
@@ -347,7 +503,7 @@
 
       if (!accessibleLocations.length) {
         showLocationMessage(
-          "No locations are currently available to your account."
+          "No locations are currently available."
         );
         return;
       }
@@ -357,12 +513,14 @@
 
         return `
           <a
-            class="action-card"
+            class="home-tile"
             href="${BASE}locations/${slug}/"
           >
-            <span class="action-icon">📦</span>
-            <h3>${escapeHTML(location.name)}</h3>
-            <p>Open this stock location.</p>
+            <span class="home-tile-icon">📦</span>
+
+            <span class="home-tile-name">
+              ${escapeHTML(location.name)}
+            </span>
           </a>
         `;
       }).join("");
@@ -376,14 +534,13 @@
       const permissions =
         window.StockTrackerPermissions;
 
-      const canView =
-        Boolean(
-          permissions &&
-          permissions.hasLoaded() &&
-          permissions.canViewManagement()
-        );
+      const allowed = Boolean(
+        permissions &&
+        permissions.hasLoaded() &&
+        permissions.canViewManagement()
+      );
 
-      setHidden(card, !canView);
+      setHidden(card, !allowed);
     }
 
     function waitForPermissions() {
@@ -400,6 +557,7 @@
 
       return new Promise(resolve => {
         let finished = false;
+        let timeout;
 
         function finish(result) {
           if (finished) return;
@@ -425,7 +583,7 @@
           onLoaded
         );
 
-        const timeout = setTimeout(() => {
+        timeout = setTimeout(() => {
           finish(permissions.hasLoaded());
         }, 12000);
 
@@ -449,21 +607,19 @@
 
         if (!permissions || !locations) {
           showLocationMessage(
-            "The application has not finished loading. Please refresh."
+            "Could not load the application."
           );
           return;
         }
 
-        showLocationMessage(
-          "Loading your locations."
-        );
+        showLocationMessage("Loading locations...");
 
         const permissionsReady =
           await waitForPermissions();
 
         if (!permissionsReady) {
           showLocationMessage(
-            "Could not load your permissions. Please refresh."
+            "Could not load your locations. Please refresh."
           );
 
           setHidden(el("managementCard"), true);
@@ -478,12 +634,12 @@
 
         } catch (error) {
           console.error(
-            "StockTracker homepage loading error:",
+            "StockTracker homepage error:",
             error
           );
 
           showLocationMessage(
-            "Could not load your locations. Please try refreshing."
+            "Could not load your locations."
           );
         }
       })();
@@ -497,7 +653,7 @@
 
     window.refreshDashboard = refreshDashboard;
 
-    // A user has successfully signed in.
+    // Successful login.
     window.addEventListener(
       "stocktracker:authenticated",
       () => {
@@ -505,7 +661,7 @@
       }
     );
 
-    // Permissions have finished loading.
+    // Permissions have loaded.
     window.addEventListener(
       "stocktracker:permissionsloaded",
       () => {
@@ -518,28 +674,13 @@
       }
     );
 
-    // Locations may have changed elsewhere in the application.
+    // Location changes.
     window.addEventListener(
       "stocktracker:locationchange",
       () => {
         renderLocations();
       }
     );
-
-    // Keep the homepage in sync if the user signs out.
-    window.addEventListener(
-      "stocktracker:unauthenticated",
-      () => {
-        setHidden(el("managementCard"), true);
-      }
-    );
-
-    // Expose rendering functions if needed by other page scripts.
-    window.StockTrackerHomepage = Object.freeze({
-      refresh: refreshDashboard,
-      renderLocations,
-      renderManagement
-    });
 
   })();
   </script>
