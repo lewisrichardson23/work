@@ -1,3 +1,4 @@
+
 /* =========================================================
    STOCKTRACKER - AUTHENTICATION
    File: assets/stocktracker/js/auth.js
@@ -73,7 +74,81 @@
   function normaliseUsername(value) {
     return String(value || "")
       .trim()
+      .replace(/\s+/g, "")
       .toLowerCase();
+  }
+
+  /*
+   * Registration usernames use two capitalised name parts.
+   *
+   * LewisRichardson -> Lewis Richardson
+   *
+   * Spaces are also accepted:
+   * Lewis Richardson -> Lewis Richardson
+   */
+  function parseRegistrationUsername(value) {
+    const input = String(value || "").trim();
+
+    if (!input) {
+      throw new Error("Enter your first name and surname.");
+    }
+
+    if (!/^[A-Za-z\s'-]+$/.test(input)) {
+      throw new Error(
+        "Use letters only for your username."
+      );
+    }
+
+    let parts;
+
+    if (/\s/.test(input)) {
+      parts = input
+        .split(/\s+/)
+        .filter(Boolean);
+    } else {
+      const match = input.match(
+        /^([A-Z][a-z]+)([A-Z][a-z]+)$/
+      );
+
+      if (!match) {
+        throw new Error(
+          "Enter your first name followed by your surname, with a capital letter starting each name. Example: LewisRichardson."
+        );
+      }
+
+      parts = [match[1], match[2]];
+    }
+
+    if (parts.length !== 2) {
+      throw new Error(
+        "Enter one first name and one surname only."
+      );
+    }
+
+    const normalisedParts = parts.map(part => {
+      const cleaned = part.toLowerCase();
+
+      return cleaned.charAt(0).toUpperCase() +
+        cleaned.slice(1);
+    });
+
+    const fullName = normalisedParts.join(" ");
+    const username = normalisedParts.join("");
+
+    if (
+      normalisedParts.some(
+        part => !/^[A-Z][a-z]+$/.test(part)
+      )
+    ) {
+      throw new Error(
+        "Each name must contain at least two letters and start with a capital."
+      );
+    }
+
+    return {
+      username,
+      fullName
+    };
   }
 
   async function callEdgeFunction(
@@ -246,11 +321,16 @@
   }
 
   async function registerUser() {
-    const firstName = element("registerName")
-      ?.value.trim();
+    let nameDetails;
 
-    const surnameInitial = element("registerSurname")
-      ?.value.trim();
+    try {
+      nameDetails = parseRegistrationUsername(
+        element("registerUsername")?.value
+      );
+    } catch (error) {
+      setMessage(error.message, "error");
+      return;
+    }
 
     const department = element("registerDepartment")
       ?.value;
@@ -264,8 +344,6 @@
     ).trim();
 
     if (
-      !firstName ||
-      !surnameInitial ||
       !department ||
       !pin ||
       !confirmPin
@@ -308,8 +386,8 @@
       const result = await callEdgeFunction(
         "register-user",
         {
-          firstName,
-          surnameInitial,
+          username: nameDetails.username,
+          fullName: nameDetails.fullName,
           department,
           pin,
           confirmPin
@@ -324,9 +402,9 @@
         element("registerConfirmPin").value = "";
       }
 
-      if (result.username && element("authUsername")) {
+      if (element("authUsername")) {
         element("authUsername").value =
-          result.username;
+          result.username || nameDetails.username;
       }
 
       isRegistering = false;
@@ -339,14 +417,18 @@
       const button = element("authButton");
       const switchButton = element("switchAuth");
 
-      if (title) title.textContent = "Welcome back";
+      if (title) {
+        title.textContent = "Welcome back";
+      }
 
       if (description) {
         description.textContent =
           "Sign in to access StockTracker.";
       }
 
-      if (button) button.textContent = "Sign in";
+      if (button) {
+        button.textContent = "Sign in";
+      }
 
       if (switchButton) {
         switchButton.textContent =
@@ -355,7 +437,7 @@
 
       setMessage(
         result.message ||
-        `Registration submitted. Your username is ${result.username || "shown above"}. Your account must be approved before you can sign in.`,
+        `Registration submitted for ${nameDetails.fullName}. Your account must be approved before you can sign in.`,
         "success"
       );
 
