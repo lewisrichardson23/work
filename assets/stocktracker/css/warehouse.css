@@ -1,9 +1,18 @@
+
 /* =========================================================
-   GLOBAL RESPONSIVE LAYOUT
-   Applies across all StockTracker pages
+   STOCKTRACKER - WAREHOUSE AND MANAGEMENT STYLES
+   File: assets/stocktracker/css/warehouse.css
+   Responsive desktop, tablet and mobile layouts
    ========================================================= */
 
-/* Prevent content from forcing the page wider than the screen */
+/* Global sizing */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
   width: 100%;
@@ -11,27 +20,154 @@ body {
   overflow-x: hidden;
 }
 
-* {
-  box-sizing: border-box;
+.page-container {
+  width: min(1200px, calc(100% - 32px));
+  max-width: 100%;
+  margin: 24px auto 48px;
+  min-width: 0;
 }
 
-.page-container,
-.panel,
+main,
 section,
-main {
+.panel {
   min-width: 0;
   max-width: 100%;
 }
 
-/* Tables: support both wrapper class names used by pages */
+/* Page headings */
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.page-heading h1,
+.page-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-heading p {
+  color: #9ca3af;
+  margin: 7px 0 0;
+}
+
+/* Page actions and toolbars */
+
+.page-actions,
+.toolbar,
+.form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+/* Panels and cards */
+
+.panel {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.panel h2,
+.panel h3 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.action-grid,
+.stats-grid,
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.action-card {
+  display: block;
+  padding: 20px;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  color: #f9fafb;
+  text-decoration: none;
+  transition: border-color .15s ease, background .15s ease;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.action-card:hover {
+  border-color: #60a5fa;
+  background: #263449;
+}
+
+.action-card h3 {
+  margin: 0 0 8px;
+}
+
+.action-card p {
+  color: #9ca3af;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.action-icon {
+  display: block;
+  font-size: 26px;
+  margin-bottom: 12px;
+}
+
+/* Statistics */
+
+.stat-card {
+  padding: 17px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.stat-card small {
+  display: block;
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+
+.stat-card strong {
+  display: block;
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+/* Tables
+   Both class names are supported. */
+
 .table-wrap,
 .table-wrapper {
   display: block;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  border: 1px solid #374151;
+  border-radius: 10px;
 }
 
 .table-wrap table,
@@ -45,31 +181,293 @@ main {
 .table-wrap td,
 .table-wrapper th,
 .table-wrapper td {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid #374151;
   vertical-align: middle;
 }
 
-/* Keep action buttons usable and prevent them being clipped */
-.approval-actions,
-.page-actions,
-.form-actions,
-.product-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.table-wrap th,
+.table-wrapper th {
+  background: #111827;
+  color: #d1d5db;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-wrap td,
+.table-wrapper td {
+  overflow-wrap: anywhere;
+}
+
+.table-wrap tr:last-child td,
+.table-wrapper tr:last-child td {
+  border-bottom: 0;
+}
+
+.table-wrap tbody tr:hover,
+.table-wrapper tbody tr:hover {
+  background: rgba(255,255,255,.025);
+}
+
+/* Table action buttons */
+
+.table-wrap td button,
+.table-wrapper td button,
+.table-wrap td .btn,
+.table-wrapper td .btn {
+  max-width: 100%;
+  margin: 2px;
+}
+
+/* Forms */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   min-width: 0;
 }
 
-.approval-actions button,
-.page-actions button,
-.form-actions button {
-  flex: 0 1 auto;
-  max-width: 100%;
-  white-space: normal;
+.form-group {
+  min-width: 0;
 }
 
-/* Allow long names, headings and messages to wrap */
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.form-group textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.form-help {
+  color: #9ca3af;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+/* General form controls */
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+/* Buttons */
+
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background .15s ease, border-color .15s ease;
+  overflow-wrap: anywhere;
+}
+
+.btn-primary {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.btn-secondary {
+  color: #e5e7eb;
+  background: #374151;
+  border-color: #4b5563;
+}
+
+.btn-secondary:hover {
+  background: #4b5563;
+}
+
+.btn-danger {
+  color: #fff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.btn-danger:hover {
+  background: #991b1b;
+}
+
+.btn-success {
+  color: #fff;
+  background: #15803d;
+  border-color: #15803d;
+}
+
+.btn-success:hover {
+  background: #166534;
+}
+
+.btn:disabled,
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* Status labels */
+
+.status-badge,
+.badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #374151;
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-active,
+.badge-success {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.status-pending,
+.badge-warning {
+  background: #78350f;
+  color: #fde68a;
+}
+
+.status-inactive,
+.status-rejected,
+.badge-danger {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+/* Notices */
+
+.notice,
+.success,
+.error {
+  padding: 13px 15px;
+  border-radius: 9px;
+  margin: 12px 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  color: #bfdbfe;
+  background: rgba(30,64,175,.2);
+  border: 1px solid #1d4ed8;
+}
+
+.success {
+  color: #bbf7d0;
+  background: rgba(20,83,45,.25);
+  border: 1px solid #15803d;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127,29,29,.25);
+  border: 1px solid #b91c1c;
+}
+
+/* Permission lists */
+
+.permission-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.permission-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 9px;
+  min-width: 0;
+}
+
+.permission-item label {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Empty states */
+
+.empty-state {
+  padding: 30px 18px;
+  text-align: center;
+  color: #9ca3af;
+  border: 1px dashed #4b5563;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.empty-state strong {
+  display: block;
+  color: #e5e7eb;
+  margin-bottom: 7px;
+}
+
+/* Search and filters */
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.filter-row input,
+.filter-row select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+/* Text wrapping */
+
 h1,
 h2,
 h3,
@@ -81,40 +479,40 @@ label,
   overflow-wrap: anywhere;
 }
 
-/* Stop form controls exceeding their containers */
-input,
-select,
-textarea,
-button {
-  max-width: 100%;
+/* Utility classes */
+
+.text-muted {
+  color: #9ca3af;
 }
 
-input,
-select,
-textarea {
-  min-width: 0;
+.text-right {
+  text-align: right;
 }
 
-/* Flexible layouts */
-.page-heading,
-.toolbar,
-.row {
-  min-width: 0;
-  flex-wrap: wrap;
+.text-center {
+  text-align: center;
 }
 
-.action-grid,
-.stats-grid,
-.card-grid,
-.form-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 16px; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 8px; }
+.mb-2 { margin-bottom: 16px; }
+
+.hidden {
+  display: none !important;
 }
 
-/* Tablet and mobile */
+/* =========================================================
+   TABLET AND MOBILE LAYOUT
+   ========================================================= */
+
 @media (max-width: 700px) {
+
   .page-container {
     width: calc(100% - 24px);
-    margin: 14px auto 32px;
+    margin: 16px auto 32px;
   }
 
   .page-heading {
@@ -125,7 +523,7 @@ textarea {
 
   .page-heading > *,
   .page-heading button {
-    width: 100%;
+    max-width: 100%;
   }
 
   .action-grid,
@@ -135,31 +533,60 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .form-group.full-width {
+    grid-column: auto;
+  }
+
   .panel {
-    padding: 14px;
+    padding: 16px;
   }
 
   .page-actions,
   .form-actions {
     width: 100%;
+    align-items: stretch;
   }
 
-  .page-actions button,
-  .form-actions button {
+  .page-actions .btn,
+  .form-actions .btn {
     flex: 1 1 130px;
+    max-width: 100%;
   }
 
   .toolbar {
-    flex-direction: column;
     align-items: stretch;
+    flex-direction: column;
   }
 
   .toolbar > * {
     width: 100%;
+    max-width: 100%;
+  }
+
+  .filter-row {
+    flex-direction: column;
+  }
+
+  .filter-row input,
+  .filter-row select {
+    width: 100%;
+    flex: 1 1 auto;
   }
 
   .permission-item {
     flex-wrap: wrap;
+  }
+
+  /* Keep action groups inside the available width */
+
+  .approval-actions,
+  .page-actions,
+  .form-actions,
+  .product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
   }
 
   .approval-actions {
@@ -169,13 +596,44 @@ textarea {
 
   .approval-actions button {
     width: 100%;
+    max-width: 100%;
+  }
+
+  /* Tables stay within their own scroll area */
+
+  .table-wrap,
+  .table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .table-wrap table,
+  .table-wrapper table {
+    min-width: 600px;
+  }
+
+  /* Prevent long content forcing the page wider */
+
+  .page-container,
+  .panel,
+  .action-card,
+  .stat-card,
+  .form-group {
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
-/* Small phones */
+/* =========================================================
+   SMALL MOBILE SCREENS
+   ========================================================= */
+
 @media (max-width: 420px) {
+
   .page-container {
     width: calc(100% - 16px);
+    margin-top: 12px;
   }
 
   .panel {
@@ -184,11 +642,44 @@ textarea {
 
   .btn {
     min-height: 44px;
-    padding: 10px;
+    padding: 10px 12px;
     font-size: 14px;
   }
 
-  header {
-    flex-wrap: wrap;
+  .stat-card strong {
+    font-size: 22px;
+  }
+
+  .action-card {
+    padding: 16px;
+  }
+
+  .page-heading {
+    gap: 10px;
+  }
+
+  .page-heading h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* =========================================================
+   DESKTOP LAYOUT
+   ========================================================= */
+
+@media (min-width: 1000px) {
+
+  .page-container {
+    width: min(1200px, calc(100% - 48px));
+  }
+
+  .action-grid,
+  .stats-grid,
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
