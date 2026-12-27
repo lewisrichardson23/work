@@ -29,8 +29,6 @@
 
   <main class="home-container">
 
-    <!-- LOGIN AND REGISTRATION -->
-
     <section id="authSection" class="panel auth home-auth">
 
       <div class="text-center">
@@ -83,32 +81,30 @@
         <div id="registerFields" class="hidden">
 
           <div class="form-group">
-            <label for="registerName">First name</label>
+            <label for="registerUsername">Username</label>
 
             <input
-              id="registerName"
+              id="registerUsername"
               type="text"
-              autocomplete="given-name"
-              placeholder="First name"
+              autocomplete="username"
+              autocapitalize="words"
+              spellcheck="false"
+              placeholder="e.g. LewisRichardson"
+              maxlength="60"
+              required
             >
-          </div>
 
-          <div class="form-group">
-            <label for="registerSurname">
-              Surname or surname initial
-            </label>
-
-            <input
-              id="registerSurname"
-              type="text"
-              placeholder="Surname or initial"
-            >
+            <small>
+              Enter your first name followed by your surname,
+              with a capital letter starting each name.
+              Example: LewisRichardson.
+            </small>
           </div>
 
           <div class="form-group">
             <label for="registerDepartment">Department</label>
 
-            <select id="registerDepartment">
+            <select id="registerDepartment" required>
               <option value="">Select department</option>
               <option value="foh">FOH</option>
               <option value="boh">BOH</option>
@@ -125,6 +121,7 @@
               maxlength="6"
               pattern="[0-9]{6}"
               autocomplete="new-password"
+              required
             >
           </div>
 
@@ -138,6 +135,7 @@
               maxlength="6"
               pattern="[0-9]{6}"
               autocomplete="new-password"
+              required
             >
           </div>
 
