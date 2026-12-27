@@ -5,10 +5,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111827">
-  <title>Approve Members | StockTracker</title>
+  <title>Approve Members | StockTracker">
   <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+
+  <style>
+    .approval-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .approval-actions button {
+      min-width: 90px;
+    }
+
+    .approve-button {
+      background: var(--green);
+      color: white;
+    }
+
+    .reject-button {
+      background: var(--red);
+      color: white;
+    }
+
+    .member-row td {
+      vertical-align: middle;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+    }
+
+    .status-message {
+      margin: 12px 0;
+    }
+
+    @media (max-width: 650px) {
+      .table-wrapper table {
+        min-width: 650px;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <header class="app-header">
     <a class="home-button" href="index.html" aria-label="Back to Management">⌂</a>
@@ -19,22 +62,37 @@
   </header>
 
   <main class="page-container">
+
     <section class="page-heading">
       <div>
         <h2>Pending registrations</h2>
         <p>Review new member requests before allowing access.</p>
       </div>
-      <button type="button" class="btn" onclick="location.reload()">Refresh</button>
+
+      <button type="button" class="btn" id="refreshButton">
+        Refresh
+      </button>
     </section>
 
     <section class="panel">
+
       <div class="toolbar">
-        <input id="memberSearch" type="search" placeholder="Search members..." aria-label="Search members">
+        <input
+          id="memberSearch"
+          type="search"
+          placeholder="Search members..."
+          aria-label="Search members"
+        >
+
         <select id="departmentFilter" aria-label="Filter by department">
           <option value="">All departments</option>
           <option value="foh">FOH</option>
           <option value="boh">BOH</option>
         </select>
+      </div>
+
+      <div id="statusMessage" class="status-message notice">
+        Loading registration requests...
       </div>
 
       <div class="table-wrapper">
@@ -48,39 +106,254 @@
               <th>Decision</th>
             </tr>
           </thead>
+
           <tbody id="pendingMembers">
             <tr>
-              <td colspan="5">Registration requests will appear here when backend integration is complete.</td>
+              <td colspan="5" class="empty-state">
+                Loading...
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </section>
 
-    <p class="notice">Approval actions are not enabled yet. No member account can be approved or rejected from this page at this stage.</p>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/stocktracker/js/supabase.js"></script>
   <script src="../../assets/stocktracker/js/auth.js"></script>
   <script src="../../assets/stocktracker/js/permissions.js"></script>
+
   <script>
-    const search = document.getElementById("memberSearch");
-    const department = document.getElementById("departmentFilter");
-    search.addEventListener("input", filterRows);
-    department.addEventListener("change", filterRows);
+    (() => {
+      "use strict";
 
-    function filterRows() {
-      const query = search.value.toLowerCase();
-      const selected = department.value.toLowerCase();
+      const db = window.stockTrackerDb;
 
-      document.querySelectorAll("#pendingMembers tr").forEach(row => {
-        const text = row.textContent.toLowerCase();
-        const matchesSearch = text.includes(query);
-        const matchesDepartment = !selected || text.includes(selected);
-        row.hidden = !(matchesSearch && matchesDepartment);
-      });
-    }
+      const tbody = document.getElementById("pendingMembers");
+      const message = document.getElementById("statusMessage");
+      const search = document.getElementById("memberSearch");
+      const department = document.getElementById("departmentFilter");
+      const refreshButton = document.getElementById("refreshButton");
+
+      let members = [];
+      let busy = false;
+
+      function showMessage(text, type = "notice") {
+        message.textContent = text;
+        message.className = "status-message " + type;
+      }
+
+      function escapeText(value) {
+        return String(value ?? "");
+      }
+
+      function formatDate(value) {
+        if (!value) return "Unknown";
+
+        return new Date(value).toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function renderMembers() {
+        const query = search.value.trim().toLowerCase();
+        const selectedDepartment = department.value;
+
+        const filtered = members.filter(member => {
+          const searchable = [
+            member.full_name,
+            member.username,
+            member.department
+          ].join(" ").toLowerCase();
+
+          return searchable.includes(query) &&
+            (!selectedDepartment ||
+             member.department === selectedDepartment);
+        });
+
+        tbody.replaceChildren();
+
+        if (!filtered.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+
+          cell.colSpan = 5;
+          cell.className = "empty-state";
+          cell.textContent = members.length
+            ? "No registrations match your search."
+            : "There are no pending registrations.";
+
+          row.appendChild(cell);
+          tbody.appendChild(row);
+          return;
+        }
+
+        filtered.forEach(member => {
+          const row = document.createElement("tr");
+          row.className = "member-row";
+
+          const name = document.createElement("td");
+          name.textContent = escapeText(member.full_name);
+
+          const username = document.createElement("td");
+          username.textContent = escapeText(member.username);
+
+          const dept = document.createElement("td");
+          dept.textContent = escapeText(member.department).toUpperCase();
+
+          const requested = document.createElement("td");
+          requested.textContent = formatDate(member.created_at);
+
+          const decision = document.createElement("td");
+          const actions = document.createElement("div");
+          actions.className = "approval-actions";
+
+          const approve = document.createElement("button");
+          approve.type = "button";
+          approve.className = "approve-button";
+          approve.textContent = "Approve";
+          approve.addEventListener("click", () => {
+            reviewMember(member.id, "approved");
+          });
+
+          const reject = document.createElement("button");
+          reject.type = "button";
+          reject.className = "reject-button";
+          reject.textContent = "Reject";
+          reject.addEventListener("click", () => {
+            reviewMember(member.id, "rejected");
+          });
+
+          actions.append(approve, reject);
+          decision.appendChild(actions);
+
+          row.append(name, username, dept, requested, decision);
+          tbody.appendChild(row);
+        });
+      }
+
+      async function loadMembers() {
+        if (busy) return;
+
+        if (!db) {
+          showMessage("Database connection is unavailable.", "error");
+          return;
+        }
+
+        busy = true;
+        refreshButton.disabled = true;
+
+        showMessage("Loading registration requests...");
+
+        try {
+          const { data: userData, error: userError } =
+            await db.auth.getUser();
+
+          if (userError || !userData.user) {
+            throw new Error("Please sign in again.");
+          }
+
+          const { data: profile, error: profileError } =
+            await db
+              .from("profiles")
+              .select("approval_status,is_active")
+              .eq("id", userData.user.id)
+              .single();
+
+          if (profileError || !profile ||
+              profile.approval_status !== "approved" ||
+              !profile.is_active) {
+            throw new Error("Your account cannot access this page.");
+          }
+
+          const { data, error } = await db.rpc(
+            "get_pending_member_registrations"
+          );
+
+          if (error) throw error;
+
+          members = data || [];
+
+          renderMembers();
+
+          showMessage(
+            members.length
+              ? `${members.length} pending registration(s).`
+              : "There are no pending registrations.",
+            "success"
+          );
+
+        } catch (error) {
+          members = [];
+          renderMembers();
+          showMessage(error.message || "Unable to load registrations.", "error");
+        } finally {
+          busy = false;
+          refreshButton.disabled = false;
+        }
+      }
+
+      async function reviewMember(userId, decision) {
+        const member = members.find(item => item.id === userId);
+        if (!member || busy) return;
+
+        const action = decision === "approved" ? "approve" : "reject";
+
+        if (!confirm(
+          `Are you sure you want to ${action} ${member.username}?`
+        )) {
+          return;
+        }
+
+        busy = true;
+        refreshButton.disabled = true;
+
+        showMessage(
+          `${action === "approve" ? "Approving" : "Rejecting"} ${member.username}...`
+        );
+
+        try {
+          const { error } = await db.rpc(
+            "review_member_registration",
+            {
+              p_target_user_id: userId,
+              p_decision: decision
+            }
+          );
+
+          if (error) throw error;
+
+          showMessage(
+            `${member.username} has been ${decision}.`,
+            "success"
+          );
+
+          members = members.filter(item => item.id !== userId);
+          renderMembers();
+
+        } catch (error) {
+          showMessage(
+            error.message || "Unable to process this registration.",
+            "error"
+          );
+        } finally {
+          busy = false;
+          refreshButton.disabled = false;
+        }
+      }
+
+      search.addEventListener("input", renderMembers);
+      department.addEventListener("change", renderMembers);
+      refreshButton.addEventListener("click", loadMembers);
+
+      loadMembers();
+    })();
   </script>
 </body>
 </html>
