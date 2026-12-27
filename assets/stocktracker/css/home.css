@@ -1,0 +1,154 @@
+
+/* =====================================
+   STOCKTRACKER HOMEPAGE
+   File: assets/stocktracker/css/home.css
+   ===================================== */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.home-header {
+  width: 100%;
+  padding: 22px 20px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.home-header h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.home-container {
+  width: min(520px, calc(100% - 32px));
+  margin: 32px auto;
+}
+
+.home-welcome {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.home-welcome h2 {
+  margin: 0 0 6px;
+  font-size: 23px;
+}
+
+.home-welcome p {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 14px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 135px;
+  padding: 20px 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  background: var(--card-background, #ffffff);
+  color: var(--text-color, #111827);
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-tile:active {
+  transform: scale(0.97);
+}
+
+.home-tile:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.home-tile-icon {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.home-tile-name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.home-management {
+  margin-top: 14px;
+}
+
+.home-management .home-tile {
+  min-height: 105px;
+}
+
+.home-signout {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.home-empty {
+  grid-column: 1 / -1;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted, #6b7280);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+}
+
+.home-auth {
+  width: 100%;
+}
+
+.home-auth .text-center {
+  margin-bottom: 22px;
+}
+
+.home-auth h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.home-auth .auth-intro {
+  margin: 0;
+  color: var(--text-muted, #6b7280);
+}
+
+.home-auth .form-group {
+  margin-bottom: 17px;
+}
+
+.home-auth input,
+.home-auth select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.home-auth button {
+  min-height: 46px;
+}
+
+.home-hidden {
+  display: none !important;
+}
+
+@media (max-width: 360px) {
+  .home-grid {
+    gap: 10px;
+  }
+
+  .home-tile {
+    min-height: 120px;
+  }
+}
