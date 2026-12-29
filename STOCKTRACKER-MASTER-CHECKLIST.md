@@ -14,7 +14,7 @@
 - PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
 - PR #6 merged: master development checklist added to the repository root.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
-- Keep the root `changes-history.md` updated with a brief dated summary and UK local time (24-hour HH:MM) whenever making meaningful repository or connected Supabase changes.
+- Record every meaningful change and every check performed in the root `changes-history.md`, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
 ## PHASE 1 – DATABASE & SECURITY
 
@@ -455,7 +455,7 @@
 - Never display or reveal actual PINs.
 - Protect all privileged operations with server-side authorisation.
 - Keep StockTracker and Till System assets in separate directories.
-- Maintain the root `changes-history.md`; add a brief dated entry with UK local time (24-hour HH:MM) for each meaningful change made to the repository or connected Supabase project.
+- Maintain the root `changes-history.md`; record every meaningful repository or connected Supabase change and every check performed, with UK local date and 24-hour time (HH:MM). Format changes in **bold** and checks in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 - New locations must be generated dynamically through the website, without creating physical folders or HTML files.
 
 ## SUPABASE SECURITY AUDIT – CURRENT FINDINGS (2026-12-29)
@@ -490,6 +490,7 @@
 9. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 01:08 (UK): Updated the changes-history policy: record checks as well as changes, using bold for changes and normal text for checks.
 - 2026-12-29 00:50 (UK): PR #6 merged — added this master checklist at the repository root.
 - 2026-12-29 00:41 (UK): PR #4 merged — removed legacy headers from StockTracker inner pages.
 - 2026-12-29 00:45 (UK): PR #5 merged — baked standard navigation into inner-page HTML and removed the JavaScript navigation injector.
