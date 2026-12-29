@@ -178,7 +178,7 @@
         (item.notes ? '<p><strong>Notes:</strong> ' + escapeHTML(item.notes) + '</p>' : '') +
         '<div class="approval-actions">' +
           '<button class="btn btn-success" data-kind="count-approve" data-id="' + item.id + '">Approve count</button>' +
-          '<input id="' + reasonId + '" type="text" placeholder="Reason if rejecting">' +
+          '<input id="' + reasonId + '" type="text" placeholder="Optional note if rejecting">' +
           '<button class="btn btn-danger" data-kind="count-reject" data-id="' + item.id + '" data-reason="' + reasonId + '">Reject count</button>' +
         '</div>' +
       '</article>';
