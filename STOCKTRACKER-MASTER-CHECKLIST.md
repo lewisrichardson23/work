@@ -16,6 +16,7 @@
 - Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. The ten test profiles have now been created through the Admin session; the user supplied all ten one-time PINs. Database verification confirms each profile's role, department, approval status, active status and presence of a PIN credential record. The PINs are not stored in this repository.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
 - The permission foundation and server-side approval workflow were applied to Supabase on 2026-12-29. Manager Permission Settings and Stock Approvals pages were added; actual iPhone/browser UI testing remains outstanding.
+- New permission refinement requirements were agreed on 2026-12-29: split product create/edit/deactivate rights, enable Level 2 registration approval, and expose conditional approval settings for every enabled permission. These refinements are documented as outstanding and have not yet been implemented.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
 ## PHASE 1 – DATABASE & SECURITY
@@ -74,6 +75,18 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [x] Effective permission calculation, department scope, approval requirements and stock mutation are enforced in Supabase. Frontend checks only control visibility.
 - [x] Manager Permission Settings provides role defaults, individual overrides, location overrides and department approval overrides. Changes take effect without editing website code.
 - [~] GitHub Pages code is committed, but the new Manager/approval pages and full workflows still require manual iPhone/browser testing.
+
+### Requested permission refinements — agreed design (2026-12-29; implementation outstanding)
+
+The Manager's permission settings must support finer-grained product actions and approval requirements for every enabled permission.
+
+- [ ] Enable **Approve registrations** by default for Level 2 Team Leaders, retaining their existing department scope.
+- [ ] Replace the single **Manage products** permission with three independent permissions: **Create products**, **Edit existing products**, and **Deactivate products**.
+- [ ] Level 2 defaults: Create products enabled without approval; Edit existing products enabled but requiring approval; Deactivate products enabled but requiring approval. A request must not change the live product until an authorised reviewer approves it.
+- [ ] Every permission node must support an **Approval required** setting. Show that setting only while the corresponding permission is enabled; hide it when the permission is disabled. Apply the same conditional display to role defaults and individual permission overrides.
+- [ ] Make approval requirements configurable for all enabled permission nodes, rather than limiting the control to the current small subset. Ensure any permission that can change data is enforced by a real server-side request/review workflow; a frontend checkbox alone is not sufficient.
+- [ ] Remove/retire the broad manage_products permission from effective authorization after the three product-action permissions are in place. Update product UI visibility, Supabase functions/RLS and audit logging to use the specific action keys.
+- [ ] Preserve all other Level 2 defaults unless explicitly changed above. Verify role defaults, individual overrides, approval queues, and server-side denial/approval behaviour after implementation.
 
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active), `FohDeputy` (FOH Deputy Manager, approved/active) and `TestManager` (Manager, approved/active) have now all logged in successfully. All ten account login scenarios have been tested; further role-based access and permission enforcement tests remain outstanding
