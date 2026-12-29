@@ -132,7 +132,7 @@
   function hasGlobalPermission(permission) {
     if (!permission || !loaded) return false;
 
-    if (getUser()?.role === "admin") return true;
+    if (roleLevel(getUser()?.role) >= 4) return true;
 
     const override = getGlobalOverride(permission);
 
@@ -268,6 +268,8 @@
   ) {
     const user = getUser();
     if (!user || !permission) return false;
+
+    if (roleLevel(user.role) >= 4) return false;
 
     const key = permission === "confirm_stock"
       ? "perform_stock_count"
