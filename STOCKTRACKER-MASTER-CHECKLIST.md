@@ -56,6 +56,22 @@
 - [x] Re-listed deployed Edge Functions: `register-user` ACTIVE v9 / JWT OFF, `login-user` ACTIVE v11 / JWT OFF, `change-pin` ACTIVE v2 / JWT ON, and `create-test-accounts` ACTIVE v2 / JWT ON.
 - [~] Full permission overhaul remains outstanding. Design a secure bootstrap/default-permission strategy so an initially unprivileged Manager can be assigned their authorised permissions without bypassing delegation rules; add a whitelist for global permission keys; decide whether approval responsibility can be assigned initially by Admin; and define default role permissions plus per-location overrides. Do not change live policies or permission data until the design and test matrix are agreed.
 
+### Agreed permission design — 2026-12-29
+
+The following rules supersede any earlier proposed defaults in this checklist. They are agreed requirements, not yet implemented in the live database or website.
+
+- [ ] **Level 1 Staff (FOH/BOH):** Every action that changes data or submits work must require approval before it takes effect. This includes stock additions, stock withdrawals, stock counts and other operational actions. Staff actions must be queued as pending requests; they must not change live stock until approved.
+- [ ] **Level 2 Team Leaders (FOH/BOH):** Have Management access. Can approve counts only for the department(s) for which they are responsible. Their exact approval scope and authority over other pending action types must be defined in the implementation matrix.
+- [ ] **Level 3 Head Chef (BOH) / Deputy Manager (FOH):** Have Management access and can approve stock counts in either department.
+- [ ] **Level 4 Manager:** Can perform any StockTracker action across FOH and BOH, including approvals and management.
+- [ ] **Level 5 Admin:** Retains full system-administration authority.
+- [ ] **Location permissions:** Each user's effective location permissions inherit their global permissions by default. An authorised manager can set an individual user's permission ON or OFF for a specific location; an explicit location override takes precedence over that user's global default and does not alter the global permission.
+- [ ] New locations must use the same inherited-global-permission model; do not treat the previous “all location actions OFF” proposal as the default for individual user permissions.
+- [ ] All Locations remains an aggregate read-only view, never a physical location for stock movements.
+- [ ] Build pending-approval workflows for all Level 1 operational actions, with approval/rejection, audit history and safe stock updates only after approval.
+- [ ] Define whether L2 management access includes approving Level 1 add/withdraw requests, and whether L3/L4 can approve every request type, before implementing the approval RPCs.
+- [ ] Centralise effective permission calculation and approval enforcement in Supabase. Frontend checks are display-only and must not be treated as security.
+
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active), `FohDeputy` (FOH Deputy Manager, approved/active) and `TestManager` (Manager, approved/active) have now all logged in successfully. All ten account login scenarios have been tested; further role-based access and permission enforcement tests remain outstanding
 - [x] Automatically format registration names with capitalised first letters
