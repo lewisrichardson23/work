@@ -1,6 +1,7 @@
 /* =========================================================
    STOCKTRACKER - PERMISSIONS
    File: assets/stocktracker/js/permissions.js
+   Role defaults -> user overrides -> location overrides.
    ========================================================= */
 
 (function () {
@@ -9,9 +10,22 @@
   let locationPermissions = [];
   let globalPermissions = [];
   let departmentPermissions = [];
+  let roleDefaults = [];
 
   let loading = false;
   let loaded = false;
+
+  const LOCATION_FIELDS = {
+    view_stock: "view_stock",
+    add_stock: "add_stock",
+    withdraw_stock: "withdraw_stock",
+    view_history: "view_history",
+    perform_stock_count: "perform_stock_count",
+    submit_count_without_approval: "submit_count_without_approval",
+    approve_stock_additions: "approve_stock_additions",
+    approve_stock_withdrawals: "approve_stock_withdrawals",
+    approve_stock_counts: "approve_stock_counts"
+  };
 
   function getDb() {
     return window.stockTrackerDb || null;
@@ -25,16 +39,11 @@
     return window.StockTrackerLocations?.getCurrentId() || null;
   }
 
-  function isManagerOrAdmin() {
-    const user = getUser();
-
-    return ["admin", "manager"].includes(user?.role);
-  }
-
   function reset() {
     locationPermissions = [];
     globalPermissions = [];
     departmentPermissions = [];
+    roleDefaults = [];
     loaded = false;
   }
 
@@ -44,10 +53,7 @@
 
     reset();
 
-    if (!db || !user?.id) {
-      return false;
-    }
-
+    if (!db || !user?.id || !user?.role) return false;
     if (loading) return false;
 
     loading = true;
@@ -61,29 +67,28 @@
 
         db
           .from("user_global_permissions")
-          .select("permission_key, enabled")
+          .select("permission_key, enabled, requires_approval")
           .eq("user_id", user.id),
 
         db
           .from("user_department_permissions")
-          .select("department, can_approve_counts")
-          .eq("user_id", user.id)
+          .select("department, can_approve_counts, can_approve_additions, can_approve_withdrawals")
+          .eq("user_id", user.id),
+
+        db
+          .from("role_permission_defaults")
+          .select("permission_key, enabled, requires_approval")
+          .eq("role", user.role)
       ]);
 
       for (const result of results) {
-        if (result.error) {
-          console.error(
-            "StockTracker: Permission loading failed:",
-            result.error
-          );
-
-          return false;
-        }
+        if (result.error) throw result.error;
       }
 
       locationPermissions = results[0].data || [];
       globalPermissions = results[1].data || [];
       departmentPermissions = results[2].data || [];
+      roleDefaults = results[3].data || [];
 
       loaded = true;
 
@@ -98,7 +103,6 @@
         "StockTracker: Permission loading failed:",
         error
       );
-
       return false;
 
     } finally {
@@ -106,77 +110,180 @@
     }
   }
 
-  function hasLocationPermission(
+  function getRoleDefault(permission) {
+    return roleDefaults.find(
+      item => item.permission_key === permission
+    ) || null;
+  }
+
+  function getGlobalOverride(permission) {
+    return globalPermissions.find(
+      item => item.permission_key === permission
+    ) || null;
+  }
+
+  function hasGlobalPermission(permission) {
+    if (!permission || !loaded) return false;
+
+    if (getUser()?.role === "admin") return true;
+
+    const override = getGlobalOverride(permission);
+
+    if (override) {
+      return override.enabled === true;
+    }
+
+    return getRoleDefault(permission)?.enabled === true;
+  }
+
+  function getEffectiveLocationPermission(
     permission,
     locationId = getLocationId()
   ) {
-    if (!locationId || !permission) return false;
+    if (!permission || !locationId || !loaded) return false;
 
-    if (isManagerOrAdmin()) return true;
+    const key = permission === "confirm_stock"
+      ? "perform_stock_count"
+      : permission;
 
+    const field = LOCATION_FIELDS[key];
     const record = locationPermissions.find(
       item => item.location_id === locationId
     );
 
-    if (!record) return false;
+    if (record && field) {
+      let value = record[field];
 
-    const permissionMap = {
-      view_stock: "view_stock",
-      confirm_stock: "confirm_stock",
-      add_stock: "add_stock",
-      withdraw_stock: "withdraw_stock",
-      view_history: "view_history",
-      perform_stock_count: "perform_stock_count",
-      submit_count_without_approval:
-        "submit_count_without_approval"
-    };
+      if (key === "perform_stock_count" && value == null) {
+        value = record.confirm_stock;
+      }
 
-    const field = permissionMap[permission];
-
-    return field ? record[field] === true : false;
-  }
-
-  function hasGlobalPermission(permission) {
-    if (!permission) return false;
-
-    if (getUser()?.role === "admin") {
-      return true;
+      if (value !== null && value !== undefined) {
+        return value === true;
+      }
     }
 
-    return globalPermissions.some(
-      item =>
-        item.permission_key === permission &&
-        item.enabled === true
-    );
+    return hasGlobalPermission(key);
   }
 
-  function canApproveDepartment(department) {
-    if (!department) return false;
-
-    if (isManagerOrAdmin()) return true;
-
-    return departmentPermissions.some(
-      item =>
-        item.department === department &&
-        item.can_approve_counts === true
-    );
+  function hasLocationPermission(
+    permission,
+    locationId = getLocationId()
+  ) {
+    return getEffectiveLocationPermission(permission, locationId);
   }
 
   function canAccessLocation(locationId) {
-    if (!locationId) return false;
-
-    if (isManagerOrAdmin()) return true;
-
-    return locationPermissions.some(
-      item =>
-        item.location_id === locationId &&
-        item.view_stock === true
-    );
+    return hasLocationPermission("view_stock", locationId);
   }
 
-  function getLocationPermissions(
+  function getDepartmentOverride(department) {
+    return departmentPermissions.find(
+      item => item.department === department
+    ) || null;
+  }
+
+  function canApproveDepartment(department) {
+    const user = getUser();
+
+    if (!user || !department) return false;
+    if (!hasGlobalPermission("approve_stock_counts")) return false;
+
+    const level = roleLevel(user.role);
+
+    if (level < 2) return false;
+    if (level === 2 && user.department !== department) return false;
+
+    const override = getDepartmentOverride(department);
+
+    return override?.can_approve_counts == null
+      ? true
+      : override.can_approve_counts === true;
+  }
+
+  function canApproveStockAction(actionType, locationId = getLocationId()) {
+    const user = getUser();
+    const locations = window.StockTrackerLocations;
+    const location = (locations?.getAll() || []).find(
+      item => item.id === locationId
+    );
+
+    if (!user || !location) return false;
+
+    const permission = {
+      addition: "approve_stock_additions",
+      removal: "approve_stock_withdrawals",
+      count: "approve_stock_counts"
+    }[actionType];
+
+    if (!permission || !hasLocationPermission(permission, locationId)) {
+      return false;
+    }
+
+    const level = roleLevel(user.role);
+
+    if (level < 2) return false;
+    if (level === 2 && user.department !== location.department) {
+      return false;
+    }
+
+    const override = getDepartmentOverride(location.department);
+
+    if (!override) return true;
+
+    const field = {
+      addition: "can_approve_additions",
+      removal: "can_approve_withdrawals",
+      count: "can_approve_counts"
+    }[actionType];
+
+    return override[field] == null ? true : override[field] === true;
+  }
+
+  function requiresApproval(
+    permission,
     locationId = getLocationId()
   ) {
+    const user = getUser();
+    if (!user || !permission) return false;
+
+    const key = permission === "confirm_stock"
+      ? "perform_stock_count"
+      : permission;
+
+    const override = getGlobalOverride(key);
+    const roleDefault = getRoleDefault(key);
+
+    let required = override?.requires_approval;
+
+    if (required === null || required === undefined) {
+      required = roleDefault?.requires_approval;
+    }
+
+    required = required === true;
+
+    if (
+      key === "perform_stock_count" &&
+      !hasLocationPermission("submit_count_without_approval", locationId)
+    ) {
+      required = true;
+    }
+
+    return required;
+  }
+
+  function roleLevel(role) {
+    return ({
+      staff: 1,
+      team_leader: 2,
+      deputy_manager: 3,
+      head_chef: 3,
+      manager: 4,
+      admin: 5
+    })[role] || 0;
+  }
+
+  function getLocationPermissions(locationId = getLocationId()) {
     if (!locationId) return null;
 
     return locationPermissions.find(
@@ -196,21 +303,28 @@
     return [...locationPermissions];
   }
 
+  function getRoleDefaults() {
+    return [...roleDefaults];
+  }
+
   function canManageMembers() {
-    return isManagerOrAdmin();
+    return hasGlobalPermission("manage_members");
   }
 
   function canManageLocations() {
-    return isManagerOrAdmin();
+    return hasGlobalPermission("manage_locations");
   }
 
   function canManageProducts() {
-    return isManagerOrAdmin();
+    return hasGlobalPermission("manage_products");
+  }
+
+  function canManagePermissions() {
+    return hasGlobalPermission("manage_permissions");
   }
 
   function canViewManagement() {
-    return isManagerOrAdmin() ||
-      hasGlobalPermission("view_management");
+    return hasGlobalPermission("view_management");
   }
 
   function canViewAuditHistory() {
@@ -223,26 +337,29 @@
     hasLoaded: () => loaded,
 
     hasLocationPermission,
+    getEffectiveLocationPermission,
     hasGlobalPermission,
+    requiresApproval,
     canApproveDepartment,
+    canApproveStockAction,
     canAccessLocation,
 
     getLocationPermissions,
     getGlobalPermissions,
     getDepartmentPermissions,
     getLocationPermissionList,
+    getRoleDefaults,
 
     canManageMembers,
     canManageLocations,
     canManageProducts,
+    canManagePermissions,
     canViewManagement,
     canViewAuditHistory
   });
 
   window.addEventListener(
     "stocktracker:authenticated",
-    () => {
-      load();
-    }
+    () => load()
   );
 })();
