@@ -37,11 +37,11 @@
 - [x] Confirmed the connected project is the existing `njledggjcapqctmabras` project and is ACTIVE_HEALTHY.
 - [x] Listed deployed Edge Functions: `login-user` (JWT verification ON), `register-user` (JWT verification OFF), and `change-pin` (JWT verification ON). No active bootstrap-named Edge Function is deployed.
 - [~] Review Edge Function source and authentication flow — initial review underway; `register-user` is intentionally public-facing and contains its own registration validation/rate limiting; `login-user` uses server-side PIN verification and rate limiting; `change-pin` verifies the bearer session and current PIN.
-- [ ] Confirm whether any temporary bootstrap secrets remain and whether they are still required (secret listing is not available through the current connected tools; do not delete or rotate blindly).
-- [ ] Review all SECURITY DEFINER RPC function bodies and grants before changing execute permissions. Security advisor reports 19 SECURITY DEFINER functions executable by authenticated users; these may be intentional RPCs but require authorization review.
-- [ ] Fix/review `public.role_level(text)` mutable search_path finding.
-- [ ] Review leaked-password protection setting (advisor warning).
-- [ ] Confirm backend-only tables `auth_rate_limits` and `user_credentials` remain inaccessible to browser roles despite RLS having no direct policies.
+- [ ] Confirm whether any temporary bootstrap secrets remain and whether they are still required. Function source confirms the five active environment dependencies (`SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_URL`, `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET`); a complete secret-name inventory is not exposed by the current connection. Do not delete or rotate blindly.
+- [x] Review all 19 authenticated-callable `public` SECURITY DEFINER RPC bodies and effective grants, plus six backend-only/trigger SECURITY DEFINER functions. No `anon` or `PUBLIC` EXECUTE grants were found; browser-callable RPCs have explicit checks or delegate to reviewed authorization helpers. The 19 advisor warnings remain because these RPCs are intentionally exposed to signed-in users.
+- [x] Fixed `public.role_level(text)` mutable search_path finding by pinning an empty search path; verified all role-level mappings and confirmed the advisor warning cleared.
+- [~] Reviewed leaked-password protection warning. It remains disabled; because the app uses internally generated Auth passwords behind PIN login, enabling it without testing registration and password-update flows could disrupt account creation/login. Requires a safe end-to-end test before changing the Auth setting.
+- [x] Confirmed backend-only tables `auth_rate_limits` and `user_credentials` have RLS enabled, no browser-role table grants, and service-role access only. No direct RLS policies are needed while browser roles have no table privileges.
 
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — login tested successfully; final security review outstanding
@@ -460,7 +460,7 @@
 
 ## SUPABASE SECURITY AUDIT – CURRENT FINDINGS (2026-12-29)
 
-**Status: In progress. The `login-user` gateway setting and `save_stock_count_line` authorisation hardening were applied and verified on 2026-12-29. No secrets or stock-count data were changed.**
+**Status: In progress. The `login-user` gateway setting, `save_stock_count_line` authorisation hardening, `role_level` search-path fix and registration NULL-validation fix were applied and verified on 2026-12-29. No secrets or live stock-count data were changed.**
 
 ### Edge Functions
 - [x] Confirmed the only three active deployed Edge Functions are `login-user`, `register-user` and `change-pin`; no active bootstrap-named function is deployed.
@@ -472,14 +472,14 @@
 
 ### Database security
 - [x] Reviewed all 19 `public` SECURITY DEFINER functions executable by `authenticated` and their effective EXECUTE grants. All 19 have an empty, pinned `search_path`; none are executable by `anon` or `PUBLIC`. Six additional `public` SECURITY DEFINER functions are restricted to backend roles (`postgres` / `service_role`); no browser-role grant was found on those functions.
-- [~] Test the authorisation paths of all 19 callable functions using role-specific test sessions; static source review is complete, but runtime negative/positive tests have not yet been run.
-- [x] Hardened `save_stock_count_line`: it now requires an authenticated, approved and active user, verifies draft ownership and draft status, and re-checks the current `perform_stock_count` permission for the draft's location before saving. Migration `harden_save_stock_count_line_authorization` applied and deployed definition verified.
-- [ ] Fix/review `review_member_registration` input validation: `p_decision NOT IN ('approved', 'rejected')` does not reject NULL because the expression evaluates to NULL; explicitly reject `p_decision IS NULL` before updating the profile.
+- [~] Test the authorisation paths of all 19 callable functions using role-specific sessions. Static source/grant review is complete. `save_stock_count_line` runtime checks now confirm unauthenticated and unknown/unapproved identities are rejected; real-account positive and negative scenarios (deactivated, permission-revoked, non-owner) still require dedicated test accounts.
+- [x] Hardened `save_stock_count_line`: it now requires an authenticated, approved and active user, verifies draft ownership and draft status, and re-checks the current `perform_stock_count` permission for the draft's location before saving. Migration `harden_save_stock_count_line_authorization` applied; deployed definition and grants verified. Unauthenticated and unknown/unapproved identity runtime checks passed without modifying live count data.
+- [x] Fixed `review_member_registration` NULL decision validation by explicitly rejecting `p_decision IS NULL` before profile lookup/update.
 - [ ] Review `set_location_permission`'s `submit_count_without_approval` option: it accepts and stores this key, but `has_location_permission` does not currently evaluate that permission. This is a permission-model consistency issue, not a confirmed privilege escalation.
-- [ ] Supabase Security Advisor flags `role_level(text)` for a mutable search path. Its current body is a fixed CASE mapping and does not query tables or use dynamic SQL; harden it with an empty search path and retest dependent role checks.
+- [x] `role_level(text)` now has an empty pinned search path. Retested all six defined role levels plus an unknown role; mappings remain correct. The Security Advisor mutable-search-path finding has cleared.
 - [x] `user_credentials` and `auth_rate_limits` have RLS enabled and table grants are restricted to `service_role`; no direct `anon` or `authenticated` table grants were found.
 - [x] `profiles` has RLS policies allowing users to view their own profile and Admins to manage profiles.
-- [ ] Review the Security Advisor warning that leaked-password protection is disabled. The application uses PIN login with internally generated Auth passwords; assess the setting against that design before changing it.
+- [~] Leaked-password protection was reviewed. It remains disabled pending safe end-to-end testing because the app uses internally generated Auth passwords behind PIN login; do not enable until registration and password-update flows are tested.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
 1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
@@ -493,7 +493,7 @@
 9. Complete testing before launch.
 
 ## CHANGE LOG
-- 2026-12-29 01:12 (UK): Hardened `save_stock_count_line` with active/approved-account and current location count-permission checks; verified the deployed definition and grants.
+- 2026-12-29 01:15 (UK): Hardened `role_level` search path and `review_member_registration` NULL decision validation; verified role mappings, function settings/grants, and negative runtime guards on `save_stock_count_line`.
 - 2026-12-29 01:08 (UK): Updated the changes-history policy: record checks as well as changes, using bold for changes and normal text for checks.
 - 2026-12-29 00:50 (UK): PR #6 merged — added this master checklist at the repository root.
 - 2026-12-29 00:41 (UK): PR #4 merged — removed legacy headers from StockTracker inner pages.
