@@ -13,7 +13,7 @@
 - PR #4 merged: removed legacy headers from StockTracker inner pages.
 - PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
 - PR #6 merged: master development checklist added to the repository root.
-- Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. It is ready to create ten test profiles with one-time random PINs and audit entries; the creation has not yet been run because it requires the Admin's live website session.
+- Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. The ten test profiles have now been created through the Admin session; the user supplied all ten one-time PINs. Database verification confirms each profile's role, department, approval status, active status and presence of a PIN credential record. The PINs are not stored in this repository.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
 - Record every meaningful change and every check performed in the root `changes-history.md`, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
@@ -45,7 +45,7 @@
 - [x] Confirmed backend-only tables `auth_rate_limits` and `user_credentials` have RLS enabled, no browser-role table grants, and service-role access only. No direct RLS policies are needed while browser roles have no table privileges.
 
 ### Username and PIN authentication
-- [~] Implement secure username + six-digit PIN authentication — login tested successfully; final security review outstanding
+- [~] Implement secure username + six-digit PIN authentication — existing Admin login has been tested; all ten test-account profiles and credential records are present, but end-to-end login/PIN verification for these ten accounts remains outstanding
 - [x] Automatically format registration names with capitalised first letters
 - [~] Make login case-insensitive — Admin username handling implemented; verify all usernames
 - [x] Validate username format during registration and in the database
@@ -373,7 +373,7 @@
 ## PHASE 10 – TESTING & SECURITY
 
 ### Roles and permissions
-- [ ] Create and securely record dedicated test-account credentials
+- [x] Create ten dedicated test accounts and provide their one-time PIN credentials to the user; never store PINs in repository files
 - [ ] Test Staff permissions
 - [ ] Test BOH Team Leader permissions
 - [ ] Test FOH Team Leader permissions
@@ -386,7 +386,7 @@
 - [ ] Test account approvals
 - [ ] Test username formatting
 - [ ] Test duplicate usernames
-- [ ] Test PIN login
+- [ ] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts
 - [ ] Test persistent login
 - [ ] Test PIN changes and resets
 - [ ] Test account deactivation
