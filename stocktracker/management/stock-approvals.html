@@ -100,7 +100,7 @@
 
       const profile = window.StockTrackerAuth?.getCurrentUser();
       const levels = { staff:1, team_leader:2, deputy_manager:3, head_chef:3, manager:4, admin:5 };
-      if ((levels[profile?.role] || 0) < 2) {
+      if ((levels[profile?.role] || 0) < 2 || !permissions.canViewManagement()) {
         throw new Error("You do not have access to stock approvals.");
       }
 
