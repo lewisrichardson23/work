@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Permission Settings | StockTracker</title>
+<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../assets/stocktracker/js/auth.js"></script>
+<script src="../../assets/stocktracker/js/permissions.js"></script>
+<style>
+.permission-table { width:100%; border-collapse:collapse; }
+.permission-table th,.permission-table td { padding:10px 8px; border-bottom:1px solid #e5e7eb; text-align:left; vertical-align:middle; }
+.permission-table select { min-width:112px; }
+.permission-table input[type=checkbox] { width:20px; height:20px; }
+.permission-section { margin-top:18px; }
+.permission-section h2 { margin-bottom:8px; }
+.permission-help { color:#64748b; font-size:.92rem; }
+.permission-save { margin-top:14px; }
+.permission-grid { overflow-x:auto; }
+.permission-status { min-height:24px; margin-top:10px; }
+@media(max-width:620px) {
+  .permission-table th,.permission-table td { padding:8px 5px; font-size:.88rem; }
+  .permission-table select { min-width:95px; max-width:125px; }
+}
+</style>
+</head>
+<body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>Permission Settings</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/management/">Management</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+
+<main class="page-container">
+  <div class="page-heading">
+    <div>
+      <h1>Permission Settings</h1>
+      <p>Manage role defaults, individual access and location overrides.</p>
+    </div>
+  </div>
+  <div id="pageMessage" class="permission-status" aria-live="polite"></div>
+
+  <section class="panel permission-section">
+    <h2>1. Role defaults</h2>
+    <p class="permission-help">These are the starting permissions for each role. Individual and location settings can override them.</p>
+    <div class="form-group">
+      <label for="roleSelect">Role</label>
+      <select id="roleSelect">
+        <option value="staff">Level 1 — Staff</option>
+        <option value="team_leader">Level 2 — Team Leader</option>
+        <option value="head_chef">Level 3 — Head Chef (BOH)</option>
+        <option value="deputy_manager">Level 3 — Deputy Manager (FOH)</option>
+        <option value="manager">Level 4 — Manager</option>
+      </select>
+    </div>
+    <div class="permission-grid">
+      <table class="permission-table">
+        <thead><tr><th>Permission</th><th>Enabled</th><th>Approval required</th></tr></thead>
+        <tbody id="roleDefaultsBody"><tr><td colspan="3">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary permission-save" id="saveRoleDefaults">Save role defaults</button>
+  </section>
+
+  <section class="panel permission-section">
+    <h2>2. Individual permissions</h2>
+    <p class="permission-help">Choose Inherit to use the person's role default. ON or OFF creates an individual override.</p>
+    <div class="form-group">
+      <label for="userSelect">Member</label>
+      <select id="userSelect"><option value="">Loading members...</option></select>
+    </div>
+    <div class="permission-grid">
+      <table class="permission-table">
+        <thead><tr><th>Permission</th><th>Override</th><th>Approval override</th></tr></thead>
+        <tbody id="userPermissionsBody"><tr><td colspan="3">Select a member.</td></tr></tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary permission-save" id="saveUserPermissions">Save individual permissions</button>
+  </section>
+
+  <section class="panel permission-section">
+    <h2>3. Location overrides</h2>
+    <p class="permission-help">Inherit uses the person's effective global permission. ON or OFF applies only to this person at this location.</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="locationUserSelect">Member</label>
+        <select id="locationUserSelect"><option value="">Select a member</option></select>
+      </div>
+      <div class="form-group">
+        <label for="locationSelect">Location</label>
+        <select id="locationSelect"><option value="">Loading locations...</option></select>
+      </div>
+    </div>
+    <div class="permission-grid">
+      <table class="permission-table">
+        <thead><tr><th>Permission</th><th>Location override</th></tr></thead>
+        <tbody id="locationPermissionsBody"><tr><td colspan="2">Select a member and location.</td></tr></tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary permission-save" id="saveLocationPermissions">Save location overrides</button>
+  </section>
+
+  <section class="panel permission-section">
+    <h2>4. Department approval overrides</h2>
+    <p class="permission-help">These settings can turn a person's approval responsibility ON, OFF or back to the role default for a department. L2 approval remains limited to their own department; L3+ can cover either department.</p>
+    <div class="form-group">
+      <label for="departmentUserSelect">Member</label>
+      <select id="departmentUserSelect"><option value="">Select a member</option></select>
+    </div>
+    <div class="permission-grid">
+      <table class="permission-table">
+        <thead><tr><th>Department</th><th>Approval type</th><th>Override</th></tr></thead>
+        <tbody id="departmentPermissionsBody"><tr><td colspan="3">Select a member.</td></tr></tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary permission-save" id="saveDepartmentPermissions">Save department approvals</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const db = window.stockTrackerDb;
+  let catalog = [];
+  let members = [];
+  let locations = [];
+
+  const LOCATION_KEYS = [
+    "view_stock",
+    "add_stock",
+    "withdraw_stock",
+    "perform_stock_count",
+    "view_history",
+    "submit_count_without_approval",
+    "approve_stock_additions",
+    "approve_stock_withdrawals",
+    "approve_stock_counts"
+  ];
+
+  const DEPARTMENT_APPROVALS = [
+    { key: "counts", label: "Stock counts" },
+    { key: "additions", label: "Stock additions" },
+    { key: "withdrawals", label: "Stock withdrawals" }
+  ];
+
+  function escapeHTML(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function message(text, type) {
+    $("pageMessage").textContent = text || "";
+    $("pageMessage").className = "permission-status " + (type || "");
+  }
+
+  function triState(value) {
+    if (value === true) return "true";
+    if (value === false) return "false";
+    return "inherit";
+  }
+
+  function triStateSelect(id, value) {
+    return '<select id="' + id + '">' +
+      '<option value="inherit"' + (triState(value) === "inherit" ? " selected" : "") + '>Inherit</option>' +
+      '<option value="true"' + (triState(value) === "true" ? " selected" : "") + '>ON</option>' +
+      '<option value="false"' + (triState(value) === "false" ? " selected" : "") + '>OFF</option>' +
+      '</select>';
+  }
+
+  function selectValue(id) {
+    const value = $(id).value;
+    return value === "inherit" ? null : value === "true";
+  }
+
+  function roleLabel(role) {
+    return ({
+      staff:"Staff",
+      team_leader:"Team Leader",
+      head_chef:"Head Chef",
+      deputy_manager:"Deputy Manager",
+      manager:"Manager"
+    })[role] || role;
+  }
+
+  function selectedMember(selectId) {
+    return members.find(item => item.id === $(selectId).value) || null;
+  }
+
+  function fillMemberSelect(selectId) {
+    const select = $(selectId);
+    select.innerHTML = '<option value="">Select a member</option>' +
+      members.map(member => {
+        const label = (member.full_name || member.username || "Member") +
+          " — " + roleLabel(member.role) +
+          (member.department ? " (" + member.department.toUpperCase() + ")" : "");
+        return '<option value="' + escapeHTML(member.id) + '">' + escapeHTML(label) + '</option>';
+      }).join("");
+  }
+
+  async function loadBaseData() {
+    const permissions = window.StockTrackerPermissions;
+    if (!db || !permissions) throw new Error("Database connection is unavailable.");
+    if (!await permissions.load()) throw new Error("Could not load your permissions.");
+    if (!permissions.canManagePermissions()) throw new Error("Only the Manager or Admin can change permission settings.");
+
+    const results = await Promise.all([
+      db.from("permission_catalog").select("permission_key,label,description,supports_approval_requirement,sort_order").order("sort_order"),
+      db.from("profiles").select("id,full_name,username,role,department,approval_status,is_active").order("full_name"),
+      db.from("locations").select("id,name,department").eq("is_active", true).order("name")
+    ]);
+
+    for (const result of results) {
+      if (result.error) throw result.error;
+    }
+
+    catalog = results[0].data || [];
+    members = results[1].data || [];
+    locations = results[2].data || [];
+
+    fillMemberSelect("userSelect");
+    fillMemberSelect("locationUserSelect");
+    fillMemberSelect("departmentUserSelect");
+
+    $("locationSelect").innerHTML = '<option value="">Select a location</option>' +
+      locations.map(location =>
+        '<option value="' + escapeHTML(location.id) + '">' +
+        escapeHTML(location.name) + ' (' + escapeHTML(location.department.toUpperCase()) + ')</option>'
+      ).join("");
+
+    await loadRoleDefaults();
+  }
+
+  async function loadRoleDefaults() {
+    const role = $("roleSelect").value;
+    const { data, error } = await db
+      .from("role_permission_defaults")
+      .select("permission_key,enabled,requires_approval")
+      .eq("role", role);
+
+    if (error) throw error;
+
+    const rows = data || [];
+    $("roleDefaultsBody").innerHTML = catalog.map(item => {
+      const record = rows.find(row => row.permission_key === item.permission_key) || {};
+      const enabled = record.enabled === true;
+      const approval = record.requires_approval === true;
+      return '<tr data-key="' + escapeHTML(item.permission_key) + '">' +
+        '<td><strong>' + escapeHTML(item.label) + '</strong><br><small>' + escapeHTML(item.description) + '</small></td>' +
+        '<td><input type="checkbox" class="role-enabled" ' + (enabled ? "checked" : "") + ' aria-label="Enable ' + escapeHTML(item.label) + '"></td>' +
+        '<td>' + (item.supports_approval_requirement
+          ? '<input type="checkbox" class="role-approval" ' + (approval ? "checked" : "") + ' aria-label="Require approval for ' + escapeHTML(item.label) + '">'
+          : '<span class="permission-help">—</span>') +
+        '</td></tr>';
+    }).join("");
+  }
+
+  async function saveRoleDefaults() {
+    const role = $("roleSelect").value;
+    const rows = [...$("roleDefaultsBody").querySelectorAll("tr[data-key]")];
+    for (const row of rows) {
+      const key = row.dataset.key;
+      const enabled = row.querySelector(".role-enabled").checked;
+      const approval = row.querySelector(".role-approval")?.checked || false;
+      const { error } = await db.rpc("set_role_permission_default", {
+        p_role: role,
+        p_permission_key: key,
+        p_enabled: enabled,
+        p_requires_approval: approval
+      });
+      if (error) throw error;
+    }
+    message("Role defaults saved.", "success");
+    await loadRoleDefaults();
+  }
+
+  async function loadUserPermissions() {
+    const member = selectedMember("userSelect");
+    if (!member) {
+      $("userPermissionsBody").innerHTML = '<tr><td colspan="3">Select a member.</td></tr>';
+      return;
+    }
+
+    const { data, error } = await db
+      .from("user_global_permissions")
+      .select("permission_key,enabled,requires_approval")
+      .eq("user_id", member.id);
+
+    if (error) throw error;
+    const rows = data || [];
+
+    $("userPermissionsBody").innerHTML = catalog.map(item => {
+      const record = rows.find(row => row.permission_key === item.permission_key) || {};
+      return '<tr data-key="' + escapeHTML(item.permission_key) + '">' +
+        '<td><strong>' + escapeHTML(item.label) + '</strong></td>' +
+        '<td>' + triStateSelect("user-enabled-" + item.permission_key, record.enabled) + '</td>' +
+        '<td>' + (item.supports_approval_requirement
+          ? triStateSelect("user-approval-" + item.permission_key, record.requires_approval)
+          : '<span class="permission-help">—</span>') +
+        '</td></tr>';
+    }).join("");
+  }
+
+  async function saveUserPermissions() {
+    const member = selectedMember("userSelect");
+    if (!member) throw new Error("Select a member first.");
+
+    const rows = [...$("userPermissionsBody").querySelectorAll("tr[data-key]")];
+    for (const row of rows) {
+      const key = row.dataset.key;
+      const enabled = selectValue("user-enabled-" + key);
+      const { error } = await db.rpc("set_global_permission", {
+        p_target_user_id: member.id,
+        p_permission_key: key,
+        p_enabled: enabled
+      });
+      if (error) throw error;
+
+      if (catalog.find(item => item.permission_key === key)?.supports_approval_requirement) {
+        const approval = selectValue("user-approval-" + key);
+        const { error: approvalError } = await db.rpc("set_user_permission_approval_requirement", {
+          p_target_user_id: member.id,
+          p_permission_key: key,
+          p_requires_approval: approval
+        });
+        if (approvalError) throw approvalError;
+      }
+    }
+
+    message("Individual permissions saved for " + (member.full_name || member.username) + ".", "success");
+    await loadUserPermissions();
+  }
+
+  async function loadLocationPermissions() {
+    const member = selectedMember("locationUserSelect");
+    const locationId = $("locationSelect").value;
+
+    if (!member || !locationId) {
+      $("locationPermissionsBody").innerHTML = '<tr><td colspan="2">Select a member and location.</td></tr>';
+      return;
+    }
+
+    const { data, error } = await db
+      .from("user_location_permissions")
+      .select("*")
+      .eq("user_id", member.id)
+      .eq("location_id", locationId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const record = data || {};
+    $("locationPermissionsBody").innerHTML = LOCATION_KEYS.map(key => {
+      const item = catalog.find(entry => entry.permission_key === key);
+      let value = record[key];
+      if (key === "perform_stock_count" && value == null) value = record.confirm_stock;
+      return '<tr data-key="' + escapeHTML(key) + '">' +
+        '<td>' + escapeHTML(item?.label || key) + '</td>' +
+        '<td>' + triStateSelect("location-" + key, value) + '</td>' +
+        '</tr>';
+    }).join("");
+  }
+
+  async function saveLocationPermissions() {
+    const member = selectedMember("locationUserSelect");
+    const locationId = $("locationSelect").value;
+    if (!member || !locationId) throw new Error("Select a member and location.");
+
+    for (const key of LOCATION_KEYS) {
+      const value = selectValue("location-" + key);
+      const { error } = await db.rpc("set_location_permission", {
+        p_target_user_id: member.id,
+        p_location_id: locationId,
+        p_permission: key,
+        p_enabled: value
+      });
+      if (error) throw error;
+    }
+
+    message("Location overrides saved.", "success");
+    await loadLocationPermissions();
+  }
+
+  async function loadDepartmentPermissions() {
+    const member = selectedMember("departmentUserSelect");
+    if (!member) {
+      $("departmentPermissionsBody").innerHTML = '<tr><td colspan="3">Select a member.</td></tr>';
+      return;
+    }
+
+    const { data, error } = await db
+      .from("user_department_permissions")
+      .select("department,can_approve_counts,can_approve_additions,can_approve_withdrawals")
+      .eq("user_id", member.id);
+
+    if (error) throw error;
+    const rows = data || [];
+
+    $("departmentPermissionsBody").innerHTML = ["foh","boh"].map(department => {
+      const record = rows.find(row => row.department === department) || {};
+      return DEPARTMENT_APPROVALS.map(approval => {
+        const field = {
+          counts:"can_approve_counts",
+          additions:"can_approve_additions",
+          withdrawals:"can_approve_withdrawals"
+        }[approval.key];
+        return '<tr data-department="' + department + '" data-approval="' + approval.key + '">' +
+          '<td>' + department.toUpperCase() + '</td>' +
+          '<td>' + approval.label + '</td>' +
+          '<td>' + triStateSelect("department-" + department + "-" + approval.key, record[field]) + '</td>' +
+          '</tr>';
+      }).join("");
+    }).join("");
+  }
+
+  async function saveDepartmentPermissions() {
+    const member = selectedMember("departmentUserSelect");
+    if (!member) throw new Error("Select a member.");
+
+    for (const department of ["foh","boh"]) {
+      for (const approval of DEPARTMENT_APPROVALS) {
+        const value = selectValue("department-" + department + "-" + approval.key);
+        const { error } = await db.rpc("set_department_stock_approval_permission", {
+          p_target_user_id: member.id,
+          p_department: department,
+          p_permission: approval.key,
+          p_enabled: value
+        });
+        if (error) throw error;
+      }
+    }
+
+    message("Department approval overrides saved.", "success");
+    await loadDepartmentPermissions();
+  }
+
+  async function run(buttonId, action) {
+    const button = $(buttonId);
+    button.disabled = true;
+    const original = button.textContent;
+    button.textContent = "Saving...";
+    try {
+      await action();
+    } catch (error) {
+      console.error(error);
+      message(error.message || "Could not save permission settings.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
+  $("roleSelect").addEventListener("change", () => loadRoleDefaults().catch(error => message(error.message)));
+  $("userSelect").addEventListener("change", () => loadUserPermissions().catch(error => message(error.message)));
+  $("locationUserSelect").addEventListener("change", () => loadLocationPermissions().catch(error => message(error.message)));
+  $("locationSelect").addEventListener("change", () => loadLocationPermissions().catch(error => message(error.message)));
+  $("departmentUserSelect").addEventListener("change", () => loadDepartmentPermissions().catch(error => message(error.message)));
+
+  $("saveRoleDefaults").addEventListener("click", () => run("saveRoleDefaults", saveRoleDefaults));
+  $("saveUserPermissions").addEventListener("click", () => run("saveUserPermissions", saveUserPermissions));
+  $("saveLocationPermissions").addEventListener("click", () => run("saveLocationPermissions", saveLocationPermissions));
+  $("saveDepartmentPermissions").addEventListener("click", () => run("saveDepartmentPermissions", saveDepartmentPermissions));
+
+  window.addEventListener("stocktracker:authenticated", () => {
+    loadBaseData().catch(error => message(error.message, "error"));
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.StockTrackerAuth?.getCurrentUser()) {
+      loadBaseData().catch(error => message(error.message, "error"));
+    }
+  });
+})();
+</script>
+</body>
+</html>
