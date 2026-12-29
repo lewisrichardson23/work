@@ -6,6 +6,23 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- 02:31 — Documentation verification check: Updated the master checklist to reflect the implemented permission foundation, approval workflows, current defaults, verified server-side tests and remaining browser/UI work. Re-fetched the checklist to confirm the changes are saved; history update and final verification follow this entry.
+
+- time not recorded — Supabase final audit check: Re-ran Security and Performance Advisors after the permission overhaul. Confirmed no new mutable-search-path, duplicate permissive-policy or auth.uid init-plan findings. Remaining findings: 30 authenticated SECURITY DEFINER warnings for intentionally callable, function-guarded RPCs; two RLS-enabled/no-policy INFO notices for backend-only tables; leaked-password protection remains disabled pending safe PIN-flow testing; eight unindexed foreign keys and thirteen unused indexes remain informational.
+
+- time not recorded — Permission and workflow verification: Transactional tests confirmed L1 additions and withdrawals create pending requests and do not change stock before approval; L2 can approve within their own department but cannot approve another department; L3 can approve in either department; L2 stock movements apply directly by default; L1 counts remain pending; L2 counts auto-authorise by default; self-approval and self-rejection of counts are blocked. Test transactions were rolled back.
+
+- time not recorded — Permission and RLS verification: Confirmed role defaults are seeded for all six roles (90 role/permission rows and 15 catalogue keys), permission tables have RLS, new permission/approval RPCs are executable by authenticated users but not anon, and their search_path is pinned empty. Confirmed location visibility follows department scope (L1/L2 own department, L3+ both) and explicit location ON overrides can grant an exception. Manager permission setters and department overrides were exercised in rollback transactions.
+
+- time not recorded — Cleanup verification: Confirmed no temporary test products or stock_action_requests remained after the rollback-based tests. The live test accounts and existing business data were not changed.
+
+- **time not recorded — Website permission overhaul:** Replaced the frontend role bypasses with inherited role/user/location permission checks; updated locations.js, auth.js, stock.js and the Warehouse stock pages. Added the Manager Permission Settings page (role defaults, individual overrides, per-location overrides and department approval overrides) and Stock Approvals dashboard. Updated Management navigation/cards to follow effective permissions. Rebuilt Confirm Stock to reopen/save drafts, save count lines by their line IDs, convert blank quantities to zero on submission, and show whether the count is pending or automatically approved.
+
+- **time not recorded — Supabase permission and approval overhaul:** Applied migrations creating the 15-key permission catalogue, 90 role defaults, nullable user/global and location overrides, department approval overrides, stock_action_requests, secure approval/rejection RPCs and the pending-approvals RPC. Replaced the central location permission helper with global inheritance plus department scope and explicit per-user location overrides. L1 additions/withdrawals now queue for approval; L1 counts require approval; L2+ counts auto-authorise by default. L2 approvals are department-limited; L3+ approvals span both departments. No self-approval is allowed. Updated RLS policies for locations, products, categories, product-location assignments, profiles, management actions and stock requests; Manager/Admin authority defaults are protected.
+
+- time not recorded — Documentation check: Re-fetched the master checklist and confirmed the permission design was still recorded as outstanding before implementation. This historical check is superseded by the implementation and verification entries above.
+
+
 - time not recorded — Documentation verification check: Updated the agreed approval scope and Manager permission-editing authority in the master checklist and history; verified newest-first ordering and bold change formatting. No database or application changes were made.
 
 - time not recorded — Documentation verification check: Re-fetched the master checklist and changes history from `main`; confirmed the agreed Level 1 approval requirement, L2/L3 management and count-approval rules, L4 authority, and inherited per-location permission overrides are recorded. The new decision entry is bold and appears at the top of the dated history section. No Supabase permissions or application code were changed.
