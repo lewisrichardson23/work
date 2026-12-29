@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- 22:45 — Documentation verification check: Re-fetched both root files from `main`; confirmed the checklist records one canonical global product record, globally shared product details, independent location assignments/tags/quantities and duplicate prevention. Confirmed the matching bold decision entry is at the top of the dated history section. No application code or Supabase objects/data were changed.
+
 - **22:45 — Global product identity confirmed:** Confirmed product details such as name, brand and unit belong to one canonical global product record and are edited once for every location. Location assignments, category tags and stock quantities remain independent per location. The Add Stock workflow must search the global catalogue, offer Create new product when no match exists, and continue into the first location assignment and tag-selection flow. Duplicate global product entries must be prevented. Design only; no live application or database changes were made.
 
 - **time not recorded — Global product catalogue and location-specific tagging design agreed:** Products will exist once in a global catalogue and can be assigned to multiple locations. Category tags are reusable, many-to-many tags assigned per product-location, so the same product can have different tags in different locations. When first adding an existing product to a location, offer to copy tags from another location and let the user select each tag individually. The Add Stock product search will offer Create new product when no result is found, then continue with assignment to the selected location. Implementation and schema/RLS changes remain outstanding.**
