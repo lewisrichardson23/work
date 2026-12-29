@@ -591,6 +591,22 @@
     }
   }
 
+  function updateManagementTab() {
+    const adminTab = element("adminTab");
+    if (!adminTab) return;
+
+    const permissions = window.StockTrackerPermissions;
+    adminTab.style.display =
+      permissions?.canViewManagement()
+        ? ""
+        : "none";
+  }
+
+  window.addEventListener(
+    "stocktracker:permissionsloaded",
+    updateManagementTab
+  );
+
   function showApp(profile) {
     setVisible("authSection", false);
     setVisible("waitingSection", false);
@@ -620,14 +636,7 @@
       roleText.textContent = role;
     }
 
-    const adminTab = element("adminTab");
-
-    if (adminTab) {
-      adminTab.style.display =
-        ["admin", "manager"].includes(role)
-          ? ""
-          : "none";
-    }
+    updateManagementTab();
 
     const mustChangeBanner =
       element("mustChangePinBanner");
