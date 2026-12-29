@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Documentation verification check: Re-fetched the checklist and history after adding the alphabetical product-order requirement; confirmed the new requirement is recorded and the history remains newest-first with bold changes and normal-text checks.
+
+- **23:53 — Product ordering clarified:** All product lists must be alphabetical by product name (A–Z), including the count-to-do list and location summary/results. Search and filters should preserve that ordering. Documentation only; no application code or live Supabase schema/data changed.
+
 - time not recorded — Documentation verification check: Re-fetched both root documents after recording the stock-count refinements; confirmed the new requirements are at the top of the checklist section and history, with change entries bold and check entries normal.
 
 - **23:53 — Stock-count filtering, single-location summary and durable saves clarified:** Added a product search bar plus an additional filter so a user can count a subset such as Coca-Cola first. Clarified that the summary selector shows exactly one location at a time or Total; switching locations replaces the displayed list rather than showing multiple locations together. Reaffirmed that full packs and loose containers must remain separately stored/displayed alongside the calculated individual-container total. Added a critical durability requirement: each confirmed product count must be persisted server-side and acknowledged only after confirmation, with a durable local recovery/queued-write copy, safe retries and explicit sync status so a phone restart, browser close, timeout or connection loss cannot silently lose saved work. Design/documentation only; no application code or live Supabase schema/data changed.
