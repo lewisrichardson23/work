@@ -106,7 +106,6 @@
     const location = locations?.getCurrent();
 
     if (!location ||
-        location.enable_withdraw_stock === false ||
         !p?.hasLocationPermission("withdraw_stock", location.id)) {
       show("You do not have permission to withdraw stock at this location.");
       $("submitButton").disabled = true;
@@ -195,14 +194,19 @@
     $("submitButton").textContent = "Withdrawing...";
 
     try {
-      await window.StockTrackerStock.recordMovement({
+      const result = await window.StockTrackerStock.recordMovement({
         productId,
         movementType: "removal",
         quantity,
         notes: $("notes").value.trim()
       });
 
-      show("Stock withdrawn successfully.", "success");
+      show(
+        result?.status === "pending_approval"
+          ? "Your withdrawal has been submitted for approval. Stock will update once approved."
+          : "Stock withdrawn successfully.",
+        "success"
+      );
       $("withdrawForm").reset();
       await loadProducts();
 
