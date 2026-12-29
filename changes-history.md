@@ -22,6 +22,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 - 01:09 — Supabase security audit check: Reviewed source and effective EXECUTE grants for all 19 `public` SECURITY DEFINER functions callable by `authenticated`. All 19 have an empty pinned `search_path`; none are executable by `anon` or `PUBLIC`. Six additional `public` SECURITY DEFINER functions are restricted to backend roles. Identified a missing active/approved/permission recheck in `save_stock_count_line` and a NULL decision-validation gap in `review_member_registration`. No database changes were made.
 - **01:09 — Documentation:** Updated the master checklist with the first-pass SECURITY DEFINER source/grant review and the outstanding findings.
 - 01:09 — Documentation verification check: Re-fetched both root documents from `main` after updating them and confirmed the audit results and outstanding actions were recorded.
+- **01:12 — Supabase security fix:** Updated `public.save_stock_count_line` to require an authenticated, approved and active account, retain draft-owner and draft-status checks, and re-check the current `perform_stock_count` permission for the draft's location before saving. Applied as migration `harden_save_stock_count_line_authorization`.
+- 01:12 — Supabase verification check: Re-read the deployed function definition and confirmed all four authorisation checks are present, the empty pinned `search_path` is retained, and EXECUTE grants remain limited to `authenticated`, `postgres` and `service_role`. No live draft data was modified; role-specific runtime scenarios remain to be tested.
 
 ---
 
