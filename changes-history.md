@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- 01:54 — Live Supabase permissions audit: Reconnected to the healthy project and inspected public schema, permission tables, RLS policies, table grants, core permission/count RPC definitions and deployed Edge Function versions. Confirmed all three per-user permission tables are empty; role-based Manager/Admin policy rules remain; `has_location_permission` ignores `submit_count_without_approval`; `set_location_permission` requires a non-Admin actor to already hold the permission being granted; and `submit_stock_count` always routes completed counts to pending approval. No database objects, policies, permissions or data were changed.
+
 - time not recorded — Read-only permission audit: Inspected the current website permission, authentication, location and Management code. Found role-based Manager/Admin bypasses in frontend permission helpers, direct Management visibility based on role, three per-user permission tables queried by the frontend, and a disabled location-permissions placeholder. These UI checks do not prove server-side enforcement. Attempts to inspect the live Supabase catalogue failed because the connected Supabase tools returned internal errors; no live database changes were made.
 
 - **time not recorded — Project priorities:** Agreed to make a full permissions overhaul the next major development task. Scope: audit existing permission logic; establish one authoritative role, department, location and action model; enforce permissions server-side; build Management permission settings and audit logging; and test all roles and boundaries. Further stock workflows will wait until this foundation is complete.
