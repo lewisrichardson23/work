@@ -308,23 +308,23 @@
   }
 
   function canManageMembers() {
-    return hasGlobalPermission("manage_members");
+    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_members");
   }
 
   function canManageLocations() {
-    return hasGlobalPermission("manage_locations");
+    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_locations");
   }
 
   function canManageProducts() {
-    return hasGlobalPermission("manage_products");
+    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_products");
   }
 
   function canManagePermissions() {
-    return hasGlobalPermission("manage_permissions");
+    return roleLevel(getUser()?.role) >= 4;
   }
 
   function canViewManagement() {
-    return hasGlobalPermission("view_management");
+    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("view_management");
   }
 
   function canViewAuditHistory() {
