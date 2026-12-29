@@ -458,13 +458,13 @@
 
 ## SUPABASE SECURITY AUDIT – CURRENT FINDINGS (2026-12-29)
 
-**Status: In progress. Read-only inspection only; no Supabase settings, functions, secrets or database objects have been changed.**
+**Status: In progress. The `login-user` Edge Function gateway setting was changed and verified on 2026-12-29. No database objects, secrets, or function source logic were changed.**
 
 ### Edge Functions
 - [x] Confirmed the only three active deployed Edge Functions are `login-user`, `register-user` and `change-pin`; no active bootstrap-named function is deployed.
-- [ ] **Critical – login gateway configuration:** `login-user` currently has `verify_jwt=true`, but the website sends the Supabase `sb_publishable_` key as its Bearer token before the user has logged in. This is not a user access JWT, so the Edge gateway can reject the request before the PIN-login code runs. Review and change `login-user` to `verify_jwt=false` only after confirming its own PIN verification, approval checks and rate limiting remain enforced. Its source already contains those controls.
-- [x] `register-user` has `verify_jwt=false`; its source applies registration rate limits and creates pending registrations.
-- [x] `change-pin` has `verify_jwt=true`; its source validates the bearer access token and checks that the profile is approved and active.
+- [x] **Login gateway configuration corrected and verified:** changed `login-user` from `verify_jwt=true` to `verify_jwt=false` because the website calls it before login using the Supabase publishable key, not a user access JWT. The existing function source still performs its own six-digit PIN verification, approved/active profile checks, IP and username rate limits, failed-PIN tracking and lockout. Supabase reports the function ACTIVE at version 11 with `verify_jwt=false`.
+- [x] `register-user` remains ACTIVE at version 9 with `verify_jwt=false`; its source applies registration rate limits and creates pending registrations.
+- [x] `change-pin` remains ACTIVE at version 2 with `verify_jwt=true`; its source validates the bearer access token and checks that the profile is approved and active.
 - [x] Confirmed `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are referenced by both login and registration. **Do not remove these secrets** while those functions depend on them.
 - [ ] Secret inventory still needs review. The available connection can inspect function source but does not expose a complete project secret-name inventory, so the presence or absence of any unused temporary bootstrap secret is not yet confirmed. No bootstrap secret should be deleted based only on its name.
 
@@ -493,4 +493,5 @@
 - 2026-12-29: PR #5 merged — baked standard navigation into inner-page HTML and removed the JavaScript navigation injector.
 - 2026-12-29: PR #6 merged — master development checklist is now on the main branch.
 - 2026-12-29: Began Supabase security audit — confirmed three active Edge Functions and no active bootstrap-named function; recorded initial Security Advisor findings for follow-up.
-- 2026-12-29: Read-only audit identified a likely login-user gateway configuration issue (verify_jwt enabled despite pre-auth publishable-key request), confirmed AUTH_BRIDGE_SECRET and RATE_LIMIT_SECRET are active dependencies, and recorded database hardening items. No Supabase changes made.
+- 2026-12-29: Read-only audit identified the `login-user` gateway configuration issue, confirmed `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are active dependencies, and recorded database hardening items. No database objects or secrets changed.
+- 2026-12-29: Changed `login-user` gateway configuration to `verify_jwt=false` without changing its source code; verified it is ACTIVE at version 11 with the new setting. Rechecked that `register-user` remains ACTIVE/version 9/`verify_jwt=false` and `change-pin` remains ACTIVE/version 2/`verify_jwt=true`.
