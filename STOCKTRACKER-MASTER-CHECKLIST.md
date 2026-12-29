@@ -334,7 +334,7 @@ The Manager's permission settings must support finer-grained product actions and
 ### Remaining functionality
 - [ ] Create complete product management interface
 - [ ] Add a product-action approval queue for edit/deactivate requests when approval is required; keep live product data unchanged until approval.
-- [ ] Define and enforce who can approve product-action requests (decision pending).
+- [ ] Enforce product-action approval scope: Level 3 Head Chefs and Deputy Managers can approve product edits/deactivations across FOH and BOH; Level 4 Manager and Level 5 Admin retain their higher authority.
 - [ ] Replace broad manage_products RLS checks with create_products, edit_products and deactivate_products checks, including categories and product-location assignments where applicable.
 - [ ] Add products
 - [ ] Edit products
