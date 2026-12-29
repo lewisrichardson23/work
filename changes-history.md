@@ -6,6 +6,7 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Supabase test-account check: Queried live `profiles` and inspected the deployed `register-user` function. Found one existing `Test Account` profile (FOH Staff, approved and active), so no duplicate was created. The registration function creates Auth users and hashed PIN credentials, but the available connected actions do not provide a way to invoke it or create Auth users directly. No account or credential was changed.
 - 01:19 — Authentication/testing status check: User confirmed there are currently no test accounts, leaked-password protection is disabled, and the website uses PIN-only login. Supabase Auth passwords are generated internally behind the PIN flow. No Auth setting or account was changed; end-to-end testing remains pending until safe test accounts and flows are available.
 - 01:19 — Supabase Edge Function secret check: User supplied the three custom secret names. Inspected all three active Edge Function sources and searched the StockTracker repository. `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are active dependencies of `login-user` and `register-user`; `BOOTSTRAP_ADMIN_SECRET` has no reference in the active functions or repository. External/one-off use remains unverified, so no secret was deleted or rotated.
 - **01:18 — Documentation:** Reordered this history so the newest entries appear first and the oldest entries appear last. Future entries must be added at the top of the dated section.
