@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Login negative test: User confirmed `RejectedBoh` was blocked with “This account is not approved”. This is the expected result for a rejected, inactive account. Three of ten account login scenarios have now been tested; seven remain.
+
 - time not recorded — Login negative test: User confirmed `PendingFoh` was blocked with an “Awaiting approval” message. This is the expected result and confirms pending registration status is enforced at login. Together with the earlier successful `FohStaff` login, two of ten account login scenarios have now been tested; eight remain.
 
 - time not recorded — Login test: User confirmed successful login with `FohStaff` (FOH Staff, approved/active). This verifies the approved, active staff login path; remaining role and account-status login tests are still outstanding.
