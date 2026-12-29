@@ -35,7 +35,7 @@
 
 ### Supabase security audit — initial findings (2026-12-29)
 - [x] Confirmed the connected project is the existing `njledggjcapqctmabras` project and is ACTIVE_HEALTHY.
-- [x] Listed deployed Edge Functions: `login-user` (JWT verification ON), `register-user` (JWT verification OFF), and `change-pin` (JWT verification ON). No active bootstrap-named Edge Function is deployed.
+- [x] Listed deployed Edge Functions: `login-user` (JWT verification OFF), `register-user` (JWT verification OFF), and `change-pin` (JWT verification ON). No active bootstrap-named Edge Function is deployed.
 - [~] Review Edge Function source and authentication flow — initial review underway; `register-user` is intentionally public-facing and contains its own registration validation/rate limiting; `login-user` uses server-side PIN verification and rate limiting; `change-pin` verifies the bearer session and current PIN.
 - [ ] Confirm whether any temporary bootstrap secrets remain and whether they are still required. Function source confirms the five active environment dependencies (`SUPABASE_SECRET_KEYS`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_URL`, `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET`); a complete secret-name inventory is not exposed by the current connection. Do not delete or rotate blindly.
 - [x] Review all 19 authenticated-callable `public` SECURITY DEFINER RPC bodies and effective grants, plus six backend-only/trigger SECURITY DEFINER functions. No `anon` or `PUBLIC` EXECUTE grants were found; browser-callable RPCs have explicit checks or delegate to reviewed authorization helpers. The 19 advisor warnings remain because these RPCs are intentionally exposed to signed-in users.
@@ -493,6 +493,7 @@
 9. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 01:12 (UK): Hardened `save_stock_count_line` with active/approved-account and current location count-permission checks; verified the deployed definition and grants.
 - 2026-12-29 01:15 (UK): Hardened `role_level` search path and `review_member_registration` NULL decision validation; verified role mappings, function settings/grants, and negative runtime guards on `save_stock_count_line`.
 - 2026-12-29 01:08 (UK): Updated the changes-history policy: record checks as well as changes, using bold for changes and normal text for checks.
 - 2026-12-29 00:50 (UK): PR #6 merged — added this master checklist at the repository root.
