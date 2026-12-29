@@ -460,7 +460,7 @@
 
 ## SUPABASE SECURITY AUDIT – CURRENT FINDINGS (2026-12-29)
 
-**Status: In progress. The `login-user` Edge Function gateway setting was changed and verified on 2026-12-29. No database objects, secrets, or function source logic were changed.**
+**Status: In progress. The `login-user` gateway setting and `save_stock_count_line` authorisation hardening were applied and verified on 2026-12-29. No secrets or stock-count data were changed.**
 
 ### Edge Functions
 - [x] Confirmed the only three active deployed Edge Functions are `login-user`, `register-user` and `change-pin`; no active bootstrap-named function is deployed.
@@ -473,7 +473,7 @@
 ### Database security
 - [x] Reviewed all 19 `public` SECURITY DEFINER functions executable by `authenticated` and their effective EXECUTE grants. All 19 have an empty, pinned `search_path`; none are executable by `anon` or `PUBLIC`. Six additional `public` SECURITY DEFINER functions are restricted to backend roles (`postgres` / `service_role`); no browser-role grant was found on those functions.
 - [~] Test the authorisation paths of all 19 callable functions using role-specific test sessions; static source review is complete, but runtime negative/positive tests have not yet been run.
-- [ ] Harden `save_stock_count_line`: it checks the authenticated user owns the draft and that it is still a draft, but it does not re-check `is_approved()` / active status or the user's current `perform_stock_count` location permission. A deactivated user or a user whose count permission was removed may still edit their own draft while their JWT remains valid.
+- [x] Hardened `save_stock_count_line`: it now requires an authenticated, approved and active user, verifies draft ownership and draft status, and re-checks the current `perform_stock_count` permission for the draft's location before saving. Migration `harden_save_stock_count_line_authorization` applied and deployed definition verified.
 - [ ] Fix/review `review_member_registration` input validation: `p_decision NOT IN ('approved', 'rejected')` does not reject NULL because the expression evaluates to NULL; explicitly reject `p_decision IS NULL` before updating the profile.
 - [ ] Review `set_location_permission`'s `submit_count_without_approval` option: it accepts and stores this key, but `has_location_permission` does not currently evaluate that permission. This is a permission-model consistency issue, not a confirmed privilege escalation.
 - [ ] Supabase Security Advisor flags `role_level(text)` for a mutable search path. Its current body is a fixed CASE mapping and does not query tables or use dynamic SQL; harden it with an empty search path and retest dependent role checks.
@@ -493,6 +493,7 @@
 9. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 01:12 (UK): Hardened `save_stock_count_line` with active/approved-account and current location count-permission checks; verified the deployed definition and grants.
 - 2026-12-29 01:08 (UK): Updated the changes-history policy: record checks as well as changes, using bold for changes and normal text for checks.
 - 2026-12-29 00:50 (UK): PR #6 merged — added this master checklist at the repository root.
 - 2026-12-29 00:41 (UK): PR #4 merged — removed legacy headers from StockTracker inner pages.
