@@ -10,6 +10,15 @@
   <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
 </head>
 <body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>Manage Products</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/profile/">My Profile</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+
   
 
   <main class="page-container">
@@ -111,6 +120,5 @@
     search.addEventListener("input", filterProducts);
     status.addEventListener("change", filterProducts);
   </script>
-<script src="../../assets/stocktracker/js/app-navigation.js"></script>
 </body>
 </html>
