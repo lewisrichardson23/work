@@ -12,6 +12,7 @@
 ## Current development status
 - PR #4 merged: removed legacy headers from StockTracker inner pages.
 - PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
+- PR #6 merged: master development checklist added to the repository root.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
 
 ## PHASE 1 – DATABASE & SECURITY
@@ -460,3 +461,4 @@
 - 2026-12-29: Added this master checklist at the repository root.
 - 2026-12-29: PR #4 merged — removed legacy headers from StockTracker inner pages.
 - 2026-12-29: PR #5 merged — baked standard navigation into inner-page HTML and removed the JavaScript navigation injector.
+- 2026-12-29: PR #6 merged — master development checklist is now on the main branch.
