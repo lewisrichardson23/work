@@ -45,7 +45,7 @@
 - [x] Confirmed backend-only tables `auth_rate_limits` and `user_credentials` have RLS enabled, no browser-role table grants, and service-role access only. No direct RLS policies are needed while browser roles have no table privileges.
 
 ### Username and PIN authentication
-- [~] Implement secure username + six-digit PIN authentication — existing Admin login has been tested; all ten test-account profiles and credential records are present, but end-to-end login/PIN verification for these ten accounts remains outstanding
+- [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active). Login and expected access-denial tests for the remaining nine accounts are still outstanding
 - [x] Automatically format registration names with capitalised first letters
 - [~] Make login case-insensitive — Admin username handling implemented; verify all usernames
 - [x] Validate username format during registration and in the database
