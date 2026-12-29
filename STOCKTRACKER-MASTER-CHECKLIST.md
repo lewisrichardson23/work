@@ -479,7 +479,7 @@
 - [x] `role_level(text)` now has an empty pinned search path. Retested all six defined role levels plus an unknown role; mappings remain correct. The Security Advisor mutable-search-path finding has cleared.
 - [x] `user_credentials` and `auth_rate_limits` have RLS enabled and table grants are restricted to `service_role`; no direct `anon` or `authenticated` table grants were found.
 - [x] `profiles` has RLS policies allowing users to view their own profile and Admins to manage profiles.
-- [~] Leaked-password protection was reviewed. It remains disabled pending safe end-to-end testing because the app uses internally generated Auth passwords behind PIN login; do not enable until registration and password-update flows are tested.
+- [~] User reconfirmed leaked-password protection is disabled and the website uses PIN-only login (internally generated Supabase Auth passwords). No test accounts exist yet. Keep the setting unchanged until registration and PIN-change/reset flows can be tested safely.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
 1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
