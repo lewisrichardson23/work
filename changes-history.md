@@ -19,6 +19,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 - **01:08 — Documentation:** Defined the change-history formatting rule: bold entries for changes and normal entries for checks; updated the ongoing recording requirement.
 - 01:08 — GitHub verification check: Re-fetched both root documentation files from `main` and confirmed the new formatting and logging rules were saved.
 - 01:09 — Project status check: Re-read `STOCKTRACKER-MASTER-CHECKLIST.md` and `changes-history.md` on `main` to confirm the current priority order and outstanding security-audit items.
+- 01:09 — Supabase security audit check: Reviewed source and effective EXECUTE grants for all 19 `public` SECURITY DEFINER functions callable by `authenticated`. All 19 have an empty pinned `search_path`; none are executable by `anon` or `PUBLIC`. Six additional `public` SECURITY DEFINER functions are restricted to backend roles. Identified a missing active/approved/permission recheck in `save_stock_count_line` and a NULL decision-validation gap in `review_member_registration`. No database changes were made.
+- **01:09 — Documentation:** Updated the master checklist with the first-pass SECURITY DEFINER source/grant review and the outstanding findings.
+- 01:09 — Documentation verification check: Re-fetched both root documents from `main` after updating them and confirmed the audit results and outstanding actions were recorded.
 
 ---
 
