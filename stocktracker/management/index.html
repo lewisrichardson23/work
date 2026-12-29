@@ -30,6 +30,14 @@
     </section>
 
     <section class="action-grid">
+      <a class="action-card" id="stockApprovalsCard" href="stock-approvals.html" hidden>
+        <h3>Stock Approvals</h3>
+        <p>Review staff stock additions, withdrawals and submitted counts.</p>
+      </a>
+      <a class="action-card" id="permissionSettingsCard" href="permissions.html" hidden>
+        <h3>Permission Settings</h3>
+        <p>Change role defaults, individual permissions and location overrides.</p>
+      </a>
       <a class="action-card" id="testAccountsCard" href="test-accounts.html" hidden>
         <h3>Test Accounts</h3>
         <p>Create temporary test users for security and permissions testing.</p>
@@ -69,7 +77,7 @@
       <p><strong>Level 1:</strong> FOH / BOH Staff</p>
     </section>
 
-    <p class="notice">Management changes will be enabled after the secure backend integration is complete.</p>
+    <p class="notice">Permissions and approval decisions are checked and enforced by the secure database.</p>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -77,11 +85,42 @@
   <script src="../../assets/stocktracker/js/auth.js"></script>
   <script src="../../assets/stocktracker/js/permissions.js"></script>
   <script>
-    window.addEventListener("stocktracker:authenticated", function (event) {
-      const profile = event.detail && event.detail.profile;
-      const card = document.getElementById("testAccountsCard");
-      if (card && profile && profile.role === "admin" && profile.approval_status === "approved" && profile.is_active === true) {
-        card.hidden = false;
+    function updateManagementCards() {
+      const profile = window.StockTrackerAuth?.getCurrentUser();
+      const permissions = window.StockTrackerPermissions;
+      if (!profile || !permissions?.hasLoaded()) return;
+
+      const level = ({
+        staff: 1,
+        team_leader: 2,
+        deputy_manager: 3,
+        head_chef: 3,
+        manager: 4,
+        admin: 5
+      })[profile.role] || 0;
+
+      const approvals = document.getElementById("stockApprovalsCard");
+      const settings = document.getElementById("permissionSettingsCard");
+      const tests = document.getElementById("testAccountsCard");
+
+      if (approvals) approvals.hidden = level < 2;
+      if (settings) settings.hidden = !permissions.canManagePermissions();
+      if (tests) tests.hidden = profile.role !== "admin";
+    }
+
+    window.addEventListener("stocktracker:authenticated", async function () {
+      const permissions = window.StockTrackerPermissions;
+      if (permissions && !permissions.hasLoaded()) await permissions.load();
+      updateManagementCards();
+    });
+
+    window.addEventListener("stocktracker:permissionsloaded", updateManagementCards);
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      const permissions = window.StockTrackerPermissions;
+      if (window.StockTrackerAuth?.getCurrentUser() && permissions) {
+        if (!permissions.hasLoaded()) await permissions.load();
+        updateManagementCards();
       }
     });
   </script>
