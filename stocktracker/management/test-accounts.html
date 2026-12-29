@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Test Accounts | StockTracker</title>
+  <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+  <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+  <style>
+    .test-account-button{display:block;width:100%;min-height:48px;border:0;border-radius:12px;padding:13px 18px;background:#2563eb;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+    .test-account-button:disabled{opacity:.55;cursor:not-allowed}
+    .test-account-status{padding:14px;border-radius:10px;background:#f3f4f6;color:#111827;margin:16px 0}
+    .test-account-status.error{background:#fee2e2;color:#991b1b}
+    .test-account-status.success{background:#dcfce7;color:#166534}
+    .test-account-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+    .test-account-table th,.test-account-table td{padding:10px 8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}
+    .test-account-table th{font-weight:700}
+    .credential-pin{font-family:monospace;font-size:16px;font-weight:700;letter-spacing:2px;white-space:nowrap}
+    .test-account-warning{font-weight:700;color:#991b1b}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>Test Accounts</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/profile/">My Profile</a>
+    <button type="button" class="st-app-signout" id="signOutButton">Sign out</button>
+  </nav>
+</header>
+
+<main class="page-container">
+  <section class="page-heading">
+    <div>
+      <h2>Create test accounts</h2>
+      <p>Admin-only setup for testing StockTracker roles, approval states and access restrictions.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>Before you continue</h3>
+    <p>This creates ten genuine Supabase accounts using the normal StockTracker authentication structure. Each receives a randomly generated six-digit PIN.</p>
+    <p>Created accounts are marked as test accounts in both Management Actions and the Admin Audit History.</p>
+    <p class="test-account-warning">PINs are displayed only once. Copy the credentials before leaving or refreshing this page.</p>
+    <div id="testAccountStatus" class="test-account-status" role="status" aria-live="polite">Checking your Admin session…</div>
+    <button id="createTestAccounts" class="test-account-button" type="button" disabled>Create test accounts</button>
+  </section>
+
+  <section class="panel" id="credentialsPanel" hidden>
+    <h3>Login credentials</h3>
+    <p class="test-account-warning">Copy these now. The PINs cannot be retrieved after this page is closed.</p>
+    <div style="overflow-x:auto">
+      <table class="test-account-table">
+        <thead><tr><th>Username</th><th>PIN</th><th>Role / department</th><th>Status</th></tr></thead>
+        <tbody id="credentialsBody"></tbody>
+      </table>
+    </div>
+    <button id="copyCredentials" class="test-account-button" type="button" style="margin-top:16px">Copy all credentials</button>
+  </section>
+
+  <p><a href="index.html">← Back to Management</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/stocktracker/js/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  const db = window.stockTrackerDb;
+  const statusBox = document.getElementById("testAccountStatus");
+  const createButton = document.getElementById("createTestAccounts");
+  const credentialsPanel = document.getElementById("credentialsPanel");
+  const credentialsBody = document.getElementById("credentialsBody");
+  let credentialText = "";
+
+  function setStatus(message, type) {
+    statusBox.textContent = message;
+    statusBox.className = "test-account-status" + (type ? " " + type : "");
+  }
+
+  function safeCell(value, className) {
+    const cell = document.createElement("td");
+    cell.textContent = String(value ?? "—");
+    if (className) cell.className = className;
+    return cell;
+  }
+
+  async function checkAdmin() {
+    if (!db) {
+      setStatus("The StockTracker connection did not load. Refresh and try again.", "error");
+      return;
+    }
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    const session = sessionData && sessionData.session;
+    if (sessionError || !session) {
+      setStatus("Sign in to StockTracker with the Admin account in this browser, then reopen this page.", "error");
+      return;
+    }
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData.user) {
+      setStatus("Your session has expired. Sign in again.", "error");
+      return;
+    }
+    const { data: profile, error: profileError } = await db
+      .from("profiles")
+      .select("role,approval_status,is_active")
+      .eq("id", userData.user.id)
+      .single();
+    if (profileError || !profile || profile.role !== "admin" ||
+        profile.approval_status !== "approved" || profile.is_active !== true) {
+      setStatus("Access denied. Only an active, approved Admin can create test accounts.", "error");
+      return;
+    }
+    setStatus("Admin session verified. You can create the test accounts.", "success");
+    createButton.disabled = false;
+  }
+
+  createButton.addEventListener("click", async function () {
+    if (!window.confirm("Create ten test accounts in the live StockTracker database? This will add genuine Auth users and audit entries.")) return;
+    createButton.disabled = true;
+    setStatus("Creating accounts securely. Please keep this page open…");
+    try {
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
+      const session = sessionData && sessionData.session;
+      if (sessionError || !session) throw new Error("Your Admin session has expired. Sign in again.");
+      const response = await fetch("https://njledggjcapqctmabras.supabase.co/functions/v1/create-test-accounts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": window.StockTrackerConfig.key,
+          "Authorization": "Bearer " + session.access_token
+        },
+        body: JSON.stringify({ confirm: true })
+      });
+      const result = await response.json();
+      if (!response.ok || !result || result.success !== true) {
+        throw new Error(result && result.error ? result.error : "The test accounts could not be created.");
+      }
+
+      credentialsBody.replaceChildren();
+      credentialText = "StockTracker test account credentials\n\n";
+      for (const account of result.credentials) {
+        const row = document.createElement("tr");
+        row.append(
+          safeCell(account.username),
+          safeCell(account.pin, "credential-pin"),
+          safeCell(account.role + " / " + account.department),
+          safeCell(account.approval_status + (account.is_active ? " / active" : " / inactive"))
+        );
+        credentialsBody.appendChild(row);
+        credentialText += account.username + " | PIN: " + account.pin +
+          " | " + account.role + " / " + account.department +
+          " | " + account.approval_status +
+          (account.is_active ? " / active" : " / inactive") + "\n";
+      }
+      credentialsPanel.hidden = false;
+      createButton.hidden = true;
+      setStatus("All test accounts were created successfully. Copy the credentials below and paste them into your ChatGPT conversation so the test plan can continue.", "success");
+    } catch (error) {
+      setStatus(error.message || "Something went wrong. Check the Supabase function logs before retrying.", "error");
+      createButton.disabled = false;
+    }
+  });
+
+  document.getElementById("copyCredentials").addEventListener("click", async function () {
+    try {
+      await navigator.clipboard.writeText(credentialText);
+      setStatus("Credentials copied. Paste them into your ChatGPT conversation.", "success");
+    } catch {
+      setStatus("Copy was blocked by the browser. Select and copy the credentials from the table manually.", "error");
+    }
+  });
+
+  document.getElementById("signOutButton").addEventListener("click", async function () {
+    if (db) await db.auth.signOut();
+    window.location.href = "/work/stocktracker/";
+  });
+
+  checkAdmin().catch(function () {
+    setStatus("Could not verify your Admin session. Refresh the page and sign in again.", "error");
+  });
+})();
+</script>
+</body>
+</html>
