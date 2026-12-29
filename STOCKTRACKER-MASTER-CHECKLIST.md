@@ -14,6 +14,7 @@
 - PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
 - PR #6 merged: master development checklist added to the repository root.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
+- Keep the root `changes-history.md` updated with a brief dated summary whenever making meaningful repository or connected Supabase changes.
 
 ## PHASE 1 – DATABASE & SECURITY
 
@@ -454,6 +455,7 @@
 - Never display or reveal actual PINs.
 - Protect all privileged operations with server-side authorisation.
 - Keep StockTracker and Till System assets in separate directories.
+- Maintain the root `changes-history.md`; add a brief dated entry for each meaningful change made to the repository or connected Supabase project.
 - New locations must be generated dynamically through the website, without creating physical folders or HTML files.
 
 ## SUPABASE SECURITY AUDIT – CURRENT FINDINGS (2026-12-29)
@@ -495,3 +497,4 @@
 - 2026-12-29: Began Supabase security audit — confirmed three active Edge Functions and no active bootstrap-named function; recorded initial Security Advisor findings for follow-up.
 - 2026-12-29: Read-only audit identified the `login-user` gateway configuration issue, confirmed `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are active dependencies, and recorded database hardening items. No database objects or secrets changed.
 - 2026-12-29: Changed `login-user` gateway configuration to `verify_jwt=false` without changing its source code; verified it is ACTIVE at version 11 with the new setting. Rechecked that `register-user` remains ACTIVE/version 9/`verify_jwt=false` and `change-pin` remains ACTIVE/version 2/`verify_jwt=true`.
+- 2026-12-29: Created root `changes-history.md` and added the ongoing change-recording requirement to this checklist.
