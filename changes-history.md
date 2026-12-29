@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Login positive test: User confirmed `BohLeader` (BOH Team Leader, approved/active) logged in successfully. This verifies the approved, active BOH Team Leader login path. Seven of ten account login scenarios have now been tested; three approved/active accounts remain.
+
 - time not recorded — Login positive test: User confirmed `FohLeader` (FOH Team Leader, approved/active) logged in successfully. This verifies the approved, active FOH Team Leader login path. Four of ten account login scenarios remain.
 
 - time not recorded — Login positive test: User confirmed `BohStaff` (BOH Staff, approved/active) logged in successfully. This verifies the approved, active BOH Staff login path. Five of ten account login scenarios remain.
