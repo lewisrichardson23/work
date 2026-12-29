@@ -6,6 +6,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- **time not recorded — Product approval hierarchy confirmed:** Level 3 Head Chefs and Deputy Managers may approve product edits and deactivations across both FOH and BOH. Level 4 Manager and Level 5 Admin retain their higher authority. This confirms the approver scope for the planned product-action approval workflow; implementation remains outstanding.**
+
+
 - 21:44 — Product-management backend check: Inspected the live Manage Products page and database schema/RLS. The page is currently a placeholder: add-product inputs and button are disabled, and list/category backend integration is pending. Product, category and product-location INSERT/UPDATE/DELETE policies all currently rely on the single manage_products permission; no product-action approval queue or product-specific RPC was found in the inspected database functions. Splitting permissions therefore requires replacing the broad RLS checks and implementing a real pending-request/review workflow, not merely adding settings controls. No database data or policies were changed.
 
 
