@@ -235,7 +235,7 @@
 
     const { error } = await db.rpc("save_stock_count_line", {
       p_stock_count_id: draftId,
-      p_product_id: item.product_id,
+      p_line_id: item.id,
       p_counted_quantity: quantity,
       p_notes: item.notes || null
     });
