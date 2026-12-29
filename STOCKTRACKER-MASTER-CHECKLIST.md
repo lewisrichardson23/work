@@ -45,7 +45,7 @@
 - [x] Confirmed backend-only tables `auth_rate_limits` and `user_credentials` have RLS enabled, no browser-role table grants, and service-role access only. No direct RLS policies are needed while browser roles have no table privileges.
 
 ### Username and PIN authentication
-- [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was also correctly blocked with “This account is not approved”. Login and expected access-denial tests for the remaining seven accounts are still outstanding
+- [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. Login and expected access-denial tests for the remaining six accounts are still outstanding
 - [x] Automatically format registration names with capitalised first letters
 - [~] Make login case-insensitive — Admin username handling implemented; verify all usernames
 - [x] Validate username format during registration and in the database
@@ -386,7 +386,7 @@
 - [ ] Test account approvals
 - [ ] Test username formatting
 - [ ] Test duplicate usernames
-- [~] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts — `FohStaff` login passed and `PendingFoh` and `RejectedBoh` were correctly blocked; seven account tests remain
+- [~] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts — `FohStaff` login passed and `PendingFoh`, `RejectedBoh` and `InactiveFoh` were correctly blocked; six account tests remain
 - [ ] Test persistent login
 - [ ] Test PIN changes and resets
 - [ ] Test account deactivation
@@ -496,6 +496,7 @@
 10. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 (time not recorded): Verified `InactiveFoh` login is blocked with “This account is inactive”, as expected for an approved but deactivated account.
 - 2026-12-29 (time not recorded): Verified `RejectedBoh` login is blocked with “This account is not approved”, as expected for a rejected, inactive account.
 - 2026-12-29 (time not recorded): Verified `PendingFoh` cannot log in while awaiting approval; user confirmed the expected blocked-login message. `FohStaff` approved/active login had previously passed.
 - 2026-12-29 01:12 (UK): Hardened `save_stock_count_line` with active/approved-account and current location count-permission checks; verified the deployed definition and grants.
