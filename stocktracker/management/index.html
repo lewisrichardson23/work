@@ -42,27 +42,27 @@
         <h3>Test Accounts</h3>
         <p>Create temporary test users for security and permissions testing.</p>
       </a>
-      <a class="action-card" href="approve-members.html">
+      <a class="action-card" id="approveMembersCard" href="approve-members.html" hidden>
         <h3>Approve Members</h3>
         <p>Review and approve registration requests.</p>
       </a>
-      <a class="action-card" href="manage-members.html">
+      <a class="action-card" id="manageMembersCard" href="manage-members.html" hidden>
         <h3>Manage Members</h3>
         <p>Manage member details, departments and roles.</p>
       </a>
-      <a class="action-card" href="edit-locations.html">
+      <a class="action-card" id="manageLocationsCard" href="edit-locations.html" hidden>
         <h3>Manage Locations</h3>
         <p>Create, edit and deactivate storage locations.</p>
       </a>
-      <a class="action-card" href="manage-products.html">
+      <a class="action-card" id="manageProductsCard" href="manage-products.html" hidden>
         <h3>Manage Products</h3>
         <p>Manage products, categories and product groups.</p>
       </a>
-      <a class="action-card" href="management-actions.html">
+      <a class="action-card" id="managementActionsCard" href="management-actions.html" hidden>
         <h3>Management Actions</h3>
         <p>Review management changes and actions.</p>
       </a>
-      <a class="action-card" href="audit-history.html">
+      <a class="action-card" id="auditHistoryCard" href="audit-history.html" hidden>
         <h3>Admin Audit History</h3>
         <p>View restricted system audit records.</p>
       </a>
@@ -102,10 +102,22 @@
       const approvals = document.getElementById("stockApprovalsCard");
       const settings = document.getElementById("permissionSettingsCard");
       const tests = document.getElementById("testAccountsCard");
+      const approveMembers = document.getElementById("approveMembersCard");
+      const manageMembers = document.getElementById("manageMembersCard");
+      const manageLocations = document.getElementById("manageLocationsCard");
+      const manageProducts = document.getElementById("manageProductsCard");
+      const managementActions = document.getElementById("managementActionsCard");
+      const auditHistory = document.getElementById("auditHistoryCard");
 
       if (approvals) approvals.hidden = level < 2;
       if (settings) settings.hidden = !permissions.canManagePermissions();
       if (tests) tests.hidden = profile.role !== "admin";
+      if (approveMembers) approveMembers.hidden = !permissions.hasGlobalPermission("approve_member_registrations");
+      if (manageMembers) manageMembers.hidden = !permissions.canManageMembers();
+      if (manageLocations) manageLocations.hidden = !permissions.canManageLocations();
+      if (manageProducts) manageProducts.hidden = !permissions.canManageProducts();
+      if (managementActions) managementActions.hidden = level < 2;
+      if (auditHistory) auditHistory.hidden = !permissions.canViewAuditHistory();
     }
 
     window.addEventListener("stocktracker:authenticated", async function () {
