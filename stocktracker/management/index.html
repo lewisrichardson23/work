@@ -90,6 +90,11 @@
       const permissions = window.StockTrackerPermissions;
       if (!profile || !permissions?.hasLoaded()) return;
 
+      if (!permissions.canViewManagement()) {
+        window.location.replace("/work/stocktracker/");
+        return;
+      }
+
       const level = ({
         staff: 1,
         team_leader: 2,
