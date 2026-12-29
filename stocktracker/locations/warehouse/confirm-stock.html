@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,6 +14,12 @@
 <script src="../../../assets/stocktracker/js/locations.js"></script>
 <script src="../../../assets/stocktracker/js/navigation.js"></script>
 <script src="../../../assets/stocktracker/js/stock.js"></script>
+<style>
+.count-input { width:100px; min-width:90px; }
+.count-status { min-height:22px; }
+.count-review-table { width:100%; border-collapse:collapse; }
+.count-review-table th,.count-review-table td { padding:7px; border-bottom:1px solid #e5e7eb; text-align:left; }
+</style>
 </head>
 <body>
 <header class="st-app-nav">
@@ -26,115 +31,183 @@
   </nav>
 </header>
 
-
 <main class="page-container">
   <div class="page-heading">
-    <div><h1>Stock Count</h1><p>Enter the physical quantity counted for each product.</p></div>
+    <div><h1>Stock Count</h1><p>Enter the physical quantity counted for each product. Your draft saves as you work.</p></div>
   </div>
-
   <div id="message" aria-live="polite"></div>
-
   <div class="notice">
-    Leave a quantity blank if the product has not been counted.
-    Enter zero when the product has been checked and none remains.
+    Enter the quantity physically counted. If a product has been checked and none remains, enter zero.
+    Any blank quantities will be treated as zero when you submit the count.
   </div>
 
   <section class="panel">
     <div class="filter-row">
       <input id="searchInput" type="search" placeholder="Search product or SKU">
-      <button class="btn btn-secondary" id="refreshButton">Refresh stock</button>
+      <button class="btn btn-secondary" id="refreshButton" type="button">Refresh</button>
     </div>
+    <p class="count-status" id="draftStatus"></p>
     <div class="table-wrap">
       <table>
-        <thead>
-          <tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th></tr>
-        </thead>
-        <tbody id="countTableBody">
-          <tr><td colspan="4">Loading stock...</td></tr>
-        </tbody>
+        <thead><tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th></tr></thead>
+        <tbody id="countTableBody"><tr><td colspan="4">Loading stock count...</td></tr></tbody>
       </table>
     </div>
     <div class="form-actions mt-2">
-      <button class="btn btn-primary" id="reviewButton">Review count</button>
-      <button class="btn btn-secondary" id="clearButton">Clear entries</button>
+      <button class="btn btn-primary" id="reviewButton" type="button">Review count</button>
+      <button class="btn btn-secondary" id="clearButton" type="button">Clear entries</button>
     </div>
   </section>
 
   <section id="reviewPanel" class="panel hidden">
     <h2>Review Count</h2>
     <div id="reviewSummary"></div>
-    <div class="notice">
-      Count submission and approval will be enabled after the stock-count backend is connected.
-      This review does not save or submit a count.
+    <p class="notice">Blank quantities will be saved as zero. The stock will not change until an authorised approval is completed, unless your permissions allow automatic count submission.</p>
+    <div class="form-actions">
+      <button class="btn btn-success" id="submitCountButton" type="button">Submit count</button>
+      <button class="btn btn-secondary" id="backButton" type="button">Back to count</button>
     </div>
   </section>
 </main>
+
 <script>
 (function () {
   "use strict";
+
   const $ = id => document.getElementById(id);
+  const db = window.stockTrackerDb;
+
   let items = [];
+  let draftId = null;
+  let activeLocationId = null;
+  let loading = false;
+  let saving = false;
 
   function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
+    return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
     })[c]);
   }
 
+  function show(message, type) {
+    $("message").textContent = message || "";
+    $("message").className = type || "";
+  }
+
+  function lineForProduct(productId) {
+    return items.find(item => item.product_id === productId) || null;
+  }
+
   async function load() {
-    const p = window.StockTrackerPermissions;
-    const locations = window.StockTrackerLocations;
-    const stock = window.StockTrackerStock;
+    if (loading || !db) return;
+    loading = true;
+    show("");
 
-    if (!p || !locations || !stock) return;
+    try {
+      const permissions = window.StockTrackerPermissions;
+      const locations = window.StockTrackerLocations;
+      const user = window.StockTrackerAuth?.getCurrentUser();
 
-    if (!await p.load()) {
-      $("message").textContent = "Could not load permissions.";
-      return;
+      if (!permissions || !locations || !user) return;
+      if (!await permissions.load()) throw new Error("Could not load permissions.");
+
+      await locations.load();
+      const location = locations.getCurrent();
+
+      if (!location || !permissions.hasLocationPermission("perform_stock_count", location.id)) {
+        throw new Error("You do not have permission to take a stock count at this location.");
+      }
+
+      if (activeLocationId !== location.id) {
+        activeLocationId = location.id;
+        draftId = null;
+        items = [];
+      }
+
+      const { data: existing, error: existingError } = await db
+        .from("stock_counts")
+        .select("id,created_at")
+        .eq("location_id", location.id)
+        .eq("created_by", user.id)
+        .eq("status", "draft")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingError) throw existingError;
+
+      if (existing?.id) {
+        draftId = existing.id;
+      } else {
+        const { data: createdId, error: createError } = await db.rpc(
+          "create_stock_count",
+          { p_location_id: location.id }
+        );
+        if (createError) throw createError;
+        draftId = createdId;
+      }
+
+      const { data: lines, error: linesError } = await db
+        .from("stock_count_lines")
+        .select("id,stock_count_id,product_id,expected_quantity,counted_quantity,notes,products(name,sku,unit)")
+        .eq("stock_count_id", draftId)
+        .order("created_at", { ascending: true });
+
+      if (linesError) throw linesError;
+
+      items = (lines || []).map(line => ({
+        ...line,
+        products: line.products || {}
+      }));
+
+      if (!items.length) {
+        $("countTableBody").innerHTML = '<tr><td colspan="4">No active products are assigned to this location.</td></tr>';
+        $("reviewButton").disabled = true;
+        $("draftStatus").textContent = "";
+        return;
+      }
+
+      $("reviewButton").disabled = false;
+      $("draftStatus").textContent = "Draft saved · " + items.length + " products · Created " +
+        new Date(existing?.created_at || Date.now()).toLocaleString("en-GB");
+
+      render();
+
+    } catch (error) {
+      console.error(error);
+      show(error.message || "Could not load the stock count.", "error");
+    } finally {
+      loading = false;
     }
-
-    await locations.load();
-    const location = locations.getCurrent();
-
-    if (!location ||
-        location.enable_confirm_stock === false ||
-        !p.hasLocationPermission("confirm_stock", location.id)) {
-      $("message").textContent = "You do not have permission to take a stock count here.";
-      return;
-    }
-
-    if (!p.hasLocationPermission("perform_stock_count", location.id)) {
-      $("message").textContent = "Your account does not have stock-count permission for this location.";
-      return;
-    }
-
-    await stock.load();
-    items = stock.getAll();
-    render();
   }
 
   function render() {
     const query = $("searchInput").value.trim().toLowerCase();
     const filtered = items.filter(item => {
-      const p = item.products || {};
-      return `${p.name || ""} ${p.sku || ""}`.toLowerCase().includes(query);
+      const product = item.products || {};
+      return (String(product.name || "") + " " + String(product.sku || "")).toLowerCase().includes(query);
     });
 
     $("countTableBody").innerHTML = filtered.length
       ? filtered.map(item => {
-          const p = item.products || {};
-          return `<tr data-product="${escapeHTML(item.product_id)}">
-            <td>${escapeHTML(p.name || "Unknown product")}<br><small>${escapeHTML(p.sku || "")}</small></td>
-            <td>${Number(item.quantity || 0)}</td>
-            <td><input class="count-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Not counted" aria-label="Counted quantity for ${escapeHTML(p.name || "product")}"></td>
-            <td class="difference">—</td>
-          </tr>`;
+          const product = item.products || {};
+          const value = item.counted_quantity == null ? "" : String(item.counted_quantity);
+          return '<tr data-product="' + escapeHTML(item.product_id) + '">' +
+            '<td>' + escapeHTML(product.name || "Unknown product") +
+              '<br><small>' + escapeHTML(product.sku || "") + '</small></td>' +
+            '<td>' + Number(item.expected_quantity || 0) + '</td>' +
+            '<td><input class="count-input" type="number" min="0" step="1" inputmode="numeric" value="' + escapeHTML(value) +
+              '" placeholder="Not counted" aria-label="Counted quantity for ' + escapeHTML(product.name || "product") + '"></td>' +
+            '<td class="difference">—</td></tr>';
         }).join("")
-      : '<tr><td colspan="4">No products found.</td></tr>';
+      : '<tr><td colspan="4">No products match your search.</td></tr>';
 
     document.querySelectorAll(".count-input").forEach(input => {
       input.addEventListener("input", updateDifferences);
+      input.addEventListener("change", saveChangedLine);
     });
+
+    updateDifferences();
   }
 
   function updateDifferences() {
@@ -145,82 +218,173 @@
         difference.textContent = "—";
         return;
       }
-      const item = items.find(x => x.product_id === row.dataset.product);
+      const item = lineForProduct(row.dataset.product);
       const counted = Number(input.value);
-      const recorded = Number(item?.quantity || 0);
-      difference.textContent =
-        Number.isInteger(counted) && counted >= 0
-          ? (counted - recorded > 0 ? "+" : "") + (counted - recorded)
-          : "Invalid";
+      const expected = Number(item?.expected_quantity || 0);
+      difference.textContent = Number.isInteger(counted) && counted >= 0
+        ? (counted - expected > 0 ? "+" : "") + (counted - expected)
+        : "Invalid";
     });
   }
 
-  function review() {
-    const rows = [...document.querySelectorAll("#countTableBody tr[data-product]")];
-    const entries = rows.map(row => {
-      const input = row.querySelector(".count-input");
-      const item = items.find(x => x.product_id === row.dataset.product);
-      return {
-        product: item?.products?.name || "Unknown product",
-        recorded: Number(item?.quantity || 0),
-        value: input.value.trim()
-      };
-    }).filter(x => x.value !== "");
+  async function saveLine(item, value) {
+    if (!draftId || !item) throw new Error("The stock-count draft is not ready.");
+    const quantity = Number(value);
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      throw new Error("Counted quantities must be whole numbers of zero or more.");
+    }
 
-    const invalid = entries.some(x =>
-      !Number.isInteger(Number(x.value)) || Number(x.value) < 0
+    const { error } = await db.rpc("save_stock_count_line", {
+      p_stock_count_id: draftId,
+      p_product_id: item.product_id,
+      p_counted_quantity: quantity,
+      p_notes: item.notes || null
+    });
+
+    if (error) throw error;
+    item.counted_quantity = quantity;
+  }
+
+  async function saveChangedLine(event) {
+    if (saving) return;
+    const input = event.target;
+    const row = input.closest("tr[data-product]");
+    if (!row || !input.value.trim()) return;
+
+    const item = lineForProduct(row.dataset.product);
+    if (!item) return;
+
+    saving = true;
+    try {
+      await saveLine(item, input.value);
+      $("draftStatus").textContent = "Draft saved just now.";
+      show("Count saved.", "success");
+    } catch (error) {
+      show(error.message || "Could not save this count.", "error");
+    } finally {
+      saving = false;
+    }
+  }
+
+  function getCountValue(item) {
+    const input = document.querySelector('tr[data-product="' + item.product_id + '"] .count-input');
+    if (input && input.value.trim() !== "") return input.value.trim();
+    return item.counted_quantity == null ? "" : String(item.counted_quantity);
+  }
+
+  function review() {
+    const entries = items.map(item => {
+      const raw = getCountValue(item);
+      const value = raw === "" ? 0 : Number(raw);
+      return {
+        item,
+        product: item.products?.name || "Unknown product",
+        expected: Number(item.expected_quantity || 0),
+        value,
+        wasBlank: raw === ""
+      };
+    });
+
+    const invalid = entries.some(entry =>
+      !Number.isInteger(entry.value) || entry.value < 0
     );
 
     if (invalid) {
-      $("message").textContent = "Every entered count must be a whole number of zero or more.";
+      show("Every counted quantity must be a whole number of zero or more.", "error");
       return;
     }
 
-    if (!entries.length) {
-      $("message").textContent = "Enter at least one counted quantity.";
-      return;
-    }
+    const differences = entries.filter(entry => entry.value !== entry.expected);
+    const blanks = entries.filter(entry => entry.wasBlank).length;
 
-    const differences = entries.filter(x =>
-      Number(x.value) !== x.recorded
-    );
+    $("reviewSummary").innerHTML =
+      '<p><strong>Products in count:</strong> ' + entries.length + '</p>' +
+      '<p><strong>Products with differences:</strong> ' + differences.length + '</p>' +
+      '<p><strong>Blank quantities to be saved as zero:</strong> ' + blanks + '</p>' +
+      '<div class="table-wrap"><table class="count-review-table">' +
+      '<thead><tr><th>Product</th><th>Expected</th><th>Counted</th><th>Difference</th></tr></thead><tbody>' +
+      entries.map(entry => {
+        const difference = entry.value - entry.expected;
+        return '<tr><td>' + escapeHTML(entry.product) + '</td>' +
+          '<td>' + entry.expected + '</td><td>' + entry.value + '</td>' +
+          '<td>' + (difference > 0 ? "+" : "") + difference + '</td></tr>';
+      }).join("") +
+      '</tbody></table></div>';
 
-    $("reviewSummary").innerHTML = `
-      <p><strong>Products counted:</strong> ${entries.length}</p>
-      <p><strong>Products with differences:</strong> ${differences.length}</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th></tr></thead>
-          <tbody>
-            ${entries.map(x => {
-              const diff = Number(x.value) - x.recorded;
-              return `<tr>
-                <td>${escapeHTML(x.product)}</td>
-                <td>${x.recorded}</td>
-                <td>${Number(x.value)}</td>
-                <td>${diff > 0 ? "+" : ""}${diff}</td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-
+    const required = window.StockTrackerPermissions?.requiresApproval("perform_stock_count", activeLocationId);
+    $("submitCountButton").textContent = required ? "Submit for approval" : "Submit count";
     $("reviewPanel").classList.remove("hidden");
     $("reviewPanel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function submitCount() {
+    if (!draftId || saving) return;
+    saving = true;
+    $("submitCountButton").disabled = true;
+    $("submitCountButton").textContent = "Submitting...";
+
+    try {
+      for (const item of items) {
+        const raw = getCountValue(item);
+        await saveLine(item, raw === "" ? 0 : raw);
+      }
+
+      const { error } = await db.rpc("submit_stock_count", {
+        p_stock_count_id: draftId
+      });
+      if (error) throw error;
+
+      const { data: count, error: countError } = await db
+        .from("stock_counts")
+        .select("status")
+        .eq("id", draftId)
+        .single();
+
+      if (countError) throw countError;
+
+      $("reviewPanel").classList.add("hidden");
+
+      if (count.status === "pending_approval") {
+        show("Your stock count has been submitted and is awaiting approval. Stock has not changed yet.", "success");
+      } else {
+        show("Your stock count has been approved automatically and the stock has been updated.", "success");
+        window.dispatchEvent(new CustomEvent("stocktracker:stockchanged", {
+          detail: { locationId: activeLocationId, action: "stock_count" }
+        }));
+      }
+
+      draftId = null;
+      $("countTableBody").innerHTML = '<tr><td colspan="4">Count submitted.</td></tr>';
+      $("draftStatus").textContent = "";
+
+    } catch (error) {
+      console.error(error);
+      show(error.message || "Could not submit the stock count.", "error");
+    } finally {
+      saving = false;
+      $("submitCountButton").disabled = false;
+      $("submitCountButton").textContent = "Submit count";
+    }
   }
 
   $("searchInput").addEventListener("input", render);
   $("refreshButton").addEventListener("click", load);
   $("reviewButton").addEventListener("click", review);
+  $("backButton").addEventListener("click", () => $("reviewPanel").classList.add("hidden"));
+  $("submitCountButton").addEventListener("click", submitCount);
   $("clearButton").addEventListener("click", () => {
     document.querySelectorAll(".count-input").forEach(input => input.value = "");
+    items.forEach(item => { item.counted_quantity = null; });
     $("reviewPanel").classList.add("hidden");
     updateDifferences();
   });
 
   window.addEventListener("stocktracker:authenticated", load);
-  window.addEventListener("stocktracker:locationchange", load);
+  window.addEventListener("stocktracker:locationchange", () => {
+    activeLocationId = null;
+    draftId = null;
+    load();
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     if (window.StockTrackerAuth?.getCurrentUser()) load();
