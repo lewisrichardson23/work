@@ -224,7 +224,8 @@
     }
 
     catalog = results[0].data || [];
-    members = results[1].data || [];
+    const currentUser = window.StockTrackerAuth?.getCurrentUser();
+    members = (results[1].data || []).filter(member => member.id !== currentUser?.id);
     locations = results[2].data || [];
 
     fillMemberSelect("userSelect");
