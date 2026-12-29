@@ -129,7 +129,7 @@
 
     const override = getGlobalOverride(permission);
 
-    if (override) {
+    if (override && override.enabled !== null && override.enabled !== undefined) {
       return override.enabled === true;
     }
 
