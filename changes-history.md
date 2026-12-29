@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Login positive test: User confirmed `BohStaff` (BOH Staff, approved/active) logged in successfully. This verifies the approved, active BOH Staff login path. Five of ten account login scenarios remain.
+
 - time not recorded — Login negative test: User confirmed `InactiveFoh` was blocked with “This account is inactive”. This is the expected result for an approved but deactivated account. Four of ten account login scenarios have now been tested; six remain.
 
 - time not recorded — Login negative test: User confirmed `RejectedBoh` was blocked with “This account is not approved”. This is the expected result for a rejected, inactive account. Three of ten account login scenarios have now been tested; seven remain.
