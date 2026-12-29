@@ -148,9 +148,7 @@
     await locations.load();
     const location = locations.getCurrent();
 
-    if (!location ||
-        location.enable_history === false ||
-        !p.hasLocationPermission("view_history", location.id)) {
+    if (!location || !p.hasLocationPermission("view_history", location.id)) {
       $("message").textContent = "You do not have permission to view this location's history.";
       return;
     }
