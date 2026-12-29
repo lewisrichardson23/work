@@ -92,6 +92,8 @@ The Manager's permission settings must support finer-grained product actions and
 
 - [ ] Maintain one global catalogue of products. Each real-world product has one canonical global record and can be assigned to multiple locations; stock quantities and stock movements remain location-specific.
 - [ ] Store these global product fields: unique Product ID; product name; brand; optional SKU/barcode; base unit; optional pack size and pack unit; optional description; active status; created-at and updated-at timestamps; and **created-by** user/profile reference.
+- [ ] Add a global **Container type** field (for example glass bottle, plastic bottle, can, carton, keg, jar, tub, bag, box or other). Keep it distinct from the stock unit and pack size; allow a controlled selectable list with an option to add a type when needed.
+- [ ] Store the pack size as the number of loose individual containers in one full pack (for example 24 bottles per case). Track stock-count input as full packs plus loose containers and calculate the full loose-unit total (for example 2 packs × 24 + 5 loose = 53 bottles). Use the loose individual container count as the canonical stock quantity for movements and global totals; retain the pack/loose breakdown for count records and display.
 - [ ] Store a **global stock total** for each product as a calculated sum of its stock across every active location assignment. Do not maintain this as a separately editable quantity; derive it from location stock levels so it cannot drift out of sync.
 - [ ] Include a global minimum-stock threshold on the product and compare it with the calculated global stock total to produce a system-wide low-stock warning. Retain an optional minimum-stock threshold per location so local replenishment warnings can also be calculated independently.
 - [ ] Maintain one shared/global tag catalogue containing the distinct tags used across all locations. A tag created or first used in one location becomes part of this shared catalogue and can be reused elsewhere; unused tags should not be duplicated just because they are assigned in another location.
@@ -103,6 +105,24 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Keep location assignment, local tags, location minimum stock and stock quantities independently managed per location. Global stock total and global minimum-stock warning span all locations.
 - [ ] Do not implement supplier details or product images in the current product scope.
 - [ ] Update product/category permissions and approval workflows to cover global product creation, product edits/deactivation and location-specific tag assignment. Do not change live RLS or data until the complete workflow and approval boundaries are designed and tested.
+
+
+### Guided multi-location stock-count sessions — agreed design (2026-12-29; implementation outstanding)
+
+- [ ] Let a user start a stock-count session by selecting one or more global tags. Brand names should automatically be available as global tags, while still allowing additional reusable tags.
+- [ ] Find and offer locations that currently hold or have stock history for any of the selected products/tags. Let the user choose which location to count first.
+- [ ] For each selected location, provide product search and a **Left to check** list containing the selected products relevant to that location. Show progress such as **3 / 12 products confirmed for Drinks Cupboard**.
+- [ ] Selecting a product opens a focused modal/overlay above a dimmed page. The overlay follows the active light/dark theme and displays product name, container type, pack size, full-pack quantity input and loose-container quantity input.
+- [ ] Require an explicit quantity for every product, including zero. Zero means the user has checked and confirmed that no stock is present; an unentered quantity remains incomplete.
+- [ ] After entering pack and loose quantities, show a confirmation step with the entered breakdown and calculated total loose-container count. On confirmation, mark the product complete, remove it from **Left to check**, update progress and return to the list.
+- [ ] Once all products for a location are confirmed, offer a **Next location** selector containing the other eligible locations. Repeat the same count workflow for each selected location.
+- [ ] When all chosen locations are complete, provide **View summary then submit**. The summary must support selecting each counted location or an overall total, filtering by tags, and searching products. Show product name, full packs, loose containers and total individual containers for each location, plus a combined total across locations.
+- [ ] Do not show existing/on-hand stock quantities to the person performing the count during product entry or the ordinary count summary. Approvers may see the existing quantity, submitted quantity and resulting difference in their review summary.
+- [ ] Require a final submit action at the bottom of the review summary, followed by a separate confirmation prompt before submission.
+- [ ] If the user requires approval, submit the complete count session into the authorised approval workflow; do not change live stock until approved. The approver's summary includes current stock, counted stock and the difference.
+- [ ] If the user's effective permission allows submission without approval, apply the completed count through the authorised server-side workflow and show a results page listing stock changes by product (for example **Coke -12 units**, **Fanta +2 units**), without exposing the previous stock quantities during the count itself.
+- [ ] Preserve the stock snapshot/version used for comparison and detect concurrent stock changes between count start and submission/review. Do not silently calculate or apply a misleading variance if stock changed during the session; require a safe conflict/reconciliation path.
+- [ ] Keep multi-location count session progress and drafts recoverable if the user leaves the page or loses connection. Enforce all count and submit permissions server-side; frontend controls are not security boundaries.
 
 
 ### Username and PIN authentication
@@ -418,6 +438,7 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Create shared CSS styling
 - [ ] Create shared JavaScript functions
 - [ ] Design consistent mobile interface
+- [ ] Add a light/dark mode toggle in the navigation bar on every StockTracker page and persist the user's selected theme across pages.
 - [ ] Add icons
 - [ ] Add app icon
 - [ ] Create manifest.json
