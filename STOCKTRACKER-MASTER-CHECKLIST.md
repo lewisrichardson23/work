@@ -328,11 +328,14 @@ The Manager's permission settings must support finer-grained product actions and
 
 ### Existing foundations
 - [x] Initial product and category database tables
-- [~] Basic add-product interface exists
+- [~] Manage Products page is currently a placeholder: product form inputs and Add product button are disabled, product list/categories state backend integration is pending. Live RLS still gates product/category/product-location INSERT, UPDATE and DELETE through the single manage_products permission.
 - [~] Basic add-category interface exists
 
 ### Remaining functionality
 - [ ] Create complete product management interface
+- [ ] Add a product-action approval queue for edit/deactivate requests when approval is required; keep live product data unchanged until approval.
+- [ ] Define and enforce who can approve product-action requests (decision pending).
+- [ ] Replace broad manage_products RLS checks with create_products, edit_products and deactivate_products checks, including categories and product-location assignments where applicable.
 - [ ] Add products
 - [ ] Edit products
 - [ ] Deactivate/reactivate products
