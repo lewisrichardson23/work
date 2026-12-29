@@ -479,7 +479,7 @@
 - [x] `role_level(text)` now has an empty pinned search path. Retested all six defined role levels plus an unknown role; mappings remain correct. The Security Advisor mutable-search-path finding has cleared.
 - [x] `user_credentials` and `auth_rate_limits` have RLS enabled and table grants are restricted to `service_role`; no direct `anon` or `authenticated` table grants were found.
 - [x] `profiles` has RLS policies allowing users to view their own profile and Admins to manage profiles.
-- [~] User reconfirmed leaked-password protection is disabled and the website uses PIN-only login (internally generated Supabase Auth passwords). No test accounts exist yet. Keep the setting unchanged until registration and PIN-change/reset flows can be tested safely.
+- [~] User reconfirmed leaked-password protection is disabled and the website uses PIN-only login (internally generated Supabase Auth passwords). A live database check found one existing test profile named `Test Account` (FOH Staff, approved and active); its PIN cannot be retrieved because only a hash is stored. Additional accounts for pending, rejected, deactivated and role-specific scenarios are still needed. Keep leaked-password protection unchanged until registration and PIN-change/reset flows can be tested safely.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
 1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
