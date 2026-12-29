@@ -208,7 +208,7 @@
   function canApproveDepartment(department) {
     const user = getUser();
 
-    if (!user || !department) return false;
+    if (!user || !department || !canViewManagement()) return false;
     if (!hasGlobalPermission("approve_stock_counts")) return false;
 
     const level = roleLevel(user.role);
@@ -230,7 +230,7 @@
       item => item.id === locationId
     );
 
-    if (!user || !location) return false;
+    if (!user || !location || !canViewManagement()) return false;
 
     const permission = {
       addition: "approve_stock_additions",
@@ -332,15 +332,18 @@
   }
 
   function canManageMembers() {
-    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_members");
+    return roleLevel(getUser()?.role) >= 4 ||
+      (canViewManagement() && hasGlobalPermission("manage_members"));
   }
 
   function canManageLocations() {
-    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_locations");
+    return roleLevel(getUser()?.role) >= 4 ||
+      (canViewManagement() && hasGlobalPermission("manage_locations"));
   }
 
   function canManageProducts() {
-    return roleLevel(getUser()?.role) >= 4 || hasGlobalPermission("manage_products");
+    return roleLevel(getUser()?.role) >= 4 ||
+      (canViewManagement() && hasGlobalPermission("manage_products"));
   }
 
   function canManagePermissions() {
