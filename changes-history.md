@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Documentation verification check: Re-fetched the master checklist and changes history from `main`; confirmed the expanded product fields, creator reference, calculated global stock total, global and location minimum thresholds, shared tag catalogue, local tag assignments, and supplier/image exclusions are recorded. The change entry is bold and newest in the dated section. No application code or live Supabase schema/data changed.
+
 - **time not recorded — Expanded global product design:** Added the product creator reference, calculated all-location stock total, global and per-location minimum-stock thresholds, shared global tag catalogue, and independently assigned “Tags for this location”. Confirmed tags are reusable across the system but changes to a product's local tags do not sync between locations. Excluded supplier details and product images from the current scope. Documentation/design only; no application code or live Supabase schema/data changed.
 
 - 22:45 — Documentation verification check: Re-fetched both root files from `main`; confirmed the checklist records one canonical global product record, globally shared product details, independent location assignments/tags/quantities and duplicate prevention. Confirmed the matching bold decision entry is at the top of the dated history section. No application code or Supabase objects/data were changed.
