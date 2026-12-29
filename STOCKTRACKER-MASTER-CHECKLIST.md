@@ -13,6 +13,7 @@
 - PR #4 merged: removed legacy headers from StockTracker inner pages.
 - PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
 - PR #6 merged: master development checklist added to the repository root.
+- Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. It is ready to create ten test profiles with one-time random PINs and audit entries; the creation has not yet been run because it requires the Admin's live website session.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
 - Record every meaningful change and every check performed in the root `changes-history.md`, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
@@ -35,9 +36,9 @@
 
 ### Supabase security audit — initial findings (2026-12-29)
 - [x] Confirmed the connected project is the existing `njledggjcapqctmabras` project and is ACTIVE_HEALTHY.
-- [x] Listed deployed Edge Functions: `login-user` (JWT verification OFF), `register-user` (JWT verification OFF), and `change-pin` (JWT verification ON). No active bootstrap-named Edge Function is deployed.
-- [~] Review Edge Function source and authentication flow — initial review underway; `register-user` is intentionally public-facing and contains its own registration validation/rate limiting; `login-user` uses server-side PIN verification and rate limiting; `change-pin` verifies the bearer session and current PIN.
-- [~] Review the custom Edge Function secret inventory. The user confirmed the three custom secrets are `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET` and `BOOTSTRAP_ADMIN_SECRET`. Source review confirms `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are active dependencies of `login-user` and `register-user`. `BOOTSTRAP_ADMIN_SECRET` has no reference in any of the three active Edge Functions or the StockTracker GitHub repository. Its use by any external or one-off bootstrap process has not been ruled out; do not delete it until that is confirmed.
+- [x] Listed deployed Edge Functions: `login-user` (JWT verification OFF), `register-user` (JWT verification OFF), `change-pin` (JWT verification ON), and `create-test-accounts` (JWT verification ON; Admin-only checks in source). No active bootstrap-named Edge Function is deployed.
+- [~] Review Edge Function source and authentication flow — initial review underway; `register-user` is intentionally public-facing and contains its own registration validation/rate limiting; `login-user` uses server-side PIN verification and rate limiting; `change-pin` verifies the bearer session and current PIN; `create-test-accounts` requires a valid JWT and independently checks that the caller is an approved, active Admin.
+- [~] Review the custom Edge Function secret inventory. The user confirmed the three custom secrets are `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET` and `BOOTSTRAP_ADMIN_SECRET`. Source review confirms `AUTH_BRIDGE_SECRET` is an active dependency of `login-user`, `register-user` and the new `create-test-accounts` function; `RATE_LIMIT_SECRET` is an active dependency of `login-user` and `register-user`. `BOOTSTRAP_ADMIN_SECRET` has no reference in any of the three active Edge Functions or the StockTracker GitHub repository. Its use by any external or one-off bootstrap process has not been ruled out; do not delete it until that is confirmed.
 - [x] Review all 19 authenticated-callable `public` SECURITY DEFINER RPC bodies and effective grants, plus six backend-only/trigger SECURITY DEFINER functions. No `anon` or `PUBLIC` EXECUTE grants were found; browser-callable RPCs have explicit checks or delegate to reviewed authorization helpers. The 19 advisor warnings remain because these RPCs are intentionally exposed to signed-in users.
 - [x] Fixed `public.role_level(text)` mutable search_path finding by pinning an empty search path; verified all role-level mappings and confirmed the advisor warning cleared.
 - [~] Reviewed leaked-password protection warning. It remains disabled; because the app uses internally generated Auth passwords behind PIN login, enabling it without testing registration and password-update flows could disrupt account creation/login. Requires a safe end-to-end test before changing the Auth setting.
@@ -372,6 +373,7 @@
 ## PHASE 10 – TESTING & SECURITY
 
 ### Roles and permissions
+- [ ] Create and securely record dedicated test-account credentials
 - [ ] Test Staff permissions
 - [ ] Test BOH Team Leader permissions
 - [ ] Test FOH Team Leader permissions
@@ -463,11 +465,11 @@
 **Status: In progress. The `login-user` gateway setting, `save_stock_count_line` authorisation hardening, `role_level` search-path fix and registration NULL-validation fix were applied and verified on 2026-12-29. No secrets or live stock-count data were changed.**
 
 ### Edge Functions
-- [x] Confirmed the only three active deployed Edge Functions are `login-user`, `register-user` and `change-pin`; no active bootstrap-named function is deployed.
+- [x] Confirmed the four active deployed Edge Functions are `login-user`, `register-user`, `change-pin` and `create-test-accounts`; no active bootstrap-named function is deployed.
 - [x] **Login gateway configuration corrected and verified:** changed `login-user` from `verify_jwt=true` to `verify_jwt=false` because the website calls it before login using the Supabase publishable key, not a user access JWT. The existing function source still performs its own six-digit PIN verification, approved/active profile checks, IP and username rate limits, failed-PIN tracking and lockout. Supabase reports the function ACTIVE at version 11 with `verify_jwt=false`.
 - [x] `register-user` remains ACTIVE at version 9 with `verify_jwt=false`; its source applies registration rate limits and creates pending registrations.
 - [x] `change-pin` remains ACTIVE at version 2 with `verify_jwt=true`; its source validates the bearer access token and checks that the profile is approved and active.
-- [x] Confirmed `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are referenced by both login and registration. **Do not remove these secrets** while those functions depend on them.
+- [x] Confirmed `AUTH_BRIDGE_SECRET` is referenced by login, registration and the Admin-only test-account creator; `RATE_LIMIT_SECRET` is referenced by login and registration. **Do not remove either secret** while those functions depend on them.
 - [~] User supplied the current custom secret names: `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET` and `BOOTSTRAP_ADMIN_SECRET`. Checked all three active Edge Function sources and searched the StockTracker repository: `BOOTSTRAP_ADMIN_SECRET` is not referenced by current deployed code or repository files. It may still be used by an external or one-off bootstrap process, so removal is not yet approved. The Supabase connection does not independently expose the full secret inventory or external consumers.
 
 ### Database security
@@ -484,13 +486,14 @@
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
 1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
 2. Fix the Management navigation disappearing bug.
-3. Build secure PIN change and PIN reset functionality.
-4. Build the secure Management backend, including member approval and account management.
-5. Build the separate website pages and shared assets using the agreed folder structure.
-6. Complete the location system and connect the location pages.
-7. Build configurable role, department and location permissions.
-8. Continue with stock counts, drafts and approvals.
-9. Complete testing before launch.
+3. Run the Admin-only test-account creator, capture the one-time credentials and complete role/status test coverage.
+4. Build secure PIN change and PIN reset functionality.
+5. Build the secure Management backend, including member approval and account management.
+6. Build the separate website pages and shared assets using the agreed folder structure.
+7. Complete the location system and connect the location pages.
+8. Build configurable role, department and location permissions.
+9. Continue with stock counts, drafts and approvals.
+10. Complete testing before launch.
 
 ## CHANGE LOG
 - 2026-12-29 01:12 (UK): Hardened `save_stock_count_line` with active/approved-account and current location count-permission checks; verified the deployed definition and grants.
