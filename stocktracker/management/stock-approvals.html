@@ -192,8 +192,8 @@
     const reasonId = button.dataset.reason;
     const reason = reasonId ? $(reasonId)?.value.trim() : "";
 
-    if (kind.endsWith("reject") && !reason) {
-      show("Enter a reason before rejecting.", "error");
+    if (kind === "movement-reject" && !reason) {
+      show("Enter a reason before rejecting this stock movement request.", "error");
       return;
     }
 
