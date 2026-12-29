@@ -15,7 +15,8 @@
 - PR #6 merged: master development checklist added to the repository root.
 - Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. The ten test profiles have now been created through the Admin session; the user supplied all ten one-time PINs. Database verification confirms each profile's role, department, approval status, active status and presence of a PIN credential record. The PINs are not stored in this repository.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
-- Record every meaningful change and every check performed in the root `changes-history.md`, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
+- The permission foundation and server-side approval workflow were applied to Supabase on 2026-12-29. Manager Permission Settings and Stock Approvals pages were added; actual iPhone/browser UI testing remains outstanding.
+- Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
 ## PHASE 1 – DATABASE & SECURITY
 
@@ -56,22 +57,23 @@
 - [x] Re-listed deployed Edge Functions: `register-user` ACTIVE v9 / JWT OFF, `login-user` ACTIVE v11 / JWT OFF, `change-pin` ACTIVE v2 / JWT ON, and `create-test-accounts` ACTIVE v2 / JWT ON.
 - [~] Full permission overhaul remains outstanding. Design a secure bootstrap/default-permission strategy so an initially unprivileged Manager can be assigned their authorised permissions without bypassing delegation rules; add a whitelist for global permission keys; decide whether approval responsibility can be assigned initially by Admin; and define default role permissions plus per-location overrides. Do not change live policies or permission data until the design and test matrix are agreed.
 
-### Agreed permission design — 2026-12-29
+### Agreed permission design — implemented foundation (2026-12-29)
 
-The following rules supersede any earlier proposed defaults in this checklist. They are agreed requirements, not yet implemented in the live database or website.
+The agreed model below is now seeded in Supabase and enforced by database functions/RLS. Manager and Admin retain fixed top-level authority; the Manager can configure operational roles L1-L3, individual users and location/department overrides.
 
-- [ ] **Level 1 Staff (FOH/BOH):** Every action that changes data or submits work must require approval before it takes effect. This includes stock additions, stock withdrawals, stock counts and other operational actions. Staff actions must be queued as pending requests; they must not change live stock until approved.
-- [ ] **Level 2 Team Leaders (FOH/BOH):** Have Management access. Can approve Level 1 requests, including stock additions and withdrawals, only within their own department. They can approve stock counts only for their responsible department(s).
-- [ ] **Level 3 Head Chef (BOH) / Deputy Manager (FOH):** Have Management access and can approve Level 1 requests and stock counts in any department.
-- [ ] **Level 4 Manager:** Can perform any StockTracker action across FOH and BOH, including approvals and management. The Manager can change all configurable role defaults, individual permissions and location overrides.
-- [ ] **Level 5 Admin:** Retains full system-administration authority.
-- [ ] **Location permissions:** Each user's effective location permissions inherit their global permissions by default. An authorised manager can set an individual user's permission ON or OFF for a specific location; an explicit location override takes precedence over that user's global default and does not alter the global permission.
-- [ ] New locations must use the same inherited-global-permission model; do not treat the previous “all location actions OFF” proposal as the default for individual user permissions.
-- [ ] All Locations remains an aggregate read-only view, never a physical location for stock movements.
-- [ ] Build pending-approval workflows for all Level 1 operational actions, with approval/rejection, audit history and safe stock updates only after approval.
-- [ ] Implement the agreed approval scope: L2 approves Level 1 requests within their own department; L3 and above approve requests in any department.
-- [ ] Centralise effective permission calculation and approval enforcement in Supabase. Frontend checks are display-only and must not be treated as security.
-- [ ] Make all configurable permissions editable by the Level 4 Manager, including role defaults, individual user permissions and per-location overrides; enforce safe limits on any authority that could exceed the Manager's own level.
+- [x] **Level 1 Staff (FOH/BOH):** Can view stock/history and submit stock additions, withdrawals and counts, but all three operational actions require approval before they take effect. Additions and withdrawals create pending requests; counts remain pending approval. No live stock change occurs before approval.
+- [x] **Level 2 Team Leaders (FOH/BOH):** Have Management access. Can approve Level 1 additions, withdrawals and counts only within their own department.
+- [x] **Level 3 Head Chef (BOH) / Deputy Manager (FOH):** Have Management access and can approve Level 1 additions, withdrawals and counts in either department.
+- [x] **Level 4 Manager:** Has full operational and management authority across FOH and BOH. Can change L1-L3 role defaults, individual user permissions, department approval responsibilities and per-location overrides. Manager/Admin authority defaults are protected from accidental self-lockout.
+- [x] **Level 5 Admin:** Retains full system-administration authority.
+- [x] **Location permissions:** Per-user location overrides are nullable. If unset, the user inherits their global permission (subject to the L1/L2 department boundary); ON/OFF overrides apply only to that person at that location. An explicit location override can grant a cross-department location exception.
+- [x] New locations inherit effective global permissions automatically because no per-user location override row is required until an exception is set.
+- [~] All Locations remains an aggregate/read-only concept and is not a physical location for stock movements; verify the current All Locations page and links during the remaining website test.
+- [x] Pending approval workflows are implemented for Level 1 stock additions, withdrawals and stock counts. Approvals/rejections are logged; stock updates occur only after approval, except role defaults that permit automatic count authorisation.
+- [x] Approval scope is enforced server-side: L2 approves within their own department; L3+ can approve either department.
+- [x] Effective permission calculation, department scope, approval requirements and stock mutation are enforced in Supabase. Frontend checks only control visibility.
+- [x] Manager Permission Settings provides role defaults, individual overrides, location overrides and department approval overrides. Changes take effect without editing website code.
+- [~] GitHub Pages code is committed, but the new Manager/approval pages and full workflows still require manual iPhone/browser testing.
 
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active), `FohDeputy` (FOH Deputy Manager, approved/active) and `TestManager` (Manager, approved/active) have now all logged in successfully. All ten account login scenarios have been tested; further role-based access and permission enforcement tests remain outstanding
@@ -84,19 +86,19 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - [~] Implement persistent login sessions — session creation implemented; restoration needs testing
 - [ ] Implement secure PIN changes and resets
 - [ ] Implement compulsory PIN changes
-- [~] Review existing Supabase security policies
-- [ ] Secure role-based permissions
-- [ ] Create individual user permission system
-- [ ] Create location-specific user permissions
-- [ ] Create department-based access restrictions
-- [ ] Prevent users managing higher-ranking roles
-- [ ] Prevent users changing their own authority
-- [ ] Protect Admin accounts
-- [ ] Create secure account management functions
-- [ ] Implement account deactivation/reactivation
-- [ ] Create private Admin audit trail
-- [ ] Create Management Actions logging
-- [ ] Ensure sensitive information is never exposed to the browser
+- [x] Review and replace the relevant Supabase permission/RLS policies
+- [x] Secure role-based permissions using a central permission catalogue and role defaults
+- [x] Create individual user permission overrides
+- [x] Create location-specific per-user ON/OFF overrides with global inheritance
+- [x] Create department-based access and approval restrictions
+- [x] Prevent users managing equal/higher-ranking roles through permission setters
+- [x] Prevent users changing their own authority
+- [x] Protect Manager/Admin authority defaults and Admin accounts
+- [~] Secure account-management functions — registration review and test-account creation exist; full member-management actions remain outstanding
+- [~] Account deactivation/reactivation — account status is enforced at login; complete Management UI remains outstanding
+- [x] Preserve the private Admin audit trail and record permission/approval changes
+- [x] Record permission and stock-approval changes in Management Actions
+- [x] Keep PINs and secrets out of browser-visible permission data
 
 ## PHASE 2 – ROLES, DEPARTMENTS & PERMISSIONS
 
@@ -116,28 +118,28 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - [x] Admin always has registration approval authority
 
 ### Configurable permissions
-- [ ] Create central Permissions Settings
-- [ ] Create default permissions for every role
-- [ ] Allow authorised Managers to change individual permissions
-- [ ] Allow permissions to be changed independently per location
-- [ ] Allow permissions to be changed independently per action
-- [ ] Prevent Managers granting authority beyond their own permissions
-- [ ] Prevent lower-level users managing higher-level accounts
-- [ ] Keep department responsibilities separate
-- [ ] Allow Level 3+ to access both departments
-- [ ] Separate department access from approval responsibility
-- [ ] Ensure all permissions are checked server-side
-- [ ] Record permission changes in Management Actions
-- [ ] Make permission changes effective without editing website code
+- [x] Create central Permissions Settings at stocktracker/management/permissions.html
+- [x] Seed defaults for Staff, Team Leader, Head Chef, Deputy Manager, Manager and Admin
+- [x] Allow the Manager to change L1-L3 role defaults and individual user permissions
+- [x] Allow permissions to be changed independently per location using nullable ON/OFF overrides
+- [x] Allow permissions to be changed independently per action
+- [x] Prevent the Manager granting L4/L5 authority or changing equal/higher-level accounts
+- [x] Prevent lower-level users managing higher-level accounts
+- [x] Keep FOH/BOH approval responsibilities separate
+- [x] Allow Level 3+ to access both departments
+- [x] Separate department access from approval responsibility
+- [x] Enforce effective permissions and approval checks server-side
+- [x] Record permission changes in Management Actions and Admin Audit History
+- [x] Make permission changes effective without editing website code
 
 ## PHASE 3 – LOCATION SYSTEM
 
 ### Database foundations
 - [x] Create location database table
 - [x] Create Warehouse location
-- [x] Add selectable location action fields
-- [x] Ensure no location actions are enabled by default
-- [x] Make All Locations a permanent view option, not a real location
+- [~] Legacy location action fields remain for compatibility but no longer gate access
+- [x] New per-user location overrides default to NULL/inherit, so effective permissions match global permissions
+- [~] Make All Locations a permanent aggregate view, not a real location; final page/link verification remains
 
 ### Location website and management
 - [ ] Create dynamic location page template
@@ -168,7 +170,7 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - [ ] Hide Management from unauthorised users
 - [~] Add login/logout functionality — working login confirmed; navigation integration merged, but full end-to-end verification remains
 - [x] Add house button to every inner page — static HTML navigation merged; verify all pages
-- [ ] Add Pending Count Approvals banner
+- [~] Stock Approvals dashboard is implemented under Management; homepage pending-count banner remains outstanding
 - [ ] Add Pending Registrations banner
 - [ ] Add My Outstanding Draft Counts banner
 - [ ] Only show approval banners to eligible users
@@ -180,14 +182,14 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 
 ### Website structure
 - [ ] Create location homepage template
-- [ ] Create View Stock page
-- [ ] Create Confirm Stock page
-- [ ] Create Add Stock page
-- [ ] Create Withdraw Stock page
-- [ ] Create History page
-- [ ] Only display actions enabled for that location
-- [ ] Apply individual user permissions to every action
-- [ ] Connect all actions to Supabase
+- [x] View Stock page exists and uses effective location permissions
+- [x] Confirm Stock page creates/reopens drafts, saves quantities and submits counts
+- [x] Add Stock page submits L1 requests for approval and applies direct movements only when permitted
+- [x] Withdraw Stock page submits L1 requests for approval and applies direct movements only when permitted
+- [x] History page uses effective location permissions
+- [x] Only display actions permitted for that user/location
+- [x] Apply individual user and department permissions to location actions
+- [x] Connect stock actions and approval decisions to secure Supabase RPCs
 - [ ] Record who performed stock movements
 - [ ] Record quantities and previous/new stock
 - [ ] Add stock search and filtering
@@ -202,67 +204,65 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 ## PHASE 6 – STOCK COUNT SYSTEM
 
 ### Database and functionality
-- [ ] Create stock count database tables
-- [ ] Create stock count drafts
-- [ ] Create stock count submission system
-- [ ] Create stock count approval system
-- [ ] Create stock count rejection system
-- [ ] Create stock count undo system
-- [ ] Create count audit history
+- [x] Stock count tables already existed and are used by the live workflow
+- [x] Create/reopen a draft for the current user and location
+- [x] Save individual count lines through the owner-bound secure RPC
+- [x] Submit completed counts through the secure RPC
+- [x] Approve and reject pending counts through secure RPCs
+- [x] Preserve count events and stock movement history
+- [x] Existing undo-approval workflow remains available to Manager/Admin
 
 ### Default count permissions
 **Level 1 – Staff**
-- [ ] Perform Stock Count (default OFF)
-- [ ] Submit Count Without Approval (default OFF)
+- [x] Perform Stock Count (default ON so Staff can enter a count)
+- [x] Submit Count Without Approval (default OFF)
+- [x] Count submission requires approval; blank entries are saved as zero when submitted
 
 **Level 2 – Team Leader**
-- [ ] Perform Stock Count (default ON)
-- [ ] Submit Count Without Approval (default ON)
+- [x] Perform Stock Count (default ON)
+- [x] Submit Count Without Approval (default ON)
+- [x] Can approve counts in own department
 
 **Level 3 – Head Chef / Deputy Manager**
-- [ ] Perform Stock Count (default ON)
-- [ ] Submit Count Without Approval (default ON)
+- [x] Perform Stock Count (default ON)
+- [x] Submit Count Without Approval (default ON)
+- [x] Can approve counts in either department
 
 **Level 4 – Manager**
-- [ ] Perform Stock Count (default ON)
-- [ ] Submit Count Without Approval (default ON)
+- [x] Full count and approval authority across FOH and BOH
 
 **Level 5 – Admin**
-- [ ] Perform Stock Count (default ON)
-- [ ] Submit Count Without Approval (default ON)
+- [x] Full count and approval authority and system administration
 
 ### Count approval rules
-- [ ] Level 2+ counts are automatically authorised
-- [ ] Level 1 counts require approval
-- [ ] Approval must come from Level 2+ responsible for the storage area's department
-- [ ] FOH approvers receive FOH count notifications
-- [ ] BOH approvers receive BOH count notifications
-- [ ] Level 3+ can access both departments
-- [ ] Access to a department does not automatically grant approval responsibility
-- [ ] Allow individual approval permissions to be changed
-- [ ] Approval banner remains visible until count is dealt with
-- [ ] Approve and Reject buttons
-- [ ] Undo approval or rejection
-- [ ] Undoing an approval returns count to pending
-- [ ] Original approver may approve it again
-- [ ] Rejection does not require a reason
-- [ ] Rejection does not notify the original employee
-- [ ] Rejected counts do not change stock
-- [ ] Approved counts update stock
-- [ ] Preserve all original actions in audit history
+- [x] Level 2+ counts are automatically authorised by default; the Manager can configure approval requirements for L1-L3 roles/users
+- [x] Level 1 counts require approval by default
+- [x] L2 approval is limited to the storage area's own department
+- [x] L3+ can approve either department
+- [x] Level 3+ can access both departments
+- [x] Department access does not automatically grant approval responsibility; global, department and location overrides are evaluated
+- [x] Individual approval permissions can be changed by the Manager
+- [~] Stock Approvals dashboard is implemented; homepage banner/notification remains outstanding
+- [x] Approve and Reject controls are present in the Stock Approvals page
+- [x] Self-approval is blocked for every role, including Admin
+- [x] Rejection does not require a reason
+- [x] Rejection does not notify the original employee
+- [x] Rejected counts do not change stock
+- [x] Approved counts update stock and create movement history
+- [x] Preserve original actions in count event history and Admin Audit History
 
 ### Count drafts
-- [ ] Automatically save progress
-- [ ] Only draft owner can edit their draft
-- [ ] Allow multiple simultaneous drafts
-- [ ] Drafts never expire automatically
+- [x] Save each entered quantity to the user's draft
+- [x] Only the draft owner can edit their draft
+- [~] One existing draft is reopened per user/location; multiple simultaneous drafts still need implementation
+- [x] Drafts have no automatic expiry
 - [ ] Allow users to delete their own drafts
 - [ ] Record draft deletions in history
-- [ ] Lock counts after submission
-- [ ] Prevent original employee editing submitted counts
+- [x] Lock counts after submission
+- [x] Prevent the original employee editing submitted counts
 - [ ] Add My Outstanding Draft Counts banner
 - [ ] Show number of drafts and storage area names
-- [ ] Allow employees to reopen their drafts
+- [x] Allow employees to reopen their existing draft
 - [ ] Show saved-progress reminder when leaving
 
 ### Count interface
@@ -292,27 +292,24 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - [ ] Replace incomplete Admin area with full Management homepage
 
 ### Management features
-- [ ] Create Management homepage
-- [ ] Approve Members
-- [ ] Reject registrations
-- [ ] Configure registration approval permissions
-- [ ] View all members
-- [ ] Assign roles
-- [ ] Change member roles
-- [ ] Assign FOH or BOH department
+- [x] Management homepage and permission-based navigation
+- [~] Approve Members / Reject registrations — Manager permission and secure RPC checks are in place; full UI verification remains
+- [x] Configure registration approval permission through the permission catalogue
+- [~] View/manage members — RLS exposes only accounts the actor may manage; complete member-edit UI remains outstanding
+- [ ] Assign roles and change member roles through a complete Manager UI
+- [ ] Assign FOH or BOH department through a complete Manager UI
 - [ ] Set/reset specific member PINs
 - [ ] Require PIN changes at next login
 - [ ] Show PIN status beside member names
-- [ ] Never display actual PINs
-- [ ] Deactivate/reactivate accounts
-- [ ] Manage Products & Categories
-- [ ] Edit Locations
-- [ ] Permissions Settings
-- [ ] Manage individual permissions
-- [ ] Manage location permissions
-- [ ] Manage department approval responsibilities
-- [ ] Management Actions
-- [ ] Private Admin Audit History
+- [~] Deactivate/reactivate accounts — account status is enforced; complete Manager UI remains outstanding
+- [~] Manage Products & Categories — L3+ permission defaults and RLS are enabled; complete UI verification remains
+- [~] Edit Locations — L3+ permission defaults and RLS are enabled; complete UI remains outstanding
+- [x] Permissions Settings page
+- [x] Manage individual permissions
+- [x] Manage per-location permissions
+- [x] Manage department approval responsibilities
+- [x] Management Actions logging and scoped visibility
+- [x] Private Admin Audit History remains restricted to Admin
 
 ## PHASE 8 – PRODUCTS & CATEGORIES
 
@@ -403,37 +400,33 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 
 ### Roles and permissions
 - [x] Create ten dedicated test accounts and provide their one-time PIN credentials to the user; never store PINs in repository files
-- [ ] Test Staff permissions
-- [ ] Test BOH Team Leader permissions
-- [ ] Test FOH Team Leader permissions
-- [ ] Test Head Chef permissions
-- [ ] Test Deputy Manager permissions
-- [ ] Test Manager permissions
-- [ ] Test Admin permissions
-- [ ] Test department restrictions
-- [ ] Test Level 3+ cross-department access
-- [ ] Test account approvals
-- [ ] Test username formatting
-- [ ] Test duplicate usernames
-- [~] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts — `FohStaff` login passed and `PendingFoh`, `RejectedBoh` and `InactiveFoh` were correctly blocked; `FohStaff`, `BohStaff`, `FohLeader`, `BohLeader`, `BohChef`, `FohDeputy` and `TestManager` logged in successfully; all ten account login scenarios have now been tested
+- [x] Server-side Staff tests: L1 additions and withdrawals queue for approval and leave stock unchanged
+- [x] Server-side BOH Team Leader tests: can approve BOH requests and cannot approve other-department requests
+- [x] Server-side FOH Team Leader tests: cannot approve BOH requests
+- [x] Server-side Head Chef/Deputy Manager tests: L3 can approve in either department
+- [x] Server-side Manager tests: role defaults, individual permissions and location overrides can be changed within the authority hierarchy
+- [x] Admin retains full authority; Manager/Admin role defaults are protected
+- [x] Test department restrictions and Level 3+ cross-department access
+- [x] Test Manager permission setters and department approval overrides inside rollback transactions
+- [x] Test explicit location ON/OFF overrides and inherited defaults
+- [x] Test pending approval queue filtering for L2 own department and L3+ both departments
+- [x] Test account approval/active-state login outcomes
+- [x] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts
 - [ ] Test persistent login
 - [ ] Test PIN changes and resets
-- [ ] Test account deactivation
-- [ ] Test location creation
-- [ ] Test location editing
-- [ ] Test individual permissions
-- [ ] Test permission restrictions
+- [ ] Complete browser/iPhone UI testing for the new permission and approval pages
+- [ ] Test location creation and editing through the website
 
 ### Stock and counts
-- [ ] Test stock additions
-- [ ] Test stock withdrawals
-- [ ] Test stock confirmation
-- [ ] Test count drafts
-- [ ] Test count approval and rejection
-- [ ] Test count undo
-- [ ] Test missing quantity summary
-- [ ] Test zero-stock display
-- [ ] Test history visibility
+- [x] Server-side stock addition/withdrawal approval workflow: stock unchanged before approval and updated after approval
+- [x] L2 direct stock movement works without approval by default
+- [x] L1 count submission remains pending; L2 count submission auto-authorises by default
+- [x] Test self-approval and self-rejection are blocked for stock counts
+- [x] Test pending request visibility is scoped to authorised approvers
+- [ ] Complete browser/iPhone UI testing for additions, withdrawals, counts and approval decisions
+- [ ] Test count undo in the browser
+- [ ] Test missing quantity summary and zero-stock display
+- [ ] Test history visibility in the website
 
 ### Security and final checks
 - [ ] Test private Admin audit history
@@ -477,8 +470,8 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - Do not display website URLs on buttons.
 - Assets are internal website resources, not visible navigation options.
 - Keep each location independent.
-- Managers and Admins can manage locations.
-- No location actions enabled by default.
+- Level 3+ and Manager/Admin location-management access is permission-controlled.
+- Per-user location permissions inherit global permissions by default; only explicit per-user overrides are ON/OFF. Legacy location action flags are not the effective permission source.
 - Require confirmation before creating a location.
 - Enforce permissions in Supabase, not just the website interface.
 - Keep normal staff history separate from private Admin audit history.
@@ -502,28 +495,35 @@ The following rules supersede any earlier proposed defaults in this checklist. T
 - [~] User supplied the current custom secret names: `AUTH_BRIDGE_SECRET`, `RATE_LIMIT_SECRET` and `BOOTSTRAP_ADMIN_SECRET`. Checked all three active Edge Function sources and searched the StockTracker repository: `BOOTSTRAP_ADMIN_SECRET` is not referenced by current deployed code or repository files. It may still be used by an external or one-off bootstrap process, so removal is not yet approved. The Supabase connection does not independently expose the full secret inventory or external consumers.
 
 ### Database security
-- [x] Reviewed all 19 `public` SECURITY DEFINER functions executable by `authenticated` and their effective EXECUTE grants. All 19 have an empty, pinned `search_path`; none are executable by `anon` or `PUBLIC`. Six additional `public` SECURITY DEFINER functions are restricted to backend roles (`postgres` / `service_role`); no browser-role grant was found on those functions.
-- [~] Test the authorisation paths of all 19 callable functions using role-specific sessions. Static source/grant review is complete. `save_stock_count_line` runtime checks now confirm unauthenticated and unknown/unapproved identities are rejected; real-account positive and negative scenarios (deactivated, permission-revoked, non-owner) still require dedicated test accounts.
-- [x] Hardened `save_stock_count_line`: it now requires an authenticated, approved and active user, verifies draft ownership and draft status, and re-checks the current `perform_stock_count` permission for the draft's location before saving. Migration `harden_save_stock_count_line_authorization` applied; deployed definition and grants verified. Unauthenticated and unknown/unapproved identity runtime checks passed without modifying live count data.
-- [x] Fixed `review_member_registration` NULL decision validation by explicitly rejecting `p_decision IS NULL` before profile lookup/update.
-- [ ] Fix the stock-count submission authorisation workflow: `submit_stock_count` currently sends every submitted count to `pending_approval`, so the agreed Level 2+ automatic-authorisation behaviour is not implemented. `set_location_permission` stores `submit_count_without_approval`, but `has_location_permission` does not evaluate it. Implement role defaults and the per-location override together, preserving Level 1 approval and the existing audit/stock-movement trail.
-- [x] `role_level(text)` now has an empty pinned search path. Retested all six defined role levels plus an unknown role; mappings remain correct. The Security Advisor mutable-search-path finding has cleared.
-- [x] `user_credentials` and `auth_rate_limits` have RLS enabled and table grants are restricted to `service_role`; no direct `anon` or `authenticated` table grants were found.
-- [x] `profiles` has RLS policies allowing users to view their own profile and Admins to manage profiles.
-- [~] User reconfirmed leaked-password protection is disabled and the website uses PIN-only login (internally generated Supabase Auth passwords). A live database check found one existing test profile named `Test Account` (FOH Staff, approved and active); its PIN cannot be retrieved because only a hash is stored. Additional accounts for pending, rejected, deactivated and role-specific scenarios are still needed. Keep leaked-password protection unchanged until registration and PIN-change/reset flows can be tested safely.
+- [x] Reviewed callable public SECURITY DEFINER functions and effective EXECUTE grants. New permission/approval RPCs have empty pinned search_path, explicit authenticated EXECUTE and no anon/PUBLIC EXECUTE.
+- [x] Tested permission and stock workflow functions using role-specific JWT claim contexts and rollback transactions.
+- [x] Hardened save_stock_count_line: authenticated/approved/active user, owner-bound draft, draft status and current location count permission are checked.
+- [x] review_member_registration rejects NULL decisions and checks Manager-controlled registration permission plus Management access.
+- [x] submit_stock_count now respects approval requirements: L1 counts are pending by default; L2+ counts auto-authorise by default, subject to Manager-configurable role/user settings.
+- [x] role_level(text) has an empty pinned search_path; all six defined role levels and unknown-role fallback were verified.
+- [x] Permission tables have RLS enabled and direct browser writes are unavailable; changes use secure RPCs.
+- [x] locations, products, categories, product_locations, profiles, management_actions and stock request policies now use effective permission checks and department scope.
+- [x] L1 additions/withdrawals create pending requests; approvals apply movements only after authorised approval; rejection leaves stock unchanged.
+- [x] L2 approval is department-limited; L3+ approval spans both departments; stock/count approvals prevent self-approval.
+- [x] Manager Permission Settings can change L1-L3 role defaults, user overrides, department approval overrides and per-location overrides. Manager/Admin top-level authority is protected.
+- [x] Permission and approval decisions are written to Management Actions and Admin Audit History.
+- [~] Final Security Advisor: 30 authenticated SECURITY DEFINER warnings remain because RPCs are intentionally callable by signed-in users and perform function-level checks; two no-policy INFO notices are the backend-only auth_rate_limits and user_credentials tables; leaked-password protection remains disabled pending safe PIN-flow testing. Performance Advisor reports eight unindexed foreign keys and thirteen unused indexes; indexes on currently empty permission/request tables are expected to be unused until data exists.
+- [~] Browser/iPhone UI and end-to-end testing remains outstanding for the new pages and still-incomplete Management modules.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
-1. **Complete the full permissions overhaul before building further stock workflows.** First audit the existing permission tables, helper functions, RPCs, RLS policies and frontend checks; then define one authoritative role/department/location/action permission model; implement and enforce it server-side; build the Management permission settings; record permission changes; and test every role, department boundary and location.
-2. Fix the Management navigation disappearing bug (a contained issue that can be addressed alongside the permissions work).
-3. Complete the secure Management backend, including member approval, account management and permission administration.
-4. Build secure PIN change and PIN reset functionality.
-5. Complete the location system and connect the location pages, using the final permission model.
-6. Build stock movement and stock-count workflows only after their permissions and server-side checks are in place.
-7. Complete remaining website pages and shared assets using the agreed folder structure.
+1. **Manually test the new Manager Permission Settings, Stock Approvals, stock-count and movement pages on iPhone; verify GitHub Pages deployment and navigation.**
+2. Complete remaining Management modules: member role/department editing, PIN reset/change, account activation and full location/product management interfaces.
+3. Complete dynamic location creation/editing and verify All Locations remains read-only.
+4. Add homepage banners for pending registrations, stock approvals and outstanding count drafts.
+5. Finish remaining stock-count interface requirements (multiple drafts, progress, zero-stock filter, missing-items summary and history presentation).
+6. Complete browser tests for undo approval, rejection, history and every location override.
+7. Complete secure PIN change/reset and persistent-session testing.
 8. Finish role-based, department, location, security and end-to-end testing before launch.
-9. Complete any remaining Supabase security-audit items; do not remove temporary resources or secrets until dependencies are verified.
+9. Complete remaining Supabase security-audit items; do not remove temporary resources or secrets until dependencies are verified.
 
 ## CHANGE LOG
+- 2026-12-29 (time not recorded): Implemented the configurable permission foundation, Level 1 stock-action approval workflow, count auto-authorisation rules, Manager Permission Settings page and Stock Approvals dashboard. Applied Supabase migrations for permission catalogue/defaults, user and location overrides, department approval scope, secure approval RPCs, RLS and indexes. Server-side tests verified L1 pending requests, L2 department-limited approvals, L3 cross-department approvals, L2 direct movements/count auto-approval, no self-approval, Manager permission setters and location inheritance. No test products, requests or counts were left in the live database.
+- 2026-12-29 (time not recorded): Added frontend permission inheritance and removed hard-coded Manager/Admin visibility bypasses from the permission and location helpers. Updated stock pages to respect inherited per-user location permissions and added a stock-count draft/submission interface.
 - 2026-12-29 (time not recorded): Read-only website permission audit found hard-coded `manager`/`admin` bypasses in `permissions.js` and `locations.js`, and Management visibility hard-coded by role in `auth.js`. The permission loader reads three per-user permission tables (`user_location_permissions`, `user_global_permissions`, `user_department_permissions`), but frontend checks are not authoritative security controls. Management location settings page is currently a disabled placeholder. Live Supabase catalogue inspection could not be completed because the connected Supabase tools returned internal errors; database-side findings remain unverified.
 - 2026-12-29 (time not recorded): Reprioritised development so a full permissions overhaul is the next major task. The scope now explicitly includes auditing and replacing the existing permission logic, defining the authoritative role/department/location/action model, enforcing it server-side, building Management permission settings and testing every role and boundary.
 - 2026-12-29 (time not recorded): User confirmed `TestManager` (Manager, approved/active) can see both Warehouse and Management after login. This verifies Manager interface visibility for these sections, but does not by itself prove all underlying actions or Supabase permissions are correctly enforced.
