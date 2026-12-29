@@ -6,6 +6,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- 02:32 — Final permission smoke test: Re-ran the pending-approvals RPC as an authenticated BOH Team Leader after the final Management-access gate and confirmed it returned successfully with empty stock-action/count queues. No test data was created by this final check.
+
+
 - 02:32 — Documentation verification check: Re-fetched both root documents from main and confirmed the implemented permission model, current defaults, server-side test results and remaining browser/UI tasks are recorded. Confirmed changes-history entries are newest-first, with complete change entries bold and check entries non-bold.
 
 - time not recorded — Supabase final audit check: Re-ran Security and Performance Advisors after the permission overhaul. Confirmed no new mutable-search-path, duplicate permissive-policy or auth.uid init-plan findings. Remaining findings: 30 authenticated SECURITY DEFINER warnings for intentionally callable, function-guarded RPCs; two RLS-enabled/no-policy INFO notices for backend-only tables; leaked-password protection remains disabled pending safe PIN-flow testing; eight unindexed foreign keys and thirteen unused indexes remain informational.
