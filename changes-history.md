@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- **time not recorded — Project priorities:** Agreed to make a full permissions overhaul the next major development task. Scope: audit existing permission logic; establish one authoritative role, department, location and action model; enforce permissions server-side; build Management permission settings and audit logging; and test all roles and boundaries. Further stock workflows will wait until this foundation is complete.
+
 - time not recorded — Manager interface check: User confirmed `TestManager` can see both Warehouse and Management. This confirms those sections are visible to the Manager account; actual action-level and server-side permission enforcement still needs testing.
 
 - time not recorded — Login and interface observation: User confirmed `TestManager` (Manager, approved/active) logged in successfully and could see additional interface options. This confirms the Manager login path and suggests role-based interface visibility is active; it does not yet verify that the corresponding actions are authorised server-side. All ten account login scenarios have now been tested.
