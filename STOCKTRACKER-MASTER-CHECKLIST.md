@@ -45,7 +45,7 @@
 - [x] Confirmed backend-only tables `auth_rate_limits` and `user_credentials` have RLS enabled, no browser-role table grants, and service-role access only. No direct RLS policies are needed while browser roles have no table privileges.
 
 ### Username and PIN authentication
-- [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active) has now also logged in successfully. Login tests for the remaining two approved/active accounts and any further expected access-denial checks are still outstanding
+- [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active) and `FohDeputy` (FOH Deputy Manager, approved/active) have now also logged in successfully. Login test for the remaining approved/active Manager account and any further expected access-denial checks is still outstanding
 - [x] Automatically format registration names with capitalised first letters
 - [~] Make login case-insensitive — Admin username handling implemented; verify all usernames
 - [x] Validate username format during registration and in the database
@@ -386,7 +386,7 @@
 - [ ] Test account approvals
 - [ ] Test username formatting
 - [ ] Test duplicate usernames
-- [~] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts — `FohStaff` login passed and `PendingFoh`, `RejectedBoh` and `InactiveFoh` were correctly blocked; `FohStaff`, `BohStaff`, `FohLeader`, `BohLeader` and `BohChef` logged in successfully; two approved/active account tests remain
+- [~] Test PIN login for all ten test accounts, including expected rejection of pending, rejected and inactive accounts — `FohStaff` login passed and `PendingFoh`, `RejectedBoh` and `InactiveFoh` were correctly blocked; `FohStaff`, `BohStaff`, `FohLeader`, `BohLeader`, `BohChef` and `FohDeputy` logged in successfully; one approved/active account test remains
 - [ ] Test persistent login
 - [ ] Test PIN changes and resets
 - [ ] Test account deactivation
@@ -496,6 +496,7 @@
 10. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 (time not recorded): User confirmed successful login with `FohDeputy` (FOH Deputy Manager, approved/active), verifying the approved, active Level 3 FOH Deputy Manager login path.
 - 2026-12-29 (time not recorded): User confirmed successful login with `BohChef` (BOH Head Chef, approved/active), verifying the approved, active Level 3 BOH Head Chef login path.
 - 2026-12-29 (time not recorded): User confirmed successful login with `BohLeader` (BOH Team Leader, approved/active), verifying the approved, active BOH Team Leader login path.
 - 2026-12-29 (time not recorded): User confirmed successful login with `FohLeader` (FOH Team Leader, approved/active), verifying the approved, active FOH Team Leader login path.
