@@ -73,8 +73,7 @@
     const p = window.StockTrackerPermissions;
     const location = locations?.getCurrent();
 
-    if (!location || !p?.hasLocationPermission("add_stock", location.id) ||
-        location.enable_add_stock === false) {
+    if (!location || !p?.hasLocationPermission("add_stock", location.id)) {
       show("You do not have permission to add stock at this location.");
       $("submitButton").disabled = true;
       return;
@@ -146,7 +145,7 @@
     $("submitButton").textContent = "Adding stock...";
 
     try {
-      await window.StockTrackerStock.recordMovement({
+      const result = await window.StockTrackerStock.recordMovement({
         productId,
         movementType: "addition",
         quantity,
@@ -154,7 +153,13 @@
       });
 
       $("addForm").reset();
-      show("Stock added successfully.", "success");
+
+      show(
+        result?.status === "pending_approval"
+          ? "Your stock addition has been submitted for approval. Stock will update once approved."
+          : "Stock added successfully.",
+        "success"
+      );
 
     } catch (error) {
       show(error.message || "Could not add stock.");
