@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- **time not recorded — Permission model decision:** Confirmed that Level 1 Staff require approval before every operational action takes effect, including stock additions, withdrawals and counts. Level 2 Team Leaders and Level 3 Head Chefs/Deputy Managers have Management access; Level 3 can approve counts in either department; Level 4 Manager can do anything across FOH and BOH; Level 5 Admin retains full administration. Individual location permissions inherit global permissions by default and can be overridden ON or OFF per person/location. This is a design decision only; no live database or website permissions were changed.
+
 - 01:57 — Documentation verification check: Re-fetched both root documents from `main`; confirmed the live Supabase audit and permission-setter findings are recorded in the checklist, and the history entries remain newest-first with changes bold and checks non-bold.
 
 - 01:56 — Permission RPC and stock-movement audit: Inspected the three permission setter functions, stock movement RPC and EXECUTE grants. Confirmed setters prevent self-edits and enforce hierarchy/delegation, but currently require non-Admin actors to already hold the exact permission being granted; department approval assignment also requires the actor to already hold that department's approval permission. The global setter accepts any non-empty permission key without a whitelist. Stock movement RPC enforces location permission and prevents negative stock. No database changes or data writes were made.
