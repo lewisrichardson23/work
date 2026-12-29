@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Stock Approvals | StockTracker</title>
+<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../assets/stocktracker/js/auth.js"></script>
+<script src="../../assets/stocktracker/js/permissions.js"></script>
+<style>
+.approval-card { margin:12px 0; padding:14px; border:1px solid #e2e8f0; border-radius:12px; }
+.approval-card h3 { margin:0 0 8px; }
+.approval-meta { color:#64748b; font-size:.9rem; margin-bottom:10px; }
+.approval-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.approval-actions input { flex:1 1 180px; min-width:140px; }
+.approval-table { width:100%; border-collapse:collapse; margin-top:10px; }
+.approval-table th,.approval-table td { text-align:left; padding:7px; border-bottom:1px solid #e5e7eb; font-size:.9rem; }
+.empty-state { padding:18px; color:#64748b; text-align:center; }
+</style>
+</head>
+<body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>Stock Approvals</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/management/">Management</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+
+<main class="page-container">
+  <div class="page-heading">
+    <div><h1>Pending approvals</h1><p>Only requests you are authorised to review are shown.</p></div>
+    <button type="button" class="btn btn-secondary" id="refreshButton">Refresh</button>
+  </div>
+  <div id="message" aria-live="polite"></div>
+
+  <section class="panel">
+    <h2>Stock additions and withdrawals</h2>
+    <div id="movementRequests"><div class="empty-state">Loading requests...</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Stock counts</h2>
+    <div id="countRequests"><div class="empty-state">Loading counts...</div></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const db = window.stockTrackerDb;
+  let busy = false;
+
+  function escapeHTML(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[c]);
+  }
+
+  function show(message, type) {
+    $("message").textContent = message || "";
+    $("message").className = type || "";
+  }
+
+  function dateLabel(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-GB");
+  }
+
+  function roleLabel(role) {
+    return ({
+      staff:"Staff",
+      team_leader:"Team Leader",
+      deputy_manager:"Deputy Manager",
+      head_chef:"Head Chef",
+      manager:"Manager",
+      admin:"Admin"
+    })[role] || role;
+  }
+
+  async function load() {
+    if (!db || busy) return;
+    busy = true;
+    $("refreshButton").disabled = true;
+    show("");
+
+    try {
+      const permissions = window.StockTrackerPermissions;
+      if (!permissions || !await permissions.load()) {
+        throw new Error("Could not load your permissions.");
+      }
+
+      const profile = window.StockTrackerAuth?.getCurrentUser();
+      const levels = { staff:1, team_leader:2, deputy_manager:3, head_chef:3, manager:4, admin:5 };
+      if ((levels[profile?.role] || 0) < 2) {
+        throw new Error("You do not have access to stock approvals.");
+      }
+
+      const { data, error } = await db.rpc("get_pending_stock_approvals");
+      if (error) throw error;
+
+      renderMovements(data?.stock_actions || []);
+      renderCounts(data?.stock_counts || []);
+
+    } catch (error) {
+      console.error(error);
+      show(error.message || "Could not load pending approvals.", "error");
+      $("movementRequests").innerHTML = '<div class="empty-state">Could not load requests.</div>';
+      $("countRequests").innerHTML = '<div class="empty-state">Could not load counts.</div>';
+    } finally {
+      busy = false;
+      $("refreshButton").disabled = false;
+    }
+  }
+
+  function renderMovements(items) {
+    if (!items.length) {
+      $("movementRequests").innerHTML = '<div class="empty-state">There are no stock additions or withdrawals awaiting your approval.</div>';
+      return;
+    }
+
+    $("movementRequests").innerHTML = items.map(item => {
+      const action = item.action_type === "addition" ? "Stock addition" : "Stock withdrawal";
+      const quantity = escapeHTML(item.quantity) + " " + escapeHTML(item.unit || "units");
+      const reasonId = "movement-reason-" + item.id;
+      return '<article class="approval-card">' +
+        '<h3>' + action + ': ' + escapeHTML(item.product_name) + '</h3>' +
+        '<div class="approval-meta">' +
+          escapeHTML(item.location_name) + ' · ' + escapeHTML(item.department).toUpperCase() +
+          ' · Requested by ' + escapeHTML(item.requester_name) + ' (' + escapeHTML(roleLabel(item.requester_role)) + ')' +
+          ' · ' + escapeHTML(dateLabel(item.created_at)) +
+        '</div>' +
+        '<p><strong>Quantity:</strong> ' + quantity + '</p>' +
+        (item.sku ? '<p><strong>SKU:</strong> ' + escapeHTML(item.sku) + '</p>' : '') +
+        (item.notes ? '<p><strong>Notes:</strong> ' + escapeHTML(item.notes) + '</p>' : '') +
+        '<div class="approval-actions">' +
+          '<button class="btn btn-success" data-kind="movement-approve" data-id="' + item.id + '">Approve</button>' +
+          '<input id="' + reasonId + '" type="text" placeholder="Reason if rejecting">' +
+          '<button class="btn btn-danger" data-kind="movement-reject" data-id="' + item.id + '" data-reason="' + reasonId + '">Reject</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  function renderCounts(items) {
+    if (!items.length) {
+      $("countRequests").innerHTML = '<div class="empty-state">There are no stock counts awaiting your approval.</div>';
+      return;
+    }
+
+    $("countRequests").innerHTML = items.map(item => {
+      const reasonId = "count-reason-" + item.id;
+      const lines = item.lines || [];
+      return '<article class="approval-card">' +
+        '<h3>Stock count — ' + escapeHTML(item.location_name) + '</h3>' +
+        '<div class="approval-meta">' +
+          escapeHTML(item.department).toUpperCase() +
+          ' · Submitted by ' + escapeHTML(item.requester_name) + ' (' + escapeHTML(roleLabel(item.requester_role)) + ')' +
+          ' · ' + escapeHTML(dateLabel(item.created_at)) +
+        '</div>' +
+        '<div class="table-wrap"><table class="approval-table">' +
+          '<thead><tr><th>Product</th><th>Expected</th><th>Counted</th><th>Difference</th></tr></thead>' +
+          '<tbody>' + lines.map(line =>
+            '<tr><td>' + escapeHTML(line.product_name) + '</td>' +
+            '<td>' + escapeHTML(line.expected_quantity) + '</td>' +
+            '<td>' + escapeHTML(line.counted_quantity) + '</td>' +
+            '<td>' + (Number(line.difference) > 0 ? "+" : "") + escapeHTML(line.difference) + '</td></tr>'
+          ).join("") + '</tbody>' +
+        '</table></div>' +
+        (item.notes ? '<p><strong>Notes:</strong> ' + escapeHTML(item.notes) + '</p>' : '') +
+        '<div class="approval-actions">' +
+          '<button class="btn btn-success" data-kind="count-approve" data-id="' + item.id + '">Approve count</button>' +
+          '<input id="' + reasonId + '" type="text" placeholder="Reason if rejecting">' +
+          '<button class="btn btn-danger" data-kind="count-reject" data-id="' + item.id + '" data-reason="' + reasonId + '">Reject count</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  async function handleAction(button) {
+    if (busy) return;
+    const kind = button.dataset.kind;
+    const id = button.dataset.id;
+    const reasonId = button.dataset.reason;
+    const reason = reasonId ? $(reasonId)?.value.trim() : "";
+
+    if (kind.endsWith("reject") && !reason) {
+      show("Enter a reason before rejecting.", "error");
+      return;
+    }
+
+    busy = true;
+    button.disabled = true;
+    try {
+      let result;
+      if (kind === "movement-approve") {
+        result = await db.rpc("approve_stock_action", { p_request_id: id });
+      } else if (kind === "movement-reject") {
+        result = await db.rpc("reject_stock_action", { p_request_id: id, p_reason: reason });
+      } else if (kind === "count-approve") {
+        result = await db.rpc("approve_stock_count", { p_stock_count_id: id });
+      } else if (kind === "count-reject") {
+        result = await db.rpc("reject_stock_count", { p_stock_count_id: id, p_reason: reason });
+      }
+      if (result?.error) throw result.error;
+      show(kind.endsWith("approve") ? "Approval completed." : "Request rejected.", "success");
+      busy = false;
+      await load();
+    } catch (error) {
+      console.error(error);
+      show(error.message || "The approval action could not be completed.", "error");
+      busy = false;
+      button.disabled = false;
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button[data-kind]");
+    if (button) handleAction(button);
+  });
+
+  $("refreshButton").addEventListener("click", load);
+  window.addEventListener("stocktracker:authenticated", load);
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.StockTrackerAuth?.getCurrentUser()) load();
+  });
+})();
+</script>
+</body>
+</html>
