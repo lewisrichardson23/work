@@ -32,6 +32,16 @@
 - [x] Add location action settings
 - [x] Add account approval and active-status fields
 
+### Supabase security audit — initial findings (2026-12-29)
+- [x] Confirmed the connected project is the existing `njledggjcapqctmabras` project and is ACTIVE_HEALTHY.
+- [x] Listed deployed Edge Functions: `login-user` (JWT verification ON), `register-user` (JWT verification OFF), and `change-pin` (JWT verification ON). No active bootstrap-named Edge Function is deployed.
+- [~] Review Edge Function source and authentication flow — initial review underway; `register-user` is intentionally public-facing and contains its own registration validation/rate limiting; `login-user` uses server-side PIN verification and rate limiting; `change-pin` verifies the bearer session and current PIN.
+- [ ] Confirm whether any temporary bootstrap secrets remain and whether they are still required (secret listing is not available through the current connected tools; do not delete or rotate blindly).
+- [ ] Review all SECURITY DEFINER RPC function bodies and grants before changing execute permissions. Security advisor reports 19 SECURITY DEFINER functions executable by authenticated users; these may be intentional RPCs but require authorization review.
+- [ ] Fix/review `public.role_level(text)` mutable search_path finding.
+- [ ] Review leaked-password protection setting (advisor warning).
+- [ ] Confirm backend-only tables `auth_rate_limits` and `user_credentials` remain inaccessible to browser roles despite RLS having no direct policies.
+
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — login tested successfully; final security review outstanding
 - [x] Automatically format registration names with capitalised first letters
@@ -447,7 +457,7 @@
 - New locations must be generated dynamically through the website, without creating physical folders or HTML files.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
-1. Check the deployed Supabase Edge Functions and remove any temporary bootstrap function and secret that are no longer required.
+1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
 2. Fix the Management navigation disappearing bug.
 3. Build secure PIN change and PIN reset functionality.
 4. Build the secure Management backend, including member approval and account management.
@@ -462,3 +472,4 @@
 - 2026-12-29: PR #4 merged — removed legacy headers from StockTracker inner pages.
 - 2026-12-29: PR #5 merged — baked standard navigation into inner-page HTML and removed the JavaScript navigation injector.
 - 2026-12-29: PR #6 merged — master development checklist is now on the main branch.
+- 2026-12-29: Began Supabase security audit — confirmed three active Edge Functions and no active bootstrap-named function; recorded initial Security Advisor findings for follow-up.
