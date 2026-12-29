@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Read-only permission audit: Inspected the current website permission, authentication, location and Management code. Found role-based Manager/Admin bypasses in frontend permission helpers, direct Management visibility based on role, three per-user permission tables queried by the frontend, and a disabled location-permissions placeholder. These UI checks do not prove server-side enforcement. Attempts to inspect the live Supabase catalogue failed because the connected Supabase tools returned internal errors; no live database changes were made.
+
 - **time not recorded — Project priorities:** Agreed to make a full permissions overhaul the next major development task. Scope: audit existing permission logic; establish one authoritative role, department, location and action model; enforce permissions server-side; build Management permission settings and audit logging; and test all roles and boundaries. Further stock workflows will wait until this foundation is complete.
 
 - time not recorded — Manager interface check: User confirmed `TestManager` can see both Warehouse and Management. This confirms those sections are visible to the Manager account; actual action-level and server-side permission enforcement still needs testing.
