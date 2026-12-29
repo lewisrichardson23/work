@@ -1,0 +1,462 @@
+# Warehouse
+# STOCK TRACKER – MASTER DEVELOPMENT CHECKLIST
+
+**Current project:** StockTracker  
+**Backend:** Existing Supabase project  
+**Website structure:** Separate homepage, location, Management and Profile pages  
+**Assets:** Separate StockTracker and Till System directories  
+**Development approach:** Mobile-first, iPhone-friendly, secure server-side permissions
+
+**Status:** ☑ Complete · ~ Partially complete / needs verification · ☐ Outstanding
+
+## Current development status
+- PR #4 merged: removed legacy headers from StockTracker inner pages.
+- PR #5 merged: standard navigation is baked directly into each inner HTML page; the JavaScript navigation injector was removed. The navbar renders without JavaScript; sign-out still requires JavaScript to end the Supabase session.
+- Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
+
+## PHASE 1 – DATABASE & SECURITY
+
+### Database foundations
+- [x] Create Supabase project
+- [x] Create initial database tables
+- [x] Set up initial user authentication
+- [x] Enable registration approval system
+- [x] Create stock movement system
+- [x] Add account security fields
+- [x] Create role hierarchy
+- [x] Verify Admin account and role level
+- [x] Create locations database table
+- [x] Add multi-location stock levels
+- [x] Add location-specific stock movement support
+- [x] Add location action settings
+- [x] Add account approval and active-status fields
+
+### Username and PIN authentication
+- [~] Implement secure username + six-digit PIN authentication — login tested successfully; final security review outstanding
+- [x] Automatically format registration names with capitalised first letters
+- [~] Make login case-insensitive — Admin username handling implemented; verify all usernames
+- [x] Validate username format during registration and in the database
+- [ ] Handle duplicate usernames by requesting more surname letters
+- [x] Securely hash and verify PINs using PBKDF2
+- [x] Add PIN attempt limits and security protections
+- [~] Implement persistent login sessions — session creation implemented; restoration needs testing
+- [ ] Implement secure PIN changes and resets
+- [ ] Implement compulsory PIN changes
+- [~] Review existing Supabase security policies
+- [ ] Secure role-based permissions
+- [ ] Create individual user permission system
+- [ ] Create location-specific user permissions
+- [ ] Create department-based access restrictions
+- [ ] Prevent users managing higher-ranking roles
+- [ ] Prevent users changing their own authority
+- [ ] Protect Admin accounts
+- [ ] Create secure account management functions
+- [ ] Implement account deactivation/reactivation
+- [ ] Create private Admin audit trail
+- [ ] Create Management Actions logging
+- [ ] Ensure sensitive information is never exposed to the browser
+
+## PHASE 2 – ROLES, DEPARTMENTS & PERMISSIONS
+
+### Role structure
+- [x] Establish one overall Manager
+- [x] Establish FOH and BOH departments
+- [x] Establish Level 3 roles: BOH Head Chef; FOH Deputy Manager
+- [x] Establish Level 2 roles: BOH Team Leader; FOH Team Leader
+- [x] Establish Level 1 roles: BOH Staff; FOH Staff
+- [x] Establish Admin as Level 5
+- [x] Establish Manager as Level 4
+- [x] Establish equal authority between corresponding FOH and BOH levels
+- [x] Establish Level 3+ access across both departments
+- [x] Registration asks whether employee is FOH or BOH
+- [x] New registrations start as Level 1 Staff
+- [~] Level 2+ can approve registrations by default — role structure established; permission enforcement outstanding
+- [x] Admin always has registration approval authority
+
+### Configurable permissions
+- [ ] Create central Permissions Settings
+- [ ] Create default permissions for every role
+- [ ] Allow authorised Managers to change individual permissions
+- [ ] Allow permissions to be changed independently per location
+- [ ] Allow permissions to be changed independently per action
+- [ ] Prevent Managers granting authority beyond their own permissions
+- [ ] Prevent lower-level users managing higher-level accounts
+- [ ] Keep department responsibilities separate
+- [ ] Allow Level 3+ to access both departments
+- [ ] Separate department access from approval responsibility
+- [ ] Ensure all permissions are checked server-side
+- [ ] Record permission changes in Management Actions
+- [ ] Make permission changes effective without editing website code
+
+## PHASE 3 – LOCATION SYSTEM
+
+### Database foundations
+- [x] Create location database table
+- [x] Create Warehouse location
+- [x] Add selectable location action fields
+- [x] Ensure no location actions are enabled by default
+- [x] Make All Locations a permanent view option, not a real location
+
+### Location website and management
+- [ ] Create dynamic location page template
+- [ ] Allow Managers and Admins to create locations
+- [ ] Allow Managers and Admins to edit locations
+- [ ] Allow Managers and Admins to deactivate locations
+- [ ] Add location naming and duplicate checks
+- [ ] Add selectable location actions: View Stock, Confirm Stock, Add Stock, Withdraw Stock, History
+- [ ] Add location creation review screen
+- [ ] Allow users to return and edit selections
+- [ ] Automatically display new locations on homepage
+- [ ] Give each location its own dynamically generated page
+- [ ] Automatically apply default user permissions to new locations
+- [ ] Allow individual location permissions to be customised
+- [ ] Respect FOH and BOH responsibilities
+- [ ] Preserve stock and history when locations are deactivated
+- [ ] Prevent stock movements against All Locations
+
+**Dynamic location rule:** Warehouse will be the physical template. New locations, such as Dry Cupboard, will be created through the website and use the same template. They will not require new folders or HTML files.
+
+## PHASE 4 – STOCKTRACKER HOMEPAGE
+- [ ] Create new homepage index.html
+- [ ] Create mobile-friendly layout
+- [ ] Add StockTracker branding
+- [ ] Display active location tiles
+- [ ] Add permanent All Locations option
+- [ ] Display Management button for authorised users
+- [ ] Hide Management from unauthorised users
+- [~] Add login/logout functionality — working login confirmed; navigation integration merged, but full end-to-end verification remains
+- [x] Add house button to every inner page — static HTML navigation merged; verify all pages
+- [ ] Add Pending Count Approvals banner
+- [ ] Add Pending Registrations banner
+- [ ] Add My Outstanding Draft Counts banner
+- [ ] Only show approval banners to eligible users
+- [ ] Show draft banner only to the draft owner
+- [ ] Show draft count and storage area names
+- [ ] Keep banners visible until the relevant task is completed
+
+## PHASE 5 – LOCATION PAGES & STOCK
+
+### Website structure
+- [ ] Create location homepage template
+- [ ] Create View Stock page
+- [ ] Create Confirm Stock page
+- [ ] Create Add Stock page
+- [ ] Create Withdraw Stock page
+- [ ] Create History page
+- [ ] Only display actions enabled for that location
+- [ ] Apply individual user permissions to every action
+- [ ] Connect all actions to Supabase
+- [ ] Record who performed stock movements
+- [ ] Record quantities and previous/new stock
+- [ ] Add stock search and filtering
+- [ ] Prevent negative stock quantities
+- [ ] Add product grouping
+- [ ] Allow grouping by brand, type or other configured groups
+- [ ] Allow grouping to be edited when managing products
+- [ ] Support All Locations stock view
+- [ ] Show separate quantities for each location
+- [ ] Calculate overall stock totals
+
+## PHASE 6 – STOCK COUNT SYSTEM
+
+### Database and functionality
+- [ ] Create stock count database tables
+- [ ] Create stock count drafts
+- [ ] Create stock count submission system
+- [ ] Create stock count approval system
+- [ ] Create stock count rejection system
+- [ ] Create stock count undo system
+- [ ] Create count audit history
+
+### Default count permissions
+**Level 1 – Staff**
+- [ ] Perform Stock Count (default OFF)
+- [ ] Submit Count Without Approval (default OFF)
+
+**Level 2 – Team Leader**
+- [ ] Perform Stock Count (default ON)
+- [ ] Submit Count Without Approval (default ON)
+
+**Level 3 – Head Chef / Deputy Manager**
+- [ ] Perform Stock Count (default ON)
+- [ ] Submit Count Without Approval (default ON)
+
+**Level 4 – Manager**
+- [ ] Perform Stock Count (default ON)
+- [ ] Submit Count Without Approval (default ON)
+
+**Level 5 – Admin**
+- [ ] Perform Stock Count (default ON)
+- [ ] Submit Count Without Approval (default ON)
+
+### Count approval rules
+- [ ] Level 2+ counts are automatically authorised
+- [ ] Level 1 counts require approval
+- [ ] Approval must come from Level 2+ responsible for the storage area's department
+- [ ] FOH approvers receive FOH count notifications
+- [ ] BOH approvers receive BOH count notifications
+- [ ] Level 3+ can access both departments
+- [ ] Access to a department does not automatically grant approval responsibility
+- [ ] Allow individual approval permissions to be changed
+- [ ] Approval banner remains visible until count is dealt with
+- [ ] Approve and Reject buttons
+- [ ] Undo approval or rejection
+- [ ] Undoing an approval returns count to pending
+- [ ] Original approver may approve it again
+- [ ] Rejection does not require a reason
+- [ ] Rejection does not notify the original employee
+- [ ] Rejected counts do not change stock
+- [ ] Approved counts update stock
+- [ ] Preserve all original actions in audit history
+
+### Count drafts
+- [ ] Automatically save progress
+- [ ] Only draft owner can edit their draft
+- [ ] Allow multiple simultaneous drafts
+- [ ] Drafts never expire automatically
+- [ ] Allow users to delete their own drafts
+- [ ] Record draft deletions in history
+- [ ] Lock counts after submission
+- [ ] Prevent original employee editing submitted counts
+- [ ] Add My Outstanding Draft Counts banner
+- [ ] Show number of drafts and storage area names
+- [ ] Allow employees to reopen their drafts
+- [ ] Show saved-progress reminder when leaving
+
+### Count interface
+- [ ] Use individual product cards
+- [ ] Group products by configurable brand/type/category
+- [ ] No product images or image options
+- [ ] Manual quantity entry only
+- [ ] Quantity fields start blank
+- [ ] Allow zero as a valid entered quantity
+- [ ] Add Show 0 stock items checkbox
+- [ ] Hide zero-stock items by default
+- [ ] Show count progress bar
+- [ ] Show number counted and total products
+- [ ] Show completion percentage
+- [ ] Create Missing Items Summary
+- [ ] Allow missing quantities to be entered easily from summary
+- [ ] Prevent submission while any required quantity is blank
+- [ ] Distinguish zero from blank
+- [ ] Show full count history where the user has permission
+
+## PHASE 7 – MANAGEMENT
+
+### Current state
+- [~] Initial Admin account created and login tested
+- [~] Basic pending registration, product and category interface exists in the current website version
+- [ ] Correct Management navigation so it remains visible when changing pages
+- [ ] Replace incomplete Admin area with full Management homepage
+
+### Management features
+- [ ] Create Management homepage
+- [ ] Approve Members
+- [ ] Reject registrations
+- [ ] Configure registration approval permissions
+- [ ] View all members
+- [ ] Assign roles
+- [ ] Change member roles
+- [ ] Assign FOH or BOH department
+- [ ] Set/reset specific member PINs
+- [ ] Require PIN changes at next login
+- [ ] Show PIN status beside member names
+- [ ] Never display actual PINs
+- [ ] Deactivate/reactivate accounts
+- [ ] Manage Products & Categories
+- [ ] Edit Locations
+- [ ] Permissions Settings
+- [ ] Manage individual permissions
+- [ ] Manage location permissions
+- [ ] Manage department approval responsibilities
+- [ ] Management Actions
+- [ ] Private Admin Audit History
+
+## PHASE 8 – PRODUCTS & CATEGORIES
+
+### Existing foundations
+- [x] Initial product and category database tables
+- [~] Basic add-product interface exists
+- [~] Basic add-category interface exists
+
+### Remaining functionality
+- [ ] Create complete product management interface
+- [ ] Add products
+- [ ] Edit products
+- [ ] Deactivate/reactivate products
+- [ ] Manage categories
+- [ ] Manage brands
+- [ ] Configure product types
+- [ ] Configure product grouping
+- [ ] Set product units
+- [ ] Set minimum stock levels
+- [ ] Prevent duplicate product entries
+- [ ] Configure which locations hold each product
+- [ ] Ensure new products are represented correctly across locations
+- [ ] Preserve historical stock records when products are deactivated
+
+## PHASE 9 – DESIGN & MOBILE APP
+
+### Required website structure
+```text
+/
+├── landing page.html
+├── StockTracker/
+│   ├── index.html
+│   ├── locations/
+│   │   └── warehouse/
+│   │       ├── index.html
+│   │       ├── view-stock.html
+│   │       ├── confirm-stock.html
+│   │       ├── add-stock.html
+│   │       ├── withdraw-stock.html
+│   │       └── history.html
+│   ├── management/
+│   │   ├── index.html
+│   │   ├── approve-members.html
+│   │   ├── manage-members.html
+│   │   ├── edit-locations.html
+│   │   ├── manage-products.html
+│   │   ├── management-actions.html
+│   │   └── audit-history.html
+│   └── profile/
+├── Till System/
+└── assets/
+    ├── stocktracker/
+    │   ├── css/
+    │   │   ├── style.css
+    │   │   └── warehouse.css
+    │   ├── js/
+    │   │   ├── supabase.js
+    │   │   ├── auth.js
+    │   │   ├── navigation.js
+    │   │   ├── locations.js
+    │   │   ├── stock.js
+    │   │   └── permissions.js
+    │   └── images/
+    │       └── app-icon.png
+    └── tills/
+        ├── css/
+        │   └── style.css
+        ├── js/
+        └── images/
+```
+
+### Design and shared resources
+- [ ] Create shared CSS styling
+- [ ] Create shared JavaScript functions
+- [ ] Design consistent mobile interface
+- [ ] Add icons
+- [ ] Add app icon
+- [ ] Create manifest.json
+- [ ] Make installable as an iPhone web app
+- [ ] Test all navigation
+- [ ] Test all pages on iPhone
+- [ ] Test responsive layouts
+- [ ] Add appropriate loading indicators
+- [ ] Add success and error messages
+- [ ] Ensure buttons do not expose URL addresses
+
+## PHASE 10 – TESTING & SECURITY
+
+### Roles and permissions
+- [ ] Test Staff permissions
+- [ ] Test BOH Team Leader permissions
+- [ ] Test FOH Team Leader permissions
+- [ ] Test Head Chef permissions
+- [ ] Test Deputy Manager permissions
+- [ ] Test Manager permissions
+- [ ] Test Admin permissions
+- [ ] Test department restrictions
+- [ ] Test Level 3+ cross-department access
+- [ ] Test account approvals
+- [ ] Test username formatting
+- [ ] Test duplicate usernames
+- [ ] Test PIN login
+- [ ] Test persistent login
+- [ ] Test PIN changes and resets
+- [ ] Test account deactivation
+- [ ] Test location creation
+- [ ] Test location editing
+- [ ] Test individual permissions
+- [ ] Test permission restrictions
+
+### Stock and counts
+- [ ] Test stock additions
+- [ ] Test stock withdrawals
+- [ ] Test stock confirmation
+- [ ] Test count drafts
+- [ ] Test count approval and rejection
+- [ ] Test count undo
+- [ ] Test missing quantity summary
+- [ ] Test zero-stock display
+- [ ] Test history visibility
+
+### Security and final checks
+- [ ] Test private Admin audit history
+- [ ] Test Management Actions logging
+- [ ] Test security policies
+- [ ] Test direct database access restrictions
+- [ ] Test unauthorised access attempts
+- [ ] Final system checks
+
+## ROLE HIERARCHY
+
+| Level | Role | Department |
+|---:|---|---|
+| 5 | Admin | Overall |
+| 4 | Manager | Overall |
+| 3 | Head Chef | BOH |
+| 3 | Deputy Manager | FOH |
+| 2 | Team Leader | BOH |
+| 2 | Team Leader | FOH |
+| 1 | Staff | BOH |
+| 1 | Staff | FOH |
+
+### Authority rules
+- Admin is Level 5.
+- There is one overall Manager at Level 4.
+- Head Chef and Deputy Manager have equal authority at Level 3.
+- FOH and BOH Team Leaders have equal authority at Level 2.
+- FOH and BOH Staff have equal authority at Level 1.
+- Level 3+ can access both departments.
+- Equal-level users cannot manage one another.
+- Users cannot change their own authority.
+
+## IMPORTANT PROJECT RULES
+- Build for mobile first.
+- User primarily works on an iPhone.
+- Give complete replacement HTML/scripts, never partial code snippets.
+- Remind user to back up working files before replacing them.
+- Keep the existing Supabase project.
+- Do not expose secret keys.
+- Every page has a house icon at the top left.
+- Do not display website URLs on buttons.
+- Assets are internal website resources, not visible navigation options.
+- Keep each location independent.
+- Managers and Admins can manage locations.
+- No location actions enabled by default.
+- Require confirmation before creating a location.
+- Enforce permissions in Supabase, not just the website interface.
+- Keep normal staff history separate from private Admin audit history.
+- Keep Management as a restricted section name, not a user role.
+- Never display or reveal actual PINs.
+- Protect all privileged operations with server-side authorisation.
+- Keep StockTracker and Till System assets in separate directories.
+- New locations must be generated dynamically through the website, without creating physical folders or HTML files.
+
+## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
+1. Check the deployed Supabase Edge Functions and remove any temporary bootstrap function and secret that are no longer required.
+2. Fix the Management navigation disappearing bug.
+3. Build secure PIN change and PIN reset functionality.
+4. Build the secure Management backend, including member approval and account management.
+5. Build the separate website pages and shared assets using the agreed folder structure.
+6. Complete the location system and connect the location pages.
+7. Build configurable role, department and location permissions.
+8. Continue with stock counts, drafts and approvals.
+9. Complete testing before launch.
+
+## CHANGE LOG
+- 2026-12-29: Added this master checklist at the repository root.
+- 2026-12-29: PR #4 merged — removed legacy headers from StockTracker inner pages.
+- 2026-12-29: PR #5 merged — baked standard navigation into inner-page HTML and removed the JavaScript navigation injector.
