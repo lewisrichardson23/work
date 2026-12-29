@@ -6,6 +6,11 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- **21:44 — Permission settings refinement agreed (implementation outstanding):** Level 2 Team Leaders should be able to approve registrations. Replace the broad Manage products permission with separate Create products, Edit existing products and Deactivate products permissions. The intended Level 2 defaults are Create products enabled without approval, Edit existing products enabled with approval required, and Deactivate products enabled with approval required; product changes must remain pending until an authorised reviewer approves them. Every enabled permission node must offer an Approval required setting, hidden whenever that permission is disabled. This applies to role defaults and individual overrides. All other Level 2 defaults remain unchanged unless separately agreed. No application or database permissions were changed in this decision.**
+
+- 21:44 — Permission catalogue and Level 2 defaults check: Read the live permission_catalog, role_permission_defaults for team_leader, and related permission functions. Confirmed there are 15 catalogue keys, including one broad manage_products key; approval configuration is currently supported only for add_stock, withdraw_stock and perform_stock_count. Level 2 currently has approve_member_registrations, manage_locations, manage_products and manage_permissions disabled; manage_members and the other displayed permissions are enabled, with no approval required. The current settings page shows the approval control based on the catalogue support flag, not whether the permission is enabled. The database setter and effective-approval helper also reject/ignore approval requirements for unsupported keys. No live database data or permissions were changed.
+
+
 - 02:32 — Final permission smoke test: Re-ran the pending-approvals RPC as an authenticated BOH Team Leader after the final Management-access gate and confirmed it returned successfully with empty stock-action/count queues. No test data was created by this final check.
 
 
