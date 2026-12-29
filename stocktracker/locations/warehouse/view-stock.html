@@ -106,8 +106,7 @@
     await locations.load();
     const location = locations.getCurrent();
 
-    if (!location || !p.hasLocationPermission("view_stock", location.id) ||
-        location.enable_view_stock === false) {
+    if (!location || !p.hasLocationPermission("view_stock", location.id)) {
       $("message").textContent = "You do not have permission to view this location.";
       return;
     }
