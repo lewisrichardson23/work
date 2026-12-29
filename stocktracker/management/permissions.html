@@ -192,6 +192,17 @@
     })[role] || role;
   }
 
+  function roleLevel(role) {
+    return ({
+      staff:1,
+      team_leader:2,
+      deputy_manager:3,
+      head_chef:3,
+      manager:4,
+      admin:5
+    })[role] || 0;
+  }
+
   function selectedMember(selectId) {
     return members.find(item => item.id === $(selectId).value) || null;
   }
@@ -405,8 +416,20 @@
 
     if (error) throw error;
     const rows = data || [];
+    const level = roleLevel(member.role);
+    const departments = level === 2
+      ? [member.department].filter(Boolean)
+      : level >= 3
+        ? ["foh","boh"]
+        : [];
 
-    $("departmentPermissionsBody").innerHTML = ["foh","boh"].map(department => {
+    if (!departments.length) {
+      $("departmentPermissionsBody").innerHTML =
+        '<tr><td colspan="3">This role cannot approve stock actions.</td></tr>';
+      return;
+    }
+
+    $("departmentPermissionsBody").innerHTML = departments.map(department => {
       const record = rows.find(row => row.department === department) || {};
       return DEPARTMENT_APPROVALS.map(approval => {
         const field = {
@@ -427,17 +450,18 @@
     const member = selectedMember("departmentUserSelect");
     if (!member) throw new Error("Select a member.");
 
-    for (const department of ["foh","boh"]) {
-      for (const approval of DEPARTMENT_APPROVALS) {
-        const value = selectValue("department-" + department + "-" + approval.key);
-        const { error } = await db.rpc("set_department_stock_approval_permission", {
-          p_target_user_id: member.id,
-          p_department: department,
-          p_permission: approval.key,
-          p_enabled: value
-        });
-        if (error) throw error;
-      }
+    const rows = [...$("departmentPermissionsBody").querySelectorAll("tr[data-department]")];
+    for (const row of rows) {
+      const department = row.dataset.department;
+      const permission = row.dataset.approval;
+      const value = selectValue("department-" + department + "-" + permission);
+      const { error } = await db.rpc("set_department_stock_approval_permission", {
+        p_target_user_id: member.id,
+        p_department: department,
+        p_permission: permission,
+        p_enabled: value
+      });
+      if (error) throw error;
     }
 
     message("Department approval overrides saved.", "success");
