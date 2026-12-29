@@ -55,7 +55,7 @@
 - [x] Reviewed `record_stock_movement`: it requires an approved/active authenticated user, checks the relevant location action permission, requires an active product assigned to that location, locks the stock row, prevents withdrawals beyond available stock, and records previous/new quantities.
 - [x] Enumerated public RPC EXECUTE grants: permission and stock workflow functions are callable by `authenticated`, `postgres` and `service_role`; authentication and permission checks therefore depend on each function's own body. Backend-only PIN/rate-limit and trigger functions are restricted to `postgres` and `service_role`.
 - [x] Re-listed deployed Edge Functions: `register-user` ACTIVE v9 / JWT OFF, `login-user` ACTIVE v11 / JWT OFF, `change-pin` ACTIVE v2 / JWT ON, and `create-test-accounts` ACTIVE v2 / JWT ON.
-- [~] Full permission overhaul remains outstanding. Design a secure bootstrap/default-permission strategy so an initially unprivileged Manager can be assigned their authorised permissions without bypassing delegation rules; add a whitelist for global permission keys; decide whether approval responsibility can be assigned initially by Admin; and define default role permissions plus per-location overrides. Do not change live policies or permission data until the design and test matrix are agreed.
+- [x] At the time of this read-only audit, the full permission overhaul remained outstanding. This finding is superseded by the later implementation recorded below: the permission catalogue/defaults, whitelisted permission keys, Manager setters, department/location overrides, RLS enforcement and stock approval workflows have since been applied and tested.
 
 ### Agreed permission design — implemented foundation (2026-12-29)
 
@@ -114,7 +114,7 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [x] Establish Level 3+ access across both departments
 - [x] Registration asks whether employee is FOH or BOH
 - [x] New registrations start as Level 1 Staff
-- [~] Level 2+ can approve registrations by default — role structure established; permission enforcement outstanding
+- [x] Registration approval is a separate Manager-controlled permission; Manager/Admin defaults are ON and L2/L3 defaults are OFF
 - [x] Admin always has registration approval authority
 
 ### Configurable permissions
@@ -143,9 +143,9 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 
 ### Location website and management
 - [ ] Create dynamic location page template
-- [ ] Allow Managers and Admins to create locations
-- [ ] Allow Managers and Admins to edit locations
-- [ ] Allow Managers and Admins to deactivate locations
+- [ ] Allow users with the configurable manage_locations permission (default L3+, Manager and Admin) to create locations
+- [ ] Allow users with the configurable manage_locations permission to edit locations
+- [ ] Allow users with the configurable manage_locations permission to deactivate locations
 - [ ] Add location naming and duplicate checks
 - [ ] Add selectable location actions: View Stock, Confirm Stock, Add Stock, Withdraw Stock, History
 - [ ] Add location creation review screen
