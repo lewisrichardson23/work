@@ -30,6 +30,10 @@
     </section>
 
     <section class="action-grid">
+      <a class="action-card" id="testAccountsCard" href="test-accounts.html" hidden>
+        <h3>Test Accounts</h3>
+        <p>Create temporary test users for security and permissions testing.</p>
+      </a>
       <a class="action-card" href="approve-members.html">
         <h3>Approve Members</h3>
         <p>Review and approve registration requests.</p>
@@ -72,5 +76,14 @@
   <script src="../../assets/stocktracker/js/supabase.js"></script>
   <script src="../../assets/stocktracker/js/auth.js"></script>
   <script src="../../assets/stocktracker/js/permissions.js"></script>
+  <script>
+    window.addEventListener("stocktracker:authenticated", function (event) {
+      const profile = event.detail && event.detail.profile;
+      const card = document.getElementById("testAccountsCard");
+      if (card && profile && profile.role === "admin" && profile.approval_status === "approved" && profile.is_active === true) {
+        card.hidden = false;
+      }
+    });
+  </script>
 </body>
 </html>
