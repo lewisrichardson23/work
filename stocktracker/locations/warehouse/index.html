@@ -96,17 +96,15 @@
 
     const id = location.id;
     const actions = [
-      ["viewAction", "view_stock", "enable_view_stock"],
-      ["countAction", "confirm_stock", "enable_confirm_stock"],
-      ["addAction", "add_stock", "enable_add_stock"],
-      ["withdrawAction", "withdraw_stock", "enable_withdraw_stock"],
-      ["historyAction", "view_history", "enable_history"]
+      ["viewAction", "view_stock"],
+      ["countAction", "confirm_stock"],
+      ["addAction", "add_stock"],
+      ["withdrawAction", "withdraw_stock"],
+      ["historyAction", "view_history"]
     ];
 
-    actions.forEach(([elementId, permission, setting]) => {
-      const allowed =
-        location[setting] !== false &&
-        p.hasLocationPermission(permission, id);
+    actions.forEach(([elementId, permission]) => {
+      const allowed = p.hasLocationPermission(permission, id);
 
       $(elementId).classList.toggle("hidden", !allowed);
     });
