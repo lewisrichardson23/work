@@ -88,6 +88,17 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Remove/retire the broad manage_products permission from effective authorization after the three product-action permissions are in place. Update product UI visibility, Supabase functions/RLS and audit logging to use the specific action keys.
 - [ ] Preserve all other Level 2 defaults unless explicitly changed above. Verify role defaults, individual overrides, approval queues, and server-side denial/approval behaviour after implementation.
 
+### Global product catalogue and location-specific category tags — agreed design (2026-12-29; implementation outstanding)
+
+- [ ] Maintain one global catalogue of products. A product is created once and can then be assigned to multiple locations; stock quantities and stock movements remain location-specific.
+- [ ] Treat categories as reusable tags, not a product hierarchy or location folders. A product can have multiple tags, and a tag can be used by multiple products.
+- [ ] Store tag assignments against the product's location assignment, so the same global product can have different tags in different locations. Tags are used to filter stock within locations.
+- [ ] When adding an existing global product to a location for the first time, offer to copy its tags from another location where it is already assigned (for example, “This product has the Fentimans tag in Drinks Cupboard. Would you like to use the same tag(s) in this location?”). Show each available tag as an individually selectable checkbox; allow the user to choose none, some or all. Copying tags must not link the locations' future tag changes.
+- [ ] In the Add Stock product selector, search the global product catalogue. If there is no matching result, provide a **Create new product** action. Creating the product should add it to the global catalogue and continue the workflow to assign it to the selected location, with the location-specific tag selection step.
+- [ ] Keep product identity/details global where appropriate, while location assignment, tags and stock quantities are independently managed per location. Confirm exact field ownership during schema design before migration.
+- [ ] Update product/category permissions and approval workflows to cover global product creation, product edits/deactivation and location-specific tag assignment. Do not change live RLS or data until the complete workflow and approval boundaries are designed and tested.
+
+
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active), `FohDeputy` (FOH Deputy Manager, approved/active) and `TestManager` (Manager, approved/active) have now all logged in successfully. All ten account login scenarios have been tested; further role-based access and permission enforcement tests remain outstanding
 - [x] Automatically format registration names with capitalised first letters
