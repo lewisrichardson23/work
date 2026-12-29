@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Login positive test: User confirmed `FohDeputy` (FOH Deputy Manager, approved/active) logged in successfully. This verifies the approved, active Level 3 FOH Deputy Manager login path. Nine of ten account login scenarios have now been tested; only the approved/active Manager account remains.
+
 - time not recorded — Login positive test: User confirmed `BohChef` (BOH Head Chef, approved/active) logged in successfully. This verifies the approved, active Level 3 BOH Head Chef login path. Eight of ten account login scenarios have now been tested; two approved/active accounts remain.
 
 - time not recorded — Login positive test: User confirmed `BohLeader` (BOH Team Leader, approved/active) logged in successfully. This verifies the approved, active BOH Team Leader login path. Seven of ten account login scenarios have now been tested; three approved/active accounts remain.
