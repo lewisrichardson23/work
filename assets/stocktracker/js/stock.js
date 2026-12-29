@@ -316,8 +316,35 @@
 
     if (error) throw error;
 
-    await loadStock();
+    const { data: pendingRequest, error: requestError } = await db
+      .from("stock_action_requests")
+      .select("id, status")
+      .eq("id", data)
+      .eq("requester_id", getUser().id)
+      .maybeSingle();
 
+    if (requestError) throw requestError;
+
+    if (pendingRequest?.status === "pending_approval") {
+      window.dispatchEvent(
+        new CustomEvent("stocktracker:stockrequestsubmitted", {
+          detail: {
+            requestId: pendingRequest.id,
+            locationId,
+            productId,
+            movementType,
+            quantity: amount
+          }
+        })
+      );
+
+      return {
+        id: pendingRequest.id,
+        status: "pending_approval"
+      };
+    }
+
+    await loadStock();
     await loadAllLocationsStock();
 
     window.dispatchEvent(
@@ -331,7 +358,10 @@
       })
     );
 
-    return data;
+    return {
+      id: data,
+      status: "completed"
+    };
   }
 
   function renderStockTable(
