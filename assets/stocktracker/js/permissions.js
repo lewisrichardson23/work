@@ -170,6 +170,21 @@
       }
     }
 
+    const user = getUser();
+    const location = (window.StockTrackerLocations?.getAll() || []).find(
+      item => item.id === locationId
+    );
+
+    if (
+      user &&
+      location &&
+      roleLevel(user.role) < 3 &&
+      location.department !== "both" &&
+      user.department !== location.department
+    ) {
+      return false;
+    }
+
     return hasGlobalPermission(key);
   }
 
