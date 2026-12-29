@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Documentation verification check: Re-fetched both root documents after recording the stock-count refinements; confirmed the new requirements are at the top of the checklist section and history, with change entries bold and check entries normal.
+
+- **23:53 — Stock-count filtering, single-location summary and durable saves clarified:** Added a product search bar plus an additional filter so a user can count a subset such as Coca-Cola first. Clarified that the summary selector shows exactly one location at a time or Total; switching locations replaces the displayed list rather than showing multiple locations together. Reaffirmed that full packs and loose containers must remain separately stored/displayed alongside the calculated individual-container total. Added a critical durability requirement: each confirmed product count must be persisted server-side and acknowledged only after confirmation, with a durable local recovery/queued-write copy, safe retries and explicit sync status so a phone restart, browser close, timeout or connection loss cannot silently lose saved work. Design/documentation only; no application code or live Supabase schema/data changed.
+
 - time not recorded — Pack/loose storage verification check: Re-fetched the master checklist and confirmed each product/location stock balance retains full packs and loose containers, with the equivalent individual-container total calculated for comparisons, movements and global totals.
 - **time not recorded — Pack/loose stock representation clarified:** Confirmed stock balances should retain full-pack and loose-container quantities per location, alongside a calculated total in individual containers. Movement records retain both the entered breakdown and equivalent individual-unit change, so pack counts remain understandable while totals remain consistent. Documentation only; no application code or live Supabase data/schema changed.
 
