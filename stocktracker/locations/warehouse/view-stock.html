@@ -17,6 +17,15 @@
 <script src="../../../assets/stocktracker/js/stock.js"></script>
 </head>
 <body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>View Stock</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/profile/">My Profile</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+
 
 <main class="page-container">
   <div class="page-heading">
@@ -138,6 +147,5 @@
   });
 })();
 </script>
-<script src="../../../assets/stocktracker/js/app-navigation.js"></script>
 </body>
 </html>
