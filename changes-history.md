@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Documentation verification check: Re-fetched the master checklist and changes history from `main`; confirmed the agreed Level 1 approval requirement, L2/L3 management and count-approval rules, L4 authority, and inherited per-location permission overrides are recorded. The new decision entry is bold and appears at the top of the dated history section. No Supabase permissions or application code were changed.
+
 - **time not recorded — Permission model decision:** Confirmed that Level 1 Staff require approval before every operational action takes effect, including stock additions, withdrawals and counts. Level 2 Team Leaders and Level 3 Head Chefs/Deputy Managers have Management access; Level 3 can approve counts in either department; Level 4 Manager can do anything across FOH and BOH; Level 5 Admin retains full administration. Individual location permissions inherit global permissions by default and can be overridden ON or OFF per person/location. This is a design decision only; no live database or website permissions were changed.
 
 - 01:57 — Documentation verification check: Re-fetched both root documents from `main`; confirmed the live Supabase audit and permission-setter findings are recorded in the checklist, and the history entries remain newest-first with changes bold and checks non-bold.
