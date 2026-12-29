@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-29 (UK local time)
 
+- time not recorded — Login negative test: User confirmed `PendingFoh` was blocked with an “Awaiting approval” message. This is the expected result and confirms pending registration status is enforced at login. Together with the earlier successful `FohStaff` login, two of ten account login scenarios have now been tested; eight remain.
+
 - time not recorded — Login test: User confirmed successful login with `FohStaff` (FOH Staff, approved/active). This verifies the approved, active staff login path; remaining role and account-status login tests are still outstanding.
 - time not recorded — Documentation verification check: Re-fetched the master checklist and this history file from `main`; confirmed the checklist records all ten accounts as created, leaves end-to-end PIN login tests outstanding, and the history is newest-first with changes bold and checks non-bold.
 - time not recorded — Test-account database check: Confirmed all ten planned usernames exist, each has a `user_credentials` record, and all role, department, approval and active-status values match the supplied test matrix. This was a read-only check; no stock, count or account data was modified during verification.
