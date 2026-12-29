@@ -496,6 +496,7 @@
 10. Complete testing before launch.
 
 ## CHANGE LOG
+- 2026-12-29 (time not recorded): User confirmed `TestManager` (Manager, approved/active) can see both Warehouse and Management after login. This verifies Manager interface visibility for these sections, but does not by itself prove all underlying actions or Supabase permissions are correctly enforced.
 - 2026-12-29 (time not recorded): User confirmed successful login with `TestManager` (Manager, approved/active) and reported that additional interface options are visible. All ten account login scenarios have now been tested; role-based feature visibility and actual permission enforcement still require testing.
 - 2026-12-29 (time not recorded): User confirmed successful login with `FohDeputy` (FOH Deputy Manager, approved/active), verifying the approved, active Level 3 FOH Deputy Manager login path.
 - 2026-12-29 (time not recorded): User confirmed successful login with `BohChef` (BOH Head Chef, approved/active), verifying the approved, active Level 3 BOH Head Chef login path.
