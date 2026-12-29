@@ -12,7 +12,6 @@
   let departmentPermissions = [];
   let roleDefaults = [];
 
-  let loading = false;
   let loaded = false;
 
   const LOCATION_FIELDS = {
@@ -47,67 +46,75 @@
     loaded = false;
   }
 
-  async function load() {
+  let loadPromise = null;
+
+  function load() {
+    if (loaded) return Promise.resolve(true);
+    if (loadPromise) return loadPromise;
+
     const db = getDb();
     const user = getUser();
 
     reset();
 
-    if (!db || !user?.id || !user?.role) return false;
-    if (loading) return false;
-
-    loading = true;
-
-    try {
-      const results = await Promise.all([
-        db
-          .from("user_location_permissions")
-          .select("*")
-          .eq("user_id", user.id),
-
-        db
-          .from("user_global_permissions")
-          .select("permission_key, enabled, requires_approval")
-          .eq("user_id", user.id),
-
-        db
-          .from("user_department_permissions")
-          .select("department, can_approve_counts, can_approve_additions, can_approve_withdrawals")
-          .eq("user_id", user.id),
-
-        db
-          .from("role_permission_defaults")
-          .select("permission_key, enabled, requires_approval")
-          .eq("role", user.role)
-      ]);
-
-      for (const result of results) {
-        if (result.error) throw result.error;
-      }
-
-      locationPermissions = results[0].data || [];
-      globalPermissions = results[1].data || [];
-      departmentPermissions = results[2].data || [];
-      roleDefaults = results[3].data || [];
-
-      loaded = true;
-
-      window.dispatchEvent(
-        new CustomEvent("stocktracker:permissionsloaded")
-      );
-
-      return true;
-
-    } catch (error) {
-      console.error(
-        "StockTracker: Permission loading failed:",
-        error
-      );
-      return false;
-
-    } finally {
-      loading = false;
+    if (!db || !user?.id || !user?.role) {
+      return Promise.resolve(false);
     }
+
+    loadPromise = (async function () {
+      try {
+        const results = await Promise.all([
+          db
+            .from("user_location_permissions")
+            .select("*")
+            .eq("user_id", user.id),
+
+          db
+            .from("user_global_permissions")
+            .select("permission_key, enabled, requires_approval")
+            .eq("user_id", user.id),
+
+          db
+            .from("user_department_permissions")
+            .select("department, can_approve_counts, can_approve_additions, can_approve_withdrawals")
+            .eq("user_id", user.id),
+
+          db
+            .from("role_permission_defaults")
+            .select("permission_key, enabled, requires_approval")
+            .eq("role", user.role)
+        ]);
+
+        for (const result of results) {
+          if (result.error) throw result.error;
+        }
+
+        locationPermissions = results[0].data || [];
+        globalPermissions = results[1].data || [];
+        departmentPermissions = results[2].data || [];
+        roleDefaults = results[3].data || [];
+
+        loaded = true;
+
+        window.dispatchEvent(
+          new CustomEvent("stocktracker:permissionsloaded")
+        );
+
+        return true;
+
+      } catch (error) {
+        console.error(
+          "StockTracker: Permission loading failed:",
+          error
+        );
+        return false;
+
+      } finally {
+        loadPromise = null;
+      }
+    })();
+
+    return loadPromise;
   }
 
   function getRoleDefault(permission) {
