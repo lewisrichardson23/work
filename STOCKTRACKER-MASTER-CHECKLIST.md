@@ -117,7 +117,8 @@ The Manager's permission settings must support finer-grained product actions and
 
 - [ ] Let a user start a stock-count session by selecting one or more global tags. Brand names should automatically be available as global tags, while still allowing additional reusable tags.
 - [ ] Find and offer locations that currently hold or have stock history for any of the selected products/tags. Let the user choose which location to count first.
-- [ ] For each selected location, provide product search and a **Left to check** list containing the selected products relevant to that location. Show progress such as **3 / 12 products confirmed for Drinks Cupboard**.
+- [ ] For each selected location, provide product search and a **Left to check** list containing the selected products relevant to that location.
+- [ ] Display all product lists in alphabetical order by product name (A–Z), including the count-to-do list and each location's summary/results. Apply the ordering consistently when searching or filtering, without changing the underlying count data. Show progress such as **3 / 12 products confirmed for Drinks Cupboard**.
 - [ ] Selecting a product opens a focused modal/overlay above a dimmed page. The overlay follows the active light/dark theme and displays product name, container type, pack size, full-pack quantity input and loose-container quantity input.
 - [ ] Require an explicit quantity for every product, including zero. Zero means the user has checked and confirmed that no stock is present; an unentered quantity remains incomplete.
 - [ ] After entering pack and loose quantities, show a confirmation step with the entered breakdown and calculated total loose-container count. On confirmation, mark the product complete, remove it from **Left to check**, update progress and return to the list.
