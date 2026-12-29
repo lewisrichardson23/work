@@ -484,18 +484,18 @@
 - [~] User reconfirmed leaked-password protection is disabled and the website uses PIN-only login (internally generated Supabase Auth passwords). A live database check found one existing test profile named `Test Account` (FOH Staff, approved and active); its PIN cannot be retrieved because only a hash is stored. Additional accounts for pending, rejected, deactivated and role-specific scenarios are still needed. Keep leaked-password protection unchanged until registration and PIN-change/reset flows can be tested safely.
 
 ## IMMEDIATE NEXT DEVELOPMENT PRIORITIES
-1. Complete the Supabase security audit: inspect Edge Function source, SECURITY DEFINER RPC authorization/grants, search_path, backend-only table access and temporary secrets; remove temporary resources only after dependencies are verified.
-2. Fix the Management navigation disappearing bug.
-3. Run the Admin-only test-account creator, capture the one-time credentials and complete role/status test coverage.
+1. **Complete the full permissions overhaul before building further stock workflows.** First audit the existing permission tables, helper functions, RPCs, RLS policies and frontend checks; then define one authoritative role/department/location/action permission model; implement and enforce it server-side; build the Management permission settings; record permission changes; and test every role, department boundary and location.
+2. Fix the Management navigation disappearing bug (a contained issue that can be addressed alongside the permissions work).
+3. Complete the secure Management backend, including member approval, account management and permission administration.
 4. Build secure PIN change and PIN reset functionality.
-5. Build the secure Management backend, including member approval and account management.
-6. Build the separate website pages and shared assets using the agreed folder structure.
-7. Complete the location system and connect the location pages.
-8. Build configurable role, department and location permissions.
-9. Continue with stock counts, drafts and approvals.
-10. Complete testing before launch.
+5. Complete the location system and connect the location pages, using the final permission model.
+6. Build stock movement and stock-count workflows only after their permissions and server-side checks are in place.
+7. Complete remaining website pages and shared assets using the agreed folder structure.
+8. Finish role-based, department, location, security and end-to-end testing before launch.
+9. Complete any remaining Supabase security-audit items; do not remove temporary resources or secrets until dependencies are verified.
 
 ## CHANGE LOG
+- 2026-12-29 (time not recorded): Reprioritised development so a full permissions overhaul is the next major task. The scope now explicitly includes auditing and replacing the existing permission logic, defining the authoritative role/department/location/action model, enforcing it server-side, building Management permission settings and testing every role and boundary.
 - 2026-12-29 (time not recorded): User confirmed `TestManager` (Manager, approved/active) can see both Warehouse and Management after login. This verifies Manager interface visibility for these sections, but does not by itself prove all underlying actions or Supabase permissions are correctly enforced.
 - 2026-12-29 (time not recorded): User confirmed successful login with `TestManager` (Manager, approved/active) and reported that additional interface options are visible. All ten account login scenarios have now been tested; role-based feature visibility and actual permission enforcement still require testing.
 - 2026-12-29 (time not recorded): User confirmed successful login with `FohDeputy` (FOH Deputy Manager, approved/active), verifying the approved, active Level 3 FOH Deputy Manager login path.
