@@ -6,6 +6,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Authentication hardening verification check: Re-fetched `auth.js`, the homepage HTML and both root documentation files from GitHub. Confirmed the native hidden/ARIA state is applied, the missing-client path exits the checking screen, the homepage references the versioned authentication script, and both documentation entries are present with newest-first ordering and the required bold-change/normal-check formatting. Device testing remains outstanding.
+
+
 - time not recorded — Authentication visibility check: Compared the live homepage markup, authentication state transitions and shared CSS. Confirmed `showApp()` is intended to hide the checking panel, and the panel has a `.hidden` CSS rule; the user's report that homepage tiles appear while the checking message remains indicates the deployed browser may be retaining an older authentication script. No Supabase data or authentication rules were changed during this inspection.
 - **time not recorded — Authentication screen visibility hardening:** Updated `assets/stocktracker/js/auth.js` so section visibility also sets the native `hidden` property and `aria-hidden` state, and so a missing Supabase client exits the checking screen rather than leaving it displayed indefinitely. Updated `stocktracker/index.html` to version the authentication script URL (`?v=20261230-3`) so browsers request the corrected script instead of reusing a stale cached copy. Updated the master checklist. No authentication rules, credentials or Supabase data were changed.
 
