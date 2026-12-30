@@ -302,3 +302,22 @@ html[data-theme="light"] .stock-check-total{background:#eef2f7!important}
 html[data-theme="light"] .stock-check-total span{color:#475569!important}
 html[data-theme="light"] .stock-check-modal-close{background:#e2e8f0!important;color:#334155!important}
 @media(max-width:560px){.st-theme-control{gap:3px}.st-theme-control label{display:none}.st-theme-control select{min-width:92px;max-width:102px;padding:6px}}
+
+
+/* Shared responsive navbar: theme first, account links directly below. */
+.st-nav-account{display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;min-width:154px;max-width:210px;margin-left:auto}
+.st-nav-account .st-theme-control{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;width:100%;margin:0}
+.st-nav-account .st-theme-control label{font-size:12px;white-space:nowrap}
+.st-nav-account .st-theme-control select{width:100%;min-width:0;max-width:none;min-height:34px;margin:0;padding:5px 7px}
+.st-nav-account .st-app-nav-links{display:flex;flex-direction:row;justify-content:stretch;align-items:stretch;gap:6px;width:100%;min-width:0;margin:0}
+.st-nav-account .st-app-nav-links a,.st-nav-account .st-app-nav-links button{flex:1 1 0;width:auto;min-width:0;min-height:32px;padding:6px 7px;font-size:12px;white-space:nowrap}
+.st-account-auth-hidden{display:none!important}
+@media(max-width:550px){
+ .st-nav-account{min-width:142px;max-width:48%;gap:5px}
+ .st-nav-account .st-theme-control label{font-size:11px}
+ .st-nav-account .st-app-nav-links{gap:4px}
+ .st-nav-account .st-app-nav-links a,.st-nav-account .st-app-nav-links button{padding:6px 4px;font-size:11px}
+ header.st-app-nav{flex-wrap:wrap}
+ header.st-app-nav .st-nav-account{margin-left:auto}
+ header.home-header{flex-wrap:wrap}
+}
