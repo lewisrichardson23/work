@@ -1,3 +1,8 @@
+### Navbar theme control sizing — 2026-12-30
+
+- [x] Make the theme dropdown match the My Profile and Sign out navbar controls in width, height, alignment and visual sizing; hide the redundant visible Theme label while retaining its accessible select label.
+- [ ] Confirm the three controls appear equal-sized on iPhone and desktop.
+
 ### Generic Locations CSS and script path correction — 2026-12-30
 
 - [x] Correct the generic locations page asset paths to resolve shared CSS and JavaScript from the repository root assets directory.
