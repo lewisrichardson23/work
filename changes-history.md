@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Product creation barcode requirement:** Agreed to add camera-based barcode scanning to the Create Product workflow. On supported mobile devices, scanning a bottle/product barcode should automatically populate the barcode field; manual entry remains available as a fallback. The workflow must check for an existing matching barcode to prevent duplicate catalogue records. Implementation and device testing remain outstanding.
+- time not recorded — Location routing user test: User opened the Drinks Cupboard URL using the shared location page and confirmed it worked. This verifies the shared route for that test location; homepage tile behaviour and other stock actions still require testing.
+
+
 - **time not recorded — Shared location routing fix:** Updated the homepage location links to open the existing shared Warehouse location interface with the selected database location slug in the URL. Updated location loading to validate that slug against the signed-in user's accessible active locations, persist the selected slug between stock-action pages, and safely fall back when the requested location is unavailable. The shared location heading and browser title now show the selected location name. No database schema or location data was changed.
 - time not recorded — Location routing code check: Inspected the homepage link generation, shared location loader and location page navigation before changing them. Confirmed the previous links targeted per-slug folders that do not exist for the three test locations; only the shared Warehouse folder is present. Browser/device testing remains outstanding.
 
