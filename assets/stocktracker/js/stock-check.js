@@ -196,6 +196,7 @@ async function resumeSession(){
 async function init(){
  if(!db||!window.StockTrackerAuth?.getCurrentUser())return;
  await window.StockTrackerPermissions?.load();
+ await window.StockTrackerLocations?.load();
  locations=window.StockTrackerLocations?.getAll()||[];
  const list=permitted();renderSelect($("setupLocation"),list,window.StockTrackerLocations?.getCurrent()?.id);
  if(!list.length){message("You do not have permission to count stock at any location.","error");return;}
@@ -212,7 +213,7 @@ async function init(){
  $("countModal").addEventListener("click",e=>{if(e.target===$("countModal"))closeModal()});
  const resumed=await resumeSession();if(!resumed){await loadSetupTags();}
 }
-function begin(){init().catch(e=>{console.error("Stock Check initialisation failed",e);message(e.message||"Could not initialise stock check.","error")})}
+function begin(){if(initialising)return;initialising=true;init().catch(e=>{console.error("Stock Check initialisation failed",e);message(e.message||"Could not initialise stock check.","error")})}
 window.addEventListener("stocktracker:authenticated",begin,{once:true});
 if(window.StockTrackerAuth?.getCurrentUser())begin();
 })();
