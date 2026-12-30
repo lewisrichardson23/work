@@ -30,8 +30,10 @@
     const el = element(id);
 
     if (el) {
+      el.hidden = !visible;
       el.style.display = visible ? "" : "none";
       el.classList.toggle("hidden", !visible);
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
     }
   }
 
@@ -712,6 +714,7 @@
       console.error(
         "StockTracker: Supabase client is unavailable."
       );
+      showAuth();
       return;
     }
 
