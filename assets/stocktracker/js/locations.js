@@ -9,7 +9,7 @@
   const STORAGE_KEY = "stocktracker.selectedLocationSlug";
   let locations = [];
   let activeLocation = null;
-  let loading = false;
+  let loadPromise = null;
 
   function getDb() { return window.stockTrackerDb || null; }
   function getElement(id) { return document.getElementById(id); }
@@ -105,9 +105,9 @@
       showMessage("The database connection is not ready.", "error");
       return [];
     }
-    if (loading) return getLocations();
-    loading = true;
+    if (loadPromise) return loadPromise;
 
+    loadPromise = (async () => {
     try {
       const { data, error } = await db
         .from("locations")
@@ -158,7 +158,14 @@
       showMessage("Could not load locations. Please refresh and try again.");
       return [];
     } finally {
-      loading = false;
+      // The shared promise is cleared by the outer finally below.
+    }
+    })();
+
+    try {
+      return await loadPromise;
+    } finally {
+      loadPromise = null;
     }
   }
 
