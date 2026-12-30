@@ -14,6 +14,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 - time not recorded — Stock-count UI audit: Reviewed the deployed Warehouse Confirm Stock and Management Stock Approvals pages. Found that the counter's submit handler converts blank fields to zero, and the pre-submit review exposes expected quantities. The approver view shows expected/count/difference but has no submitted-amendment indicator/history or unfinished-draft context. No website code changed.
 
+- time not recorded — Supabase count-data access check: Reviewed can_view_stock_count and its use by the SELECT policies on stock_counts, stock_count_lines and stock_count_events. Found that any user with view_stock at the location can currently read count lines, including expected_quantity and counted_quantity, rather than only the owner/approver. Recorded this as a security issue to fix before shared draft-progress notices are implemented; no database changes were made.
+
 - time not recorded — Documentation verification check: Re-fetched the updated master checklist and changes history from main; confirmed the new count requirements and live audit findings are recorded, the dated history is newest-first, changes are bold and checks are normal text.
 
 ## 2026-12-29 (UK local time)
