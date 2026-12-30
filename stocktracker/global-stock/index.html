@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Global Stock | StockTracker</title>
+<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/global-stock.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../assets/stocktracker/js/auth.js"></script>
+<script src="../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../assets/stocktracker/js/locations.js"></script>
+<script src="../../assets/stocktracker/js/global-stock.js" defer></script>
+</head>
+<body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1>Global Stock</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/profile/">My Profile</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+<main class="page-container global-stock-page">
+  <section class="page-heading">
+    <div>
+      <h2>Global Stock</h2>
+      <p>View products and stock across every location you are permitted to access.</p>
+    </div>
+    <button id="refreshGlobalStock" class="btn btn-secondary" type="button">Refresh</button>
+  </section>
+
+  <div id="globalStockMessage" class="global-stock-message" role="status" aria-live="polite"></div>
+
+  <section class="global-stock-summary" aria-label="Stock summary">
+    <article class="stat-card"><small>Products shown</small><strong id="globalProductCount">—</strong></article>
+    <article class="stat-card"><small>Locations available</small><strong id="globalLocationCount">—</strong></article>
+    <article class="stat-card"><small>Total units</small><strong id="globalUnitCount">—</strong></article>
+  </section>
+
+  <section class="panel global-stock-controls">
+    <div class="global-stock-toolbar">
+      <div class="form-group">
+        <label for="globalProductSearch">Search products</label>
+        <input id="globalProductSearch" type="search" placeholder="Name, brand or SKU">
+      </div>
+      <div class="form-group">
+        <label for="globalCategoryFilter">Category</label>
+        <select id="globalCategoryFilter"><option value="">All categories</option></select>
+      </div>
+      <div class="form-group">
+        <label for="globalStatusFilter">Product status</label>
+        <select id="globalStatusFilter">
+          <option value="active">Active products</option>
+          <option value="all">All products</option>
+          <option value="discontinued">Discontinued</option>
+        </select>
+      </div>
+    </div>
+    <div class="global-stock-actions">
+      <button id="showAddProduct" class="btn btn-primary" type="button" hidden>＋ Add product</button>
+      <span class="text-muted" id="productPermissionHint"></span>
+    </div>
+  </section>
+
+  <section id="productEditor" class="panel global-product-editor" hidden>
+    <div class="global-editor-heading">
+      <div><h2 id="productEditorTitle">Add product</h2><p>Product details are saved to the StockTracker database.</p></div>
+      <button id="closeProductEditor" class="btn btn-secondary" type="button">Close</button>
+    </div>
+    <form id="globalProductForm">
+      <div class="global-product-form-grid">
+        <div class="form-group">
+          <label for="globalProductName">Product name *</label>
+          <input id="globalProductName" maxlength="160" required>
+        </div>
+        <div class="form-group">
+          <label for="globalProductBrand">Brand</label>
+          <input id="globalProductBrand" maxlength="120">
+        </div>
+        <div class="form-group">
+          <label for="globalProductSku">SKU / barcode</label>
+          <input id="globalProductSku" maxlength="120">
+        </div>
+        <div class="form-group">
+          <label for="globalProductCategory">Category</label>
+          <select id="globalProductCategory"><option value="">No category</option></select>
+        </div>
+        <div class="form-group">
+          <label for="globalProductUnit">Stock unit *</label>
+          <input id="globalProductUnit" value="individual" maxlength="40" required>
+        </div>
+        <div class="form-group">
+          <label for="globalProductMinimum">Minimum stock</label>
+          <input id="globalProductMinimum" type="number" min="0" step="1" value="0" required>
+        </div>
+        <div class="form-group">
+          <label for="globalProductPackSize">Pack size (optional)</label>
+          <input id="globalProductPackSize" type="number" min="0.001" step="0.001">
+        </div>
+        <div class="form-group">
+          <label for="globalProductPackUnit">Pack unit (required with pack size)</label>
+          <input id="globalProductPackUnit" maxlength="40" placeholder="e.g. bottles, cans">
+        </div>
+        <div class="form-group global-form-wide">
+          <label for="globalProductDescription">Description</label>
+          <textarea id="globalProductDescription" rows="3" maxlength="2000"></textarea>
+        </div>
+      </div>
+      <div class="global-editor-footer">
+        <button id="cancelProductEdit" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="saveGlobalProduct" class="btn btn-primary" type="submit">Save product</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel global-stock-table-panel">
+    <div class="global-table-heading">
+      <div><h2>Products and stock by location</h2><p>Only locations you can view are included.</p></div>
+      <span id="globalTableCount" class="global-table-count"></span>
+    </div>
+    <div class="global-stock-table-wrap">
+      <table class="global-stock-table">
+        <thead id="globalStockHead"></thead>
+        <tbody id="globalStockBody"><tr><td>Loading products and stock…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="global-stock-footnote">A dash means no stock record is currently assigned for that product at that location. Discontinued products remain in the database and their history is retained.</p>
+  </section>
+</main>
+<script src="/work/assets/stocktracker/js/update-check.js" defer></script>
+</body>
+</html>
