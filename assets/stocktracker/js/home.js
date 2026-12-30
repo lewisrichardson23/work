@@ -65,6 +65,21 @@
     }).join("");
   }
 
+  function renderStockCheck() {
+    const card = el("stockCheckCard");
+    if (!card) return;
+    const permissions = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations?.getAll() || [];
+    const allowed = Boolean(
+      permissions && permissions.hasLoaded() &&
+      locations.some(location =>
+        location && location.is_active !== false &&
+        permissions.hasLocationPermission("perform_stock_count", location.id)
+      )
+    );
+    setHidden(card, !allowed);
+  }
+
   function renderManagement() {
     const card = el("managementCard");
     if (!card) return;
