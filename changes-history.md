@@ -1,8 +1,8 @@
 ## 2026-12-30 (UK local time)
 
-- **time not recorded — Homepage version label (V0.0.4):** Added a small version label directly below the StockTracker homepage heading. The label is populated from the same `version.json` manifest used by the site-wide update checker, so it reflects the newest published version without a separately maintained number. Incremented the shared manifest from V0.0.3 to V0.0.4 and updated the master checklist.
+- **time not recorded — Homepage heading and navbar sizing correction (V0.0.5):** Kept the homepage header in a block layout so the version is a second line directly below StockTracker rather than a flex item. Matched the version label to the My Profile tile text size and weight, removed the visible loading placeholder, and left shared navbar sizing rules unchanged. Incremented the shared version manifest from V0.0.4 to V0.0.5 and updated the master checklist.
 
-- time not recorded — Homepage version label code check: Confirmed the homepage contains the version-label target, the shared update checker populates it from the fetched manifest, and the label styling is small and muted. Live GitHub Pages and device rendering remain to be verified.
+- time not recorded — Homepage layout code check: Inspected the shared header rules and confirmed the homepage-specific header now overrides the generic flex header with a block layout; confirmed the version label is 16px/650 to match `.home-tile-name` and starts empty until the shared manifest fetch succeeds. Live device rendering remains to be verified.
 
 # Changes History
 
