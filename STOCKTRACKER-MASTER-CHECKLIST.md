@@ -19,6 +19,22 @@
 - Product permission refinements agreed on 2026-12-29 were implemented in the live database on 2026-12-30. The former broad `manage_products` permission is retired; separate Create, Edit and Deactivate permissions now exist with the agreed Level 2 and Level 3+ defaults. The product page and Manager permission UI still need implementation and testing.
 - Product security migration `product_change_approval_security` applied to Supabase on 2026-12-30. It adds product metadata fields, a global stock-tag catalogue and per-location product-tag association table, a product-change request queue, and secured submission/review RPCs. Authenticated direct INSERT/UPDATE/DELETE access has been removed from `products`, `categories` and `product_locations`; safe reads remain. The application must use the new RPCs for product changes. Product-location assignment/tag write RPCs and the Manage Products UI are still outstanding.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
+### Dedicated Stock Check page — implemented 2026-12-30
+
+- [x] Add a separate Stock Check section to the homepage, outside the storage-location tiles; show it only when the user can count at least one accessible location.
+- [x] Create the dedicated `stocktracker/stock-check/` page with a location dropdown limited to locations where the user can perform a count.
+- [x] Remove the Confirm Stock action from each location homepage; keep the old Confirm Stock URL as a redirect to the dedicated Stock Check page.
+- [x] Show an alphabetical, searchable list of tappable product cards; do not show current stock quantities or expected quantities during counting.
+- [x] Open a modal over the product list with a dimmed and blurred background.
+- [x] Populate the pack-size dropdown only from the product's saved `products.pack_size` value. The current catalogue supports one saved pack size per product; no pack size means full-pack entry and its selector are disabled.
+- [x] Put Full Packs and Loose Bottles inputs side by side. Unentered quantities remain blank; an explicitly entered zero is valid.
+- [x] Calculate the total automatically as (full packs × saved pack size) + loose bottles and display it prominently.
+- [x] Make Confirm a large, touch-friendly action at the bottom right. On confirmation, save the pack/loose breakdown and calculated individual-unit total to the count line, mark the product counted and close the modal.
+- [x] Show count progress, counted/total products and completion percentage; prevent review/submission while any product is uncounted.
+- [x] Connect review and submission to the existing secure stock-count approval workflow. Existing approval rules remain server-enforced.
+- [~] The full-pack/loose breakdown is retained on each stock-count line. The current stock balance and movement tables still store the calculated total as an integer; extending those records to preserve the pack/loose split remains outstanding.
+- [ ] Test the complete flow on iPhone and desktop, including location switching, refresh/resume, zero quantities, products with and without saved pack sizes, approval-required counts and automatic approval.
+- [ ] Add durable offline/IndexedDB recovery and cross-user overlapping product/location draft protection; the current page relies on the server-side draft and saves each product when Confirm is pressed.
 
 
 ### Authentication and homepage session restoration — 2026-12-30
@@ -316,6 +332,7 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [ ] Create mobile-friendly layout
 - [ ] Add StockTracker branding
 - [ ] Display active location tiles
+- [x] Add a separate Stock Check homepage section, outside the location tiles, linked to the dedicated Stock Check page and shown only to users with count permission at an accessible location.
 - [ ] Add permanent All Locations option
 - [ ] Display Management button for authorised users
 - [ ] Hide Management from unauthorised users
@@ -334,7 +351,7 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 ### Website structure
 - [ ] Create location homepage template
 - [x] View Stock page exists and uses effective location permissions
-- [x] Confirm Stock page creates/reopens drafts, saves quantities and submits counts
+- [x] Remove Confirm Stock from location pages; the legacy Confirm Stock URL redirects to the dedicated homepage Stock Check page.
 - [x] Add Stock page submits L1 requests for approval and applies direct movements only when permitted
 - [x] Withdraw Stock page submits L1 requests for approval and applies direct movements only when permitted
 - [x] History page uses effective location permissions
@@ -403,7 +420,7 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [x] Preserve original actions in count event history and Admin Audit History
 
 ### Count drafts
-- [x] Save each entered quantity to the user's draft
+- [x] Save each product's confirmed count and pack/loose breakdown to the user's server-side draft through an owner- and permission-checked RPC.
 - [x] Only the draft owner can edit their draft
 - [~] One existing draft is reopened per user/location; multiple simultaneous drafts still need implementation
 - [x] Drafts have no automatic expiry
@@ -417,17 +434,17 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [ ] Show saved-progress reminder when leaving
 
 ### Count interface
-- [ ] Use individual product cards
+- [x] Use tappable individual product cards and a product-by-product count modal
 - [ ] Group products by configurable brand/type/category
-- [ ] No product images or image options
-- [ ] Manual quantity entry only
-- [ ] Quantity fields start blank
-- [ ] Allow zero as a valid entered quantity
-- [ ] Show count progress bar
-- [ ] Show number counted and total products
-- [ ] Show completion percentage
-- [ ] Prevent submission while any required quantity is blank
-- [ ] Distinguish zero from blank
+- [x] No product images or image options
+- [x] Manual quantity entry only; no quantity fields embedded in the product list
+- [x] Keep unentered quantity fields blank; an explicitly entered zero is valid
+- [x] Show full packs and loose bottles side by side when a saved pack size exists
+- [x] Disable full-pack entry when no pack size is saved for the product
+- [x] Show the saved pack-size dropdown and calculate the total individual bottles automatically
+- [x] Show count progress bar, number counted/total products and completion percentage
+- [x] Prevent review/submission until every product has an explicit count
+- [x] Distinguish zero from blank
 - [ ] Show full count history where the user has permission
 
 ## PHASE 7 – MANAGEMENT
