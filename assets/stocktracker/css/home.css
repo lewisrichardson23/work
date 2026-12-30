@@ -161,7 +161,6 @@ body {
 
 
 /* Consistent vertical spacing between the homepage feature, location grid and profile tile. */
-#stockCheckCard{margin:0 0 14px!important}
 #locationCards{margin-top:0!important;margin-bottom:14px}
 #locationCards+.home-management{margin-top:0!important}
 
