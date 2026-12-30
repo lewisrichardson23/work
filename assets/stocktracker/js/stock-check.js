@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id),db=window.stockTrackerDb;
-let locations=[],sessionId=null,productIds=[],locationQueue=[],currentLocationId=null,currentCountId=null,lines=[],activeLine=null,saving=false,setupTags=[],countTags=[],setupSelected=new Set(),countSelected=new Set();
+let initialising=false,locations=[],sessionId=null,productIds=[],locationQueue=[],currentLocationId=null,currentCountId=null,lines=[],activeLine=null,saving=false,setupTags=[],countTags=[],setupSelected=new Set(),countSelected=new Set();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function message(s,type=""){ $("message").textContent=s||"";$("message").className=type;}
 function permitted(){return locations.filter(l=>l&&l.is_active!==false&&window.StockTrackerPermissions?.hasLocationPermission("perform_stock_count",l.id));}
