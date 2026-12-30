@@ -6,6 +6,7 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Optional barcode product lookup:** Agreed that product creation may offer an online barcode-to-product-details lookup only if a free source is available and the response is fast. Any match must appear in a small floating suggestion panel to the left of the product form; the user explicitly chooses whether to apply or ignore it, and can review/edit selected details before saving. Barcode capture and manual entry must work independently if lookup is slow, unavailable or has no match. Provider selection, implementation and performance testing remain outstanding.
 - **time not recorded — Product creation barcode requirement:** Agreed to add camera-based barcode scanning to the Create Product workflow. On supported mobile devices, scanning a bottle/product barcode should automatically populate the barcode field; manual entry remains available as a fallback. The workflow must check for an existing matching barcode to prevent duplicate catalogue records. Implementation and device testing remain outstanding.
 - time not recorded — Location routing user test: User opened the Drinks Cupboard URL using the shared location page and confirmed it worked. This verifies the shared route for that test location; homepage tile behaviour and other stock actions still require testing.
 
