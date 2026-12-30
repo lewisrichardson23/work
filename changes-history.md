@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Read-only Supabase test-data preparation check: Inspected live locations, products, product-location assignments, categories and relevant table columns before preparing temporary test data. Confirmed only the `Warehouse` location currently exists; `Drinks Cupboard`, `Burger Van` and `Shack` are not present, and the products, product-location assignments and categories tables are empty. No rows were inserted or changed.
+
 - **00:53 — Count-entry page privacy and validation:** Updated `stocktracker/locations/warehouse/confirm-stock.html` to remove existing stock and variance from the counter's table and review screen, require an explicit quantity for every product, accept zero as an entered value, keep blanks incomplete, save all entries before review/submission, and display products A–Z. The page no longer requests `expected_quantity`.
 
 - **00:53 — Database column-access change:** Revoked table-level SELECT on `public.stock_count_lines` from `authenticated` and granted SELECT only on the columns needed by the counter page and safe count history. Direct reads of `expected_quantity` are blocked for authenticated clients; the SECURITY DEFINER approval RPC retains its ability to return expected quantities to authorised approvers.
