@@ -1,3 +1,7 @@
+## 2026-12-30 (UK local time)
+
+- **time not recorded — Update version handling:** Persisted the installed StockTracker version after the user activates an update, so the banner does not reappear on every refresh. Restricted the service-worker scope to the StockTracker application path, compatible with GitHub Pages hosting.
+
 # Changes History
 
 A brief record of changes made to the StockTracker repository and checks performed on its code, configuration and connected Supabase project.
