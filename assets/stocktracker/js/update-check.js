@@ -53,7 +53,11 @@
       });
       if (!response.ok) return;
       const data = await response.json();
-      if (data.version && data.version !== currentVersion()) addBanner(data.version);
+      if (data.version) {
+        const versionLabel = document.getElementById("homeVersion");
+        if (versionLabel) versionLabel.textContent = "V" + data.version;
+        if (data.version !== currentVersion()) addBanner(data.version);
+      }
     } catch (error) {
       console.warn("StockTracker version check unavailable:", error);
     }
