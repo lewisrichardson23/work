@@ -1,3 +1,12 @@
+### Homepage navbar position correction — 2026-12-30
+
+- [x] Restore the homepage header to the shared navbar's original horizontal flex layout.
+- [x] Group the StockTracker heading and version label so the version sits immediately beneath the heading without becoming a separate navbar item.
+- [x] Keep the existing right-hand navbar controls inline in their original position and preserve their shared sizing rules.
+- [x] Keep the homepage heading and navbar padding/positioning unchanged apart from the additional version line beneath the heading.
+- [x] Increment the shared version from V0.0.5 to V0.0.6.
+- [ ] Verify the live homepage header and navbar dimensions on iPhone and desktop.
+
 ### Homepage heading and navbar sizing correction — 2026-12-30
 
 - [x] Keep the homepage header as a block layout so the version line sits directly beneath StockTracker and cannot become a second flex/navbar item.
