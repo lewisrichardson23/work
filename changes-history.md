@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- 01:19 — Documentation verification check: Re-fetched the master checklist and changes history from `main`; confirmed the Apple HIG design standard and its responsive, accessibility, consistency, feedback and usability requirements are present, with the change entry at the top and bold formatting retained. No application code or Supabase settings were changed.
+
 - **01:19 — StockTracker design standard:** Adopted Apple's Human Interface Guidelines as the design reference for all StockTracker pages, adapted for a responsive workplace web application. Added requirements covering fluid layouts without forced overflow, clarity and simplicity, consistency, truthful feedback and save states, efficient data entry, accessibility, search/navigation, and cross-device/usability testing. This records a design requirement; application-wide implementation and testing remain outstanding.
 
 
