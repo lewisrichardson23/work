@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Stock Location | StockTracker</title>
+<link rel="stylesheet" href="../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../assets/stocktracker/css/warehouse.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/stocktracker/js/supabase.js"></script>
+<script src="../assets/stocktracker/js/auth.js"></script>
+<script src="../assets/stocktracker/js/permissions.js"></script>
+<script src="../assets/stocktracker/js/locations.js"></script>
+<script src="../assets/stocktracker/js/navigation.js"></script>
+<script src="../assets/stocktracker/js/stock.js"></script>
+</head>
+<body>
+<header class="st-app-nav">
+  <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
+  <div class="st-app-title"><h1 id="locationPageTitle">Stock Location</h1></div>
+  <nav class="st-app-nav-links" aria-label="Account navigation">
+    <a href="/work/stocktracker/profile/">My Profile</a>
+    <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
+  </nav>
+</header>
+
+
+<main class="page-container">
+  <div class="page-heading">
+    <div>
+      
+      <p id="welcomeText">Choose a location to view its stock and actions.</p>
+    </div>
+  </div>
+
+  <div id="message" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="form-group">
+      <label for="locationSelector">Select location</label>
+      <select id="locationSelector"></select>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat-card"><small>Products</small><strong id="totalProducts">0</strong></div>
+    <div class="stat-card"><small>Low stock</small><strong id="lowStock">0</strong></div>
+    <div class="stat-card"><small>Total units</small><strong id="totalUnits">0</strong></div>
+  </section>
+
+  <section class="panel mt-2">
+    <h2>Stock actions</h2>
+    <div class="action-grid">
+      <a class="action-card" id="viewAction" href="/work/stocktracker/locations/warehouse/view-stock.html">
+        <span class="action-icon">📦</span><h3>View Stock</h3><p>Browse current stock levels.</p>
+      </a>
+      <a class="action-card" id="addAction" href="/work/stocktracker/locations/warehouse/add-stock.html">
+        <span class="action-icon">➕</span><h3>Add Stock</h3><p>Record incoming stock.</p>
+      </a>
+      <a class="action-card" id="withdrawAction" href="/work/stocktracker/locations/warehouse/withdraw-stock.html">
+        <span class="action-icon">➖</span><h3>Withdraw Stock</h3><p>Record stock leaving the location.</p>
+      </a>
+      <a class="action-card" id="historyAction" href="/work/stocktracker/locations/warehouse/history.html">
+        <span class="action-icon">🕘</span><h3>History</h3><p>Review previous stock movements.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="selectedLocationHeading">Selected location</h2>
+    <p class="text-muted">Use the dropdown above to switch between locations you can access.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  function message(text, type = "error") {
+    $("message").textContent = text;
+    $("message").className = type;
+  }
+
+  function applyPermissions() {
+    const p = window.StockTrackerPermissions;
+    const location = window.StockTrackerLocations?.getCurrent();
+    if (!p || !location) return;
+
+    const heading = $("locationPageTitle");
+    if (heading) heading.textContent = "Stock Location";
+    document.title = "Stock Location | StockTracker";
+    document.querySelectorAll(".action-card").forEach(link => {
+      const url = new URL(link.href, window.location.origin);
+      url.searchParams.set("location", location.slug);
+      link.href = url.pathname + url.search;
+    });
+
+    const id2 = location.id;
+    const actions = [
+      ["viewAction", "view_stock"],
+      ["addAction", "add_stock"],
+      ["withdrawAction", "withdraw_stock"],
+      ["historyAction", "view_history"]
+    ];
+
+    actions.forEach(([elementId, permission]) => {
+      const allowed = p.hasLocationPermission(permission, id2);
+
+      $(elementId).classList.toggle("hidden", !allowed);
+    });
+  }
+
+  async function refresh() {
+    const p = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations;
+    const stock = window.StockTrackerStock;
+
+    if (!p || !locations || !stock) {
+      message("The application has not finished loading.");
+      return;
+    }
+
+    const ok = await p.load();
+    if (!ok) {
+      message("Could not load your permissions. Please refresh.");
+      return;
+    }
+
+    await locations.load();
+    const selected = locations.getCurrent();
+
+    if (!selected) {
+      message("You do not currently have access to an active stock location.");
+      return;
+    }
+
+    $("locationSelector").value = selected.id;
+    applyPermissions();
+
+    await stock.load();
+
+    const items = stock.getAll();
+    $("totalProducts").textContent = items.length;
+    $("lowStock").textContent = stock.getLowStockItems().length;
+    $("totalUnits").textContent = stock.getTotalUnits();
+
+    const user = window.StockTrackerAuth.getCurrentUser();
+    $("welcomeText").textContent =
+      user?.full_name || user?.username || "Stock location";
+  }
+
+  window.addEventListener("stocktracker:authenticated", refresh);
+
+  window.addEventListener("stocktracker:permissionsloaded", () => {
+    applyPermissions();
+  });
+
+  window.addEventListener("stocktracker:locationchange", async () => {
+    applyPermissions();
+    await refreshStats();
+  });
+
+  async function refreshStats() {
+    await window.StockTrackerStock.load();
+    const stock = window.StockTrackerStock;
+    $("totalProducts").textContent = stock.getAll().length;
+    $("lowStock").textContent = stock.getLowStockItems().length;
+    $("totalUnits").textContent = stock.getTotalUnits();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("locationSelector").addEventListener("change", event => {
+      window.StockTrackerLocations.setCurrent(event.target.value);
+    });
+
+    if (window.StockTrackerAuth?.getCurrentUser()) refresh();
+  });
+})();
+</script>
+</body>
+</html>
