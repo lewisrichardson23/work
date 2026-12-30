@@ -29,7 +29,19 @@
 
   <main class="home-container">
 
-    <section id="authSection" class="panel auth home-auth">
+    <section
+      id="checkingSection"
+      class="panel auth home-auth"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div class="text-center">
+        <h2>StockTracker</h2>
+        <p>Checking your session...</p>
+      </div>
+    </section>
+
+    <section id="authSection" class="panel auth home-auth hidden">
 
       <div class="text-center">
         <h1 id="authTitle">Welcome back</h1>
