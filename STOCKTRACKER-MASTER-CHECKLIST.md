@@ -120,6 +120,16 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Remove/retire the broad manage_products permission from effective authorization after the three product-action permissions are in place. Update product UI visibility, Supabase functions/RLS and audit logging to use the specific action keys.
 - [ ] Preserve all other Level 2 defaults unless explicitly changed above. Verify role defaults, individual overrides, approval queues, and server-side denial/approval behaviour after implementation.
 
+### Product-change approval policy — confirmed 2026-12-30
+
+- [x] User confirmed that Level 2 Team Leaders may create products without approval by default.
+- [x] Level 2 product edits and deactivations require approval by default; the request must remain pending and the live product must not change until approved.
+- [x] Level 3 Head Chef/Deputy Manager and above may create, edit and deactivate products without approval by default. Level 3+ approvers can review product-change requests across FOH and BOH.
+- [x] Level 4 Manager and Level 5 Admin retain their existing higher authority; Manager/Admin product actions do not require approval.
+- [ ] Keep the three product permissions separate: Create products, Edit existing products, and Deactivate products. Each enabled permission exposes its own configurable Approval required setting; hide that setting while the permission is disabled. Preserve the existing Manager/Admin fixed-authority rule.
+- [ ] Enforce permissions and approval requirements inside database RPCs/RLS, not only in the browser. Do not apply pending edits/deactivations to live product rows until a permitted Level 3+ reviewer approves them. Prevent requesters approving their own requests and record submit/review outcomes in the management audit history.
+- [ ] Implement and test this policy before enabling the product form.
+
 ### Product workflow readiness audit — 2026-12-30
 
 - [x] Inspected the current Manage Products page and repository JavaScript. The page has disabled create-product inputs and button, placeholder product-list/category content, and no product-management JavaScript module or active create/edit/deactivate workflow.
