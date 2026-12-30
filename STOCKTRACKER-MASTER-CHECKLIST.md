@@ -3,9 +3,9 @@
 - [x] Move the site-wide System/Light/Dark theme selector to the top row of the right-hand navbar account stack.
 - [x] Place My Profile and Sign out directly beneath the theme selector on authenticated pages.
 - [x] Make the navbar account stack responsive so it wraps and resizes according to the available page width and the controls present on each page.
-- [x] Rename the shared location overview to stocktracker/all-locations.html; update homepage location tiles and the shared location navigation to use it.
-- [x] Keep the location selector on All Locations so each selected location shows its own stock summary and actions; pass the selected location slug through to the stock action pages.
-- [x] Redirect the old /locations/warehouse/ overview URL to all-locations.html so old bookmarks continue to work.
+- [x] Use the generic /stocktracker/locations/ route for all selected locations; the location identity is supplied only by the location query parameter.
+- [x] Keep the location selector on the generic Locations page so each selected location shows its own stock summary and actions; pass the selected location slug through to the stock action pages.
+- [x] Redirect the old /locations/warehouse/ overview URL to locations/ so old bookmarks continue to work.
 - [ ] Browser-test the navbar layout and All Locations route on iPhone and desktop, including location-specific action links.
 
 # Warehouse
