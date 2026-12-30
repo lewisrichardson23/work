@@ -96,7 +96,7 @@
     const counted = lines.filter(lineIsCounted).length;
     const percent = total ? Math.round(counted / total * 100) : 0;
     $("progressText").textContent = total
-      ? counted + " of " + total + " counted"
+      ? counted + " of " + total + " counted · " + percent + "%"
       : "No products";
     $("progressBar").style.width = percent + "%";
     $("reviewButton")?.setAttribute("aria-label", "Review stock check");
