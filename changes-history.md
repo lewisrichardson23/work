@@ -1,16 +1,8 @@
 ## 2026-12-30 (UK local time)
 
-- **20:50 — StockTracker release/versioning rule:** Agreed that every meaningful change must increment the shared application version by 0.01 (the current recorded version is V0.0.3, so the next change must use V0.0.4). Agreed that every page navigation must trigger a fresh version check, in addition to page-load and periodic checks, so update notifications are not dependent on waiting for the polling interval. Added this requirement to the master checklist; implementation and cross-browser verification remain outstanding.
+- **time not recorded — Homepage version label (V0.0.4):** Added a small version label directly below the StockTracker homepage heading. The label is populated from the same `version.json` manifest used by the site-wide update checker, so it reflects the newest published version without a separately maintained number. Incremented the shared manifest from V0.0.3 to V0.0.4 and updated the master checklist.
 
-- 20:50 — Documentation check: Re-fetched the root master checklist and changes history, confirmed the new versioning/navigation rule is recorded, and retained newest-first history ordering with changes bold and checks non-bold. No application code or version manifest was changed in this documentation-only update.
-
-- **time not recorded — StockTracker version V0.0.3:** Incremented the shared version manifest so devices that already acknowledged V0.0.2 are notified about the Stock Check location-loading fix.
-
-- time not recorded — Stock Check location loading verification: Confirmed four active locations exist in Supabase (Burger Van, Drinks Cupboard, Shack and Warehouse). Inspected the Stock Check initialisation path and identified an undeclared `initialising` variable in strict mode, which caused a ReferenceError before location loading could begin.
-
-- **time not recorded — Stock Check initialisation fix:** Declared the `initialising` guard in `assets/stocktracker/js/stock-check.js`, allowing the page's `begin()` function to run and continue to permission and location loading.
-
-- **time not recorded — Update version handling:** Persisted the installed StockTracker version after the user activates an update, so the banner does not reappear on every refresh. Restricted the service-worker scope to the StockTracker application path, compatible with GitHub Pages hosting.
+- time not recorded — Homepage version label code check: Confirmed the homepage contains the version-label target, the shared update checker populates it from the fetched manifest, and the label styling is small and muted. Live GitHub Pages and device rendering remain to be verified.
 
 # Changes History
 
