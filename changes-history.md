@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Site-wide responsive design requirement:** Agreed that every StockTracker page must automatically adapt to the available device viewport, with no fixed page/table minimum widths or other hard sizing limits that cause overflow. Wide tables must become readable mobile layouts rather than requiring horizontal scrolling. This applies across stock, location, Management, approvals, history, profile and home pages; implementation and cross-device testing remain outstanding.
+
+- time not recorded — Responsive-layout audit: Inspected all StockTracker HTML page paths and the shared `style.css`, `home.css` and `warehouse.css`. Found a shared 600px table minimum (including mobile), a 650px minimum in Approve Members, and fixed minimum widths/horizontal scrolling in the Permissions page. No files or live data were changed during this audit.
+
 - **time not recorded — Confirm Stock mobile table fix:** Updated `stocktracker/locations/warehouse/confirm-stock.html` and `assets/stocktracker/css/warehouse.css`. The count-entry and count-review tables now use dedicated responsive classes, fixed layout and no 600px minimum width; the Product column is 72%, the quantity column 28%, and quantity inputs shrink to fit mobile screens.
 
 - time not recorded — Confirm Stock layout diagnosis: Inspected the user's iPhone screenshot and the deployed page/CSS. Confirmed the screenshot was from Confirm Stock, while the earlier responsive fix targeted View Stock; the count page's generic table wrapper still inherited the 600px minimum table width. No Supabase data or schema was changed.
