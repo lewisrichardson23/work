@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Authentication visibility check: Compared the live homepage markup, authentication state transitions and shared CSS. Confirmed `showApp()` is intended to hide the checking panel, and the panel has a `.hidden` CSS rule; the user's report that homepage tiles appear while the checking message remains indicates the deployed browser may be retaining an older authentication script. No Supabase data or authentication rules were changed during this inspection.
+- **time not recorded — Authentication screen visibility hardening:** Updated `assets/stocktracker/js/auth.js` so section visibility also sets the native `hidden` property and `aria-hidden` state, and so a missing Supabase client exits the checking screen rather than leaving it displayed indefinitely. Updated `stocktracker/index.html` to version the authentication script URL (`?v=20261230-3`) so browsers request the corrected script instead of reusing a stale cached copy. Updated the master checklist. No authentication rules, credentials or Supabase data were changed.
+
+
 - time not recorded — Authentication restoration check: Re-fetched the updated authentication script and homepage HTML from GitHub and confirmed the neutral checking section is present, the login section is hidden in the initial markup, and the session-check path hides the login until authentication is resolved. Browser/device testing remains outstanding.
 
 - **time not recorded — Silent homepage session restoration:** Updated `assets/stocktracker/js/auth.js` and `stocktracker/index.html`. The homepage now starts with a neutral “Checking your session...” state while Supabase restores and validates the saved session. Approved, active signed-in users proceed directly to the homepage without seeing the login form; users without a valid session see the login form, while pending/rejected/inactive accounts retain the existing waiting flow. No authentication rules, credentials or Supabase data were changed.
