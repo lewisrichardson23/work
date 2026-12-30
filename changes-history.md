@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Generic location routing verification: Re-fetched the homepage, shared navigation, generic locations page and legacy route. Confirmed the homepage builds /work/stocktracker/locations/?location={slug}, shared navigation opens /work/stocktracker/locations/, the generic page displays the selected location name, and the legacy /locations/warehouse/ route redirects while preserving its query string. Confirmed the incorrect all-locations.html file has been removed. JavaScript and inline page scripts parse successfully. Live browser testing remains outstanding.
+
+- **time not recorded — Correct generic location URL:** Replaced the incorrect all-locations.html route with the generic stocktracker/locations/ page. All location tiles now use the same URL structure, with the actual location identified only by the query string (for example, /locations/?location=drinks-cupboard or /locations/?location=warehouse). The page title and heading now use the selected location's real name. Updated shared navigation, redirected the old /locations/warehouse/ overview while preserving its query string, removed the incorrect all-locations.html file, and corrected the master checklist.
+
 - time not recorded — Navbar and All Locations verification check: Re-fetched the homepage, shared navigation, All Locations page, legacy overview redirect, shared theme bootstrap and styles. Confirmed homepage location links and shared navigation point to all-locations.html, the old warehouse overview redirects while preserving the location query string, and the responsive navbar styles place the theme control above the profile/sign-out links. Live iPhone/desktop rendering remains to be tested.
 
 - **time not recorded — Navbar account layout:** Updated the shared navbar builder so the theme selector is the top row and My Profile and Sign out are directly beneath it. Added responsive sizing/wrapping so the account controls adapt to available width. The homepage account links only appear after authentication.
