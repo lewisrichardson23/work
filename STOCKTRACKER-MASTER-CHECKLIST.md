@@ -1,3 +1,10 @@
+### Stock Check location dropdown concurrency fix — 2026-12-30
+
+- [x] Ensure simultaneous location-load requests share and await the same in-flight Supabase request instead of returning a temporarily empty location list.
+- [x] Preserve the existing active-location query, permission filtering and selected-location behaviour.
+- [x] Increment the shared release version from V0.0.6 to V0.0.7.
+- [ ] Verify the live Stock Check starting-location dropdown displays all four locations for Admin and the permitted locations for staff roles.
+
 ### Homepage navbar position correction — 2026-12-30
 
 - [x] Restore the homepage header to the shared navbar's original horizontal flex layout.
