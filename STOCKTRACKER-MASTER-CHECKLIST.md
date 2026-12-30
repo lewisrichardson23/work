@@ -1,3 +1,10 @@
+### Homepage version label — 2026-12-30
+
+- [x] Display the published version directly below the small StockTracker homepage heading.
+- [x] Read the label from the same `version.json` manifest used by the update checker, rather than maintaining a separate hard-coded number.
+- [x] Increment the shared release version from V0.0.3 to V0.0.4 for this meaningful homepage change.
+- [ ] Verify the label and update banner against the live GitHub Pages deployment on iPhone and desktop.
+
 ### Versioning and navigation update checks — agreed 2026-12-30
 
 - [x] Establish the release rule: every meaningful StockTracker change must increment the shared version by 0.01 (for example, V0.0.3 to V0.0.4). Apply the increment as part of the same change, not later.
