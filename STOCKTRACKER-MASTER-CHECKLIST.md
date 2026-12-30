@@ -21,6 +21,14 @@
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
 
+### Authentication and homepage session restoration — 2026-12-30
+
+- [x] Keep the login and registration interface hidden while Supabase checks for a saved session.
+- [x] Show a neutral “Checking your session...” state during restoration instead of briefly displaying the login form.
+- [x] Send an authenticated, approved and active user directly to the homepage once the session and profile are validated.
+- [x] Show the login screen only when no valid session exists or the session cannot be restored; retain the existing waiting screen for pending, rejected or inactive accounts.
+- [ ] Browser-test first load, refresh, Home navigation, expired sessions, sign-out and pending/inactive accounts on iPhone and desktop.
+
 ### Shared location routing — 2026-12-30
 
 - [x] Use the existing shared location interface for every active location; do not require a separate GitHub Pages folder for each database location.
