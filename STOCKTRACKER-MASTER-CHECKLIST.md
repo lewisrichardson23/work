@@ -1,3 +1,11 @@
+### Cross-device update notification — 2026-12-30
+
+- [x] Add central StockTracker version file, initially V0.0.2.
+- [x] Add a slim update banner showing the installed and available versions.
+- [x] Add a version checker to all 21 StockTracker HTML pages.
+- [x] Add a service worker using network-first requests for current site assets and page content, with cache fallback for offline use.
+- [ ] Verify update detection, activation and reload across Safari, Chrome and other supported browsers/devices.
+
 ### Homepage tile vertical spacing — 2026-12-30
 
 - [x] Set a consistent 14px vertical gap between the Stock Check tile and the first location row.
