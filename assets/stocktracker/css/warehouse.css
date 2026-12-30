@@ -749,3 +749,54 @@ label,
     text-align: center;
   }
 }
+
+
+/* Confirm Stock: both entry and review tables must fit the phone viewport. */
+.count-table-wrap,
+.count-review-wrap {
+  overflow-x: hidden;
+}
+
+.count-table-wrap table,
+.count-review-wrap table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.count-table-wrap .count-entry-table th:first-child,
+.count-table-wrap .count-entry-table td:first-child {
+  width: 72%;
+}
+
+.count-table-wrap .count-entry-table th:last-child,
+.count-table-wrap .count-entry-table td:last-child {
+  width: 28%;
+}
+
+.count-table-wrap .count-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 6px;
+}
+
+.count-table-wrap th,
+.count-table-wrap td,
+.count-review-wrap th,
+.count-review-wrap td {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 700px) {
+  .count-table-wrap th,
+  .count-table-wrap td,
+  .count-review-wrap th,
+  .count-review-wrap td {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+}
