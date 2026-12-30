@@ -1,3 +1,9 @@
+### Homepage tile vertical spacing — 2026-12-30
+
+- [x] Set a consistent 14px vertical gap between the Stock Check tile and the first location row.
+- [x] Set a consistent 14px vertical gap between the final location row and My Profile.
+- [ ] Confirm the spacing visually on iPhone and desktop.
+
 ### Navbar theme control sizing — 2026-12-30
 
 - [x] Make the theme dropdown match the My Profile and Sign out navbar controls in width, height, alignment and visual sizing; hide the redundant visible Theme label while retaining its accessible select label.
