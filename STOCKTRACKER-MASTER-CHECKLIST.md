@@ -1,13 +1,15 @@
 ### Global Stock and product lifecycle — agreed 2026-12-30
 
-- [ ] Add a homepage Global Stock tile beside Stock Checks, using the same tile dimensions and styling as the location tiles.
-- [ ] Build Global Stock as the main cross-location stock view, showing only locations where the signed-in user has view permission.
-- [ ] Put product catalogue management in Global Stock, with permission-controlled add, edit and discontinue actions.
-- [ ] Make Management → Manage Products link to Global Stock instead of maintaining a separate product-management interface.
-- [x] Establish the product lifecycle rule: products must never be permanently deleted. Removing a product means changing its status to discontinued; retain the product record and its historical stock/count/movement references.
-- [ ] Ensure discontinued products are excluded from normal active-stock workflows and clearly identifiable in catalogue management; allow authorised users to view them where needed.
-- [ ] Use the existing secure product-change request/review RPCs and permission model; do not add direct browser table writes or bypass server-side approval/security.
-- [ ] Increment the shared version by 0.01 when the homepage and Global Stock implementation is committed, and retain the fresh version check on every page navigation.
+- [x] Add homepage Stock Checks and Global Stock tiles side by side, matching the location tile dimensions and styling.
+- [x] Build the Global Stock page with a cross-location stock table limited to locations the signed-in user can view; stock rows are fetched through the existing Supabase RLS policy.
+- [x] Add product search, category and active/discontinued filters, plus product and location/unit summary figures.
+- [x] Add permission-controlled product creation, editing and discontinuation controls using the existing secure submit_product_change RPC.
+- [x] Make Management → Manage Products link to Global Stock instead of maintaining a separate product-management interface.
+- [x] Establish and implement the product lifecycle rule: products must never be permanently deleted. Removing a product means changing its status to discontinued; retain the product record and its historical stock/count/movement references. No browser delete operation is present.
+- [x] Exclude discontinued products from the default active-stock catalogue view while retaining an All products / Discontinued filter for authorised users.
+- [x] Reuse the existing secure product-change request/review RPC and granular create_products/edit_products/deactivate_products permission model; no direct browser table writes or RLS bypass added.
+- [x] Increment the shared version from V0.0.7 to V0.0.8 and retain the shared version-check script on the new page.
+- [ ] Test the live Global Stock page on iPhone and other screen sizes; verify adding, editing and discontinuing products through the signed-in Admin account.
 
 ### Stock Check location dropdown concurrency fix — 2026-12-30
 
