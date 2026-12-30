@@ -80,6 +80,32 @@
     setHidden(card, !allowed);
   }
 
+  function renderGlobalStock() {
+    const card = el("globalStockCard");
+    if (!card) return;
+    const permissions = window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations?.getAll() || [];
+    const allowed = Boolean(
+      permissions && permissions.hasLoaded() &&
+      locations.some(location =>
+        location && location.is_active !== false &&
+        permissions.canAccessLocation(location.id)
+      )
+    );
+    setHidden(card, !allowed);
+  }
+
+  function renderHomeFeatures() {
+    renderHomeFeatures();
+    renderGlobalStock();
+    const wrapper = el("homeFeatureCards");
+    if (wrapper) {
+      const visible = [el("stockCheckCard"), el("globalStockCard")]
+        .some(card => card && !card.classList.contains("hidden"));
+      setHidden(wrapper, !visible);
+    }
+  }
+
   function renderManagement() {
     const card = el("managementCard");
     if (!card) return;
@@ -136,7 +162,7 @@
         await locations.load();
         renderLocations();
         renderManagement();
-        renderStockCheck();
+        renderHomeFeatures();
       } catch (error) {
         console.error("StockTracker homepage error:", error);
         showLocationMessage("Could not load your locations.");
@@ -153,11 +179,11 @@
     if (window.StockTrackerAuth?.isAuthenticated()) {
       renderLocations();
       renderManagement();
-      renderStockCheck();
+      renderHomeFeatures();
     }
   });
   window.addEventListener("stocktracker:locationchange", () => {
     renderLocations();
-    renderStockCheck();
+    renderHomeFeatures();
   });
 })();
