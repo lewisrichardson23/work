@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Confirm Stock mobile table fix:** Updated `stocktracker/locations/warehouse/confirm-stock.html` and `assets/stocktracker/css/warehouse.css`. The count-entry and count-review tables now use dedicated responsive classes, fixed layout and no 600px minimum width; the Product column is 72%, the quantity column 28%, and quantity inputs shrink to fit mobile screens.
+
+- time not recorded — Confirm Stock layout diagnosis: Inspected the user's iPhone screenshot and the deployed page/CSS. Confirmed the screenshot was from Confirm Stock, while the earlier responsive fix targeted View Stock; the count page's generic table wrapper still inherited the 600px minimum table width. No Supabase data or schema was changed.
+
 - **time not recorded — Current stock list responsive layout:** Updated `stocktracker/locations/warehouse/view-stock.html` and `assets/stocktracker/css/warehouse.css` so the current stock table fits the available mobile viewport, constrains the product-name column, wraps long product names and status badges, and removes the 600px minimum width for this table only.
 
 - time not recorded — Responsive stock-list code check: Re-fetched both deployed GitHub files and confirmed the stock page uses the dedicated responsive table classes and the stylesheet contains the fixed-layout, minimum-width and column-width rules. A visual check on the user's iPhone is still outstanding.
