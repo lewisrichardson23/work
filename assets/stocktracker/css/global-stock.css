@@ -1,0 +1,44 @@
+.global-stock-page{max-width:1180px}
+.global-stock-message{display:none;margin:0 0 16px;padding:13px 15px;border-radius:10px}
+.global-stock-message.info{display:block;background:var(--surface-2,#263449);color:var(--text-color,#fff)}
+.global-stock-message.success{display:block;background:#123c2d;color:#c8f5dc;border:1px solid #28744e}
+.global-stock-message.error{display:block;background:#3b1d25;color:#ffd1d5;border:1px solid #a52b39}
+.global-stock-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.global-stock-summary .stat-card{min-width:0}
+.global-stock-toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+.global-stock-toolbar .form-group{min-width:0;margin:0}
+.global-stock-toolbar input,.global-stock-toolbar select,.global-product-form-grid input,.global-product-form-grid select,.global-product-form-grid textarea{width:100%;box-sizing:border-box}
+.global-stock-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.global-product-editor[hidden]{display:none}
+.global-editor-heading,.global-table-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.global-editor-heading h2,.global-table-heading h2{margin:0 0 5px}
+.global-editor-heading p,.global-table-heading p{margin:0;color:var(--text-muted,#9ca3af)}
+.global-product-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:18px}
+.global-form-wide{grid-column:1/-1}
+.global-editor-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.global-stock-table-wrap{overflow-x:auto;margin-top:16px}
+.global-stock-table{width:100%;min-width:760px;border-collapse:collapse}
+.global-stock-table th,.global-stock-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border-color,#374151);vertical-align:top}
+.global-stock-table th{white-space:nowrap;font-size:13px}
+.global-stock-table td{font-size:14px}
+.global-quantity{white-space:nowrap;font-variant-numeric:tabular-nums}
+.global-product-description{display:block;margin-top:4px;color:var(--text-muted,#9ca3af);font-size:12px;white-space:normal;max-width:230px}
+.global-product-actions{min-width:150px;white-space:nowrap}
+.global-product-actions .btn{margin:2px}
+.btn.btn-small{padding:7px 10px;font-size:12px;min-height:34px}
+.global-status{display:inline-block;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:650}
+.global-status.active{background:#153d2d;color:#b8f2d1}
+.global-status.discontinued{background:#3c3030;color:#f2c6c6}
+.global-stock-footnote{margin:14px 0 0;color:var(--text-muted,#9ca3af);font-size:13px}
+@media(max-width:700px){
+ .global-stock-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .global-stock-summary .stat-card{padding:12px 9px}
+ .global-stock-summary .stat-card small{font-size:11px}
+ .global-stock-summary .stat-card strong{font-size:20px}
+ .global-stock-toolbar{grid-template-columns:1fr;gap:10px}
+ .global-product-form-grid{grid-template-columns:1fr}
+ .global-form-wide{grid-column:auto}
+ .global-editor-heading,.global-table-heading{align-items:flex-start}
+ .global-stock-actions{align-items:flex-start;flex-direction:column}
+ .global-stock-table{min-width:680px}
+}
