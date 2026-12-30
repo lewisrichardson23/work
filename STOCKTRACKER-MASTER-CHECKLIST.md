@@ -1,3 +1,12 @@
+### Homepage heading and navbar sizing correction — 2026-12-30
+
+- [x] Keep the homepage header as a block layout so the version line sits directly beneath StockTracker and cannot become a second flex/navbar item.
+- [x] Match the version text size and weight to the My Profile tile label.
+- [x] Remove the visible “Checking version…” placeholder; populate the line only after the shared manifest has loaded.
+- [x] Leave shared navbar and account-control sizing unchanged.
+- [x] Increment the shared version from V0.0.4 to V0.0.5.
+- [ ] Verify the live homepage header and navbar dimensions on iPhone and desktop.
+
 ### Homepage version label — 2026-12-30
 
 - [x] Display the published version directly below the small StockTracker homepage heading.
