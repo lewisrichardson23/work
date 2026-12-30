@@ -642,3 +642,10 @@ The Manager's permission settings must support finer-grained product actions and
 - 2026-12-29 (time not recorded): Read-only audit identified the `login-user` gateway configuration issue, confirmed `AUTH_BRIDGE_SECRET` and `RATE_LIMIT_SECRET` are active dependencies, and recorded database hardening items. No database objects or secrets changed.
 - 2026-12-29 (time not recorded): Changed `login-user` gateway configuration to `verify_jwt=false` without changing its source code; verified it is ACTIVE at version 11 with the new setting. Rechecked that `register-user` remains ACTIVE/version 9/`verify_jwt=false` and `change-pin` remains ACTIVE/version 2/`verify_jwt=true`.
 - 2026-12-29 (time not recorded): Created root `changes-history.md` and added the ongoing change-recording requirement to this checklist.
+
+
+## Current stock list mobile-width fix (2026-12-30)
+- ☑ Updated the current stock page table to use a fixed, responsive column layout within the available viewport.
+- ☑ Removed the 600px minimum table width for this stock table only; the product name column is constrained and long names wrap onto multiple lines.
+- ☑ Reduced mobile table cell spacing and allowed status badges to wrap.
+- ~ Outstanding: visually test the deployed page on an iPhone and confirm no horizontal scrolling remains at the user's screen width.
