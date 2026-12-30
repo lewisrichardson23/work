@@ -6,6 +6,11 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Final code and database verification: Re-fetched the homepage, Stock Check page, JavaScript/CSS, location page, legacy redirect and both documentation files. Parsed the committed `stock-check.js` and `home.js` source in the JavaScript runtime; both passed syntax parsing. Rechecked every `$()` element reference against the page markup and found no missing or duplicate IDs. Confirmed the homepage tile, location-change refresh, review button, progress percentage and legacy redirect are present. Supabase verification again confirmed three breakdown columns, one secure RPC, EXECUTE for `authenticated` only, and no pack/loose columns yet on `stock_levels`. No stock/count records were changed by these checks.
+
+- time not recorded — Public deployment check: Tried to open the homepage, new Stock Check URL and location page on GitHub Pages, but the web viewer could not access those URLs. Repository commits and database schema are verified; live GitHub Pages deployment and real-device behaviour are not confirmed yet.
+
+
 - time not recorded — Stock Check implementation verification: Re-fetched the homepage, dedicated Stock Check page, page JavaScript/CSS, legacy location page, redirect and project documentation. Confirmed the homepage renderer contains both Stock Check visibility calls; the Stock Check page has unique IDs for every JavaScript-referenced element, a location selector, review action and modal; the old location action is absent and its legacy URL redirects. A read-only Supabase check confirmed all three breakdown columns and the new RPC exist, with EXECUTE granted to `authenticated` and no `anon`/`PUBLIC` EXECUTE grant. Device/browser testing and end-to-end count submission remain outstanding.
 
 - time not recorded — JavaScript syntax-check limitation: Attempted to run `node --check` against the committed Stock Check script, but the execution container could not resolve `raw.githubusercontent.com`, so no parser result was available. A static HTML/JavaScript element-ID reference audit found no missing or duplicate IDs; this does not replace a browser runtime test.
