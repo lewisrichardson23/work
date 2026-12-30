@@ -6,6 +6,8 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Final repository/documentation check: Re-fetched the homepage, Stock Check page, shared stylesheet/bootstrap, Stock Check JavaScript and both root documents. Confirmed the homepage Stock Check tile and renderer remain present, shared theme assets are included through the common files, both JavaScript files parse successfully, the setup and counting tag dropdowns are present, and changes-history remains newest-first with bold change entries and normal check entries. No live browser test was possible from the web viewer.
+
 - time not recorded — Deployment check: Tried to open the public Stock Check URL through the available web viewer, but GitHub Pages was not accessible from that viewer. The repository and Supabase changes are committed and database checks pass; the live website deployment and iPhone rendering remain unverified.
 
 - time not recorded — Final verification check: Re-fetched the revised Stock Check JavaScript and HTML from GitHub and parsed the JavaScript successfully. Checked every statically referenced element ID; no missing or duplicate IDs were found. Queried Supabase and confirmed authenticated SELECT on stock_count_lines, RLS enabled on all three new session tables, all four session RPCs executable by authenticated only (zero PUBLIC/anon EXECUTE grants), and the seeded tag catalogue contains 7 tags with 28 product/location tag associations. These checks do not replace live browser and account-level end-to-end testing.
