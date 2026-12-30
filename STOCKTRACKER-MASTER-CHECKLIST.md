@@ -16,8 +16,8 @@
 - Deployed `create-test-accounts` as an Admin-only Edge Function (ACTIVE v2, JWT verification ON) and added an Admin-only Test Accounts page under Management. The ten test profiles have now been created through the Admin session; the user supplied all ten one-time PINs. Database verification confirms each profile's role, department, approval status, active status and presence of a PIN credential record. The PINs are not stored in this repository.
 - Keep this checklist updated whenever a task is completed, a new requirement is agreed, or priorities change. Do not mark work complete until implemented and verified.
 - The permission foundation and server-side approval workflow were applied to Supabase on 2026-12-29. Manager Permission Settings and Stock Approvals pages were added; actual iPhone/browser UI testing remains outstanding.
-- New permission refinement requirements were agreed on 2026-12-29: split product create/edit/deactivate rights, enable Level 2 registration approval, and expose conditional approval settings for every enabled permission. These refinements are documented as outstanding and have not yet been implemented.
-- Live product-security audit (2026-12-30): `products`, `categories` and `product_locations` still use the broad `manage_products` policy; authenticated clients retain direct INSERT/UPDATE/DELETE grants on the product and product-location tables. The category table also has direct writes governed by the same broad permission. The replacement must secure all three related write surfaces together, not just the products table. Use narrowly authorised server-side request/review functions, retain safe product reads and product-location reads, and ensure pending edits/deactivations do not mutate live data. No live schema or permission changes have been made yet.
+- Product permission refinements agreed on 2026-12-29 were implemented in the live database on 2026-12-30. The former broad `manage_products` permission is retired; separate Create, Edit and Deactivate permissions now exist with the agreed Level 2 and Level 3+ defaults. The product page and Manager permission UI still need implementation and testing.
+- Product security migration `product_change_approval_security` applied to Supabase on 2026-12-30. It adds product metadata fields, a global stock-tag catalogue and per-location product-tag association table, a product-change request queue, and secured submission/review RPCs. Authenticated direct INSERT/UPDATE/DELETE access has been removed from `products`, `categories` and `product_locations`; safe reads remain. The application must use the new RPCs for product changes. Product-location assignment/tag write RPCs and the Manage Products UI are still outstanding.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
 
@@ -109,37 +109,23 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [x] Manager Permission Settings provides role defaults, individual overrides, location overrides and department approval overrides. Changes take effect without editing website code.
 - [~] GitHub Pages code is committed, but the new Manager/approval pages and full workflows still require manual iPhone/browser testing.
 
-### Requested permission refinements — agreed design (2026-12-29; implementation outstanding)
+### Product management database foundation — applied 2026-12-30
 
-The Manager's permission settings must support finer-grained product actions and approval requirements for every enabled permission.
-
-- [ ] Enable **Approve registrations** by default for Level 2 Team Leaders, retaining their existing department scope.
-- [ ] Replace the single **Manage products** permission with three independent permissions: **Create products**, **Edit existing products**, and **Deactivate products**.
-- [ ] Level 2 defaults: Create products enabled without approval; Edit existing products enabled but requiring approval; Deactivate products enabled but requiring approval. A request must not change the live product until an authorised reviewer approves it.
-- [ ] Every permission node must support an **Approval required** setting. Show that setting only while the corresponding permission is enabled; hide it when the permission is disabled. Apply the same conditional display to role defaults and individual permission overrides.
-- [ ] Make approval requirements configurable for all enabled permission nodes, rather than limiting the control to the current small subset. Ensure any permission that can change data is enforced by a real server-side request/review workflow; a frontend checkbox alone is not sufficient.
-- [ ] Remove/retire the broad manage_products permission from effective authorization after the three product-action permissions are in place. Update product UI visibility, Supabase functions/RLS and audit logging to use the specific action keys.
-- [ ] Preserve all other Level 2 defaults unless explicitly changed above. Verify role defaults, individual overrides, approval queues, and server-side denial/approval behaviour after implementation.
-
-### Product-change approval policy — confirmed 2026-12-30
-
-- [x] User confirmed that Level 2 Team Leaders may create products without approval by default.
-- [x] Level 2 product edits and deactivations require approval by default; the request must remain pending and the live product must not change until approved.
-- [x] Level 3 Head Chef/Deputy Manager and above may create, edit and deactivate products without approval by default. Level 3+ approvers can review product-change requests across FOH and BOH.
-- [x] Level 4 Manager and Level 5 Admin retain their existing higher authority; Manager/Admin product actions do not require approval.
-- [ ] Keep the three product permissions separate: Create products, Edit existing products, and Deactivate products. Each enabled permission exposes its own configurable Approval required setting; hide that setting while the permission is disabled. Preserve the existing Manager/Admin fixed-authority rule.
-- [ ] Enforce permissions and approval requirements inside database RPCs/RLS, not only in the browser. Do not apply pending edits/deactivations to live product rows until a permitted Level 3+ reviewer approves them. Prevent requesters approving their own requests and record submit/review outcomes in the management audit history.
-- [ ] Implement and test this policy before enabling the product form.
-
-### Product workflow readiness audit — 2026-12-30
-
-- [x] Inspected the current Manage Products page and repository JavaScript. The page has disabled create-product inputs and button, placeholder product-list/category content, and no product-management JavaScript module or active create/edit/deactivate workflow.
-- [x] Inspected the live Supabase product schema. The current `products` table contains only the legacy fields (name, SKU, category_id, unit, minimum_stock, active, group_type and group_value, plus IDs/timestamps); it does not yet contain the agreed brand, description, container type, pack size/unit or created_by fields.
-- [x] Confirmed `product_locations` currently stores only product/location assignment and active status. No tag catalogue or product-location tag assignment tables currently exist.
-- [x] Confirmed current product/category RLS policies and role defaults still use the broad `manage_products` permission. The permission catalogue currently has only `manage_products` for product management; the agreed separate create/edit/deactivate permissions and approval settings are not implemented.
-- [x] Confirmed no product-specific pending-change/approval workflow was found in the inspected schema. Existing stock-action approvals cannot safely be reused for product changes without a separate design.
-- [ ] Before implementation, design and test the complete product-change approval flow and migration plan. Then implement the new product schema, permission catalogue/defaults, server-side RPC/RLS enforcement and audit records before wiring the Create/Edit/Deactivate UI. Preserve existing product IDs, stock rows, movements and test data throughout migration.
-- [ ] Once the product workflow is operational, add barcode camera capture and duplicate checks, then attach the optional Open Food Facts lookup proxy and user-controlled suggestion panel. Sample API response testing can precede the physical camera test.
+- [x] Retired the broad `manage_products` permission and added independent `create_products`, `edit_products` and `deactivate_products` permissions, each supporting a configurable approval requirement.
+- [x] Seeded Level 1 Staff with all three product permissions disabled.
+- [x] Seeded Level 2 Team Leaders with Create enabled without approval; Edit and Deactivate enabled with approval required.
+- [x] Seeded Level 3 Head Chef and Deputy Manager with all three permissions enabled without approval. Manager/Admin retain their fixed higher authority.
+- [x] Added product metadata fields: brand, description, controlled container type, optional pack size/unit, created_by and updated_by. Existing product fields and stock relationships were retained.
+- [x] Added a global stock-tag catalogue and product/location/tag association table. Brand names are automatically added to the global tag catalogue when a product is created or its brand is supplied during an edit.
+- [x] Added `product_change_requests` with requester, action, proposed payload, product version snapshot, status and reviewer details.
+- [x] Added server-side `submit_product_change` and `review_product_change` RPCs. Pending edits/deactivations do not change live product rows; Level 3+ can review requests across FOH/BOH; self-approval is blocked; stale product versions are rejected; submissions and decisions are logged to backend management/audit history.
+- [x] Removed authenticated direct INSERT/UPDATE/DELETE/TRUNCATE privileges and legacy write policies from `products`, `categories` and `product_locations`. Existing safe SELECT access remains. The internal product-change helper is in a non-exposed schema; public RPC execution is explicitly limited to authenticated users and checks the current user and effective permission.
+- [x] Verified the migration using a rollback-only transaction before applying it. After application, verified permission catalogue/defaults, removal of the legacy permission, RLS on the request queue, read-only direct table grants, and RPC EXECUTE grants (authenticated only; anon/PUBLIC denied).
+- [x] Ran rollback-only workflow tests using existing approved test profiles: Manager create applied immediately; Level 2 edit entered the approval queue without changing the live product; Level 3 review applied the edit. Temporary test product/tag/request/audit changes were rolled back. Existing six TEST products remain unchanged.
+- [ ] Add secured RPCs for assigning/removing products at locations and managing product-location tags. The existing Add Stock page only reads product-location assignments; it does not write them. Direct assignment writes are now intentionally blocked until a secure replacement is available.
+- [ ] Build the working Manage Products page (create, search, edit, deactivate, categories and pending approvals) against the new RPCs. The current page remains a placeholder; do not enable direct table writes from the browser.
+- [ ] Update Manager Permission Settings UI to display the three new product permissions and show each Approval required setting only while its permission is enabled.
+- [ ] Test the full workflow in the browser with Level 1, Level 2, Level 3, Manager and Admin accounts, including cross-department review, duplicate SKU/barcode, stale edits, rejection and inactive products.
 
 ### Global product catalogue and location-specific tags — agreed design (2026-12-29; implementation outstanding)
 
