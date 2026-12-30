@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Temporary test data seeded:** Created three temporary active locations (Drinks Cupboard, Burger Van and Shack), with department set to `both` and all location action toggles enabled for testing. Created six dummy products named with the `TEST - ` prefix and SKUs `TEST-DRINK-001` to `TEST-DRINK-006`, assigned them across the three locations (14 assignments), and populated 14 non-zero stock balances. This data is temporary and must be removed before go-live; the existing Warehouse location was not changed.
+
+- time not recorded — Test-data verification check: Queried the live database after seeding and confirmed all six TEST products appear in the intended locations with 14 active assignments and 14 stock balances. No unrelated products or locations were included in the test-data query.
+
 - time not recorded — Read-only Supabase test-data preparation check: Inspected live locations, products, product-location assignments, categories and relevant table columns before preparing temporary test data. Confirmed only the `Warehouse` location currently exists; `Drinks Cupboard`, `Burger Van` and `Shack` are not present, and the products, product-location assignments and categories tables are empty. No rows were inserted or changed.
 
 - **00:53 — Count-entry page privacy and validation:** Updated `stocktracker/locations/warehouse/confirm-stock.html` to remove existing stock and variance from the counter's table and review screen, require an explicit quantity for every product, accept zero as an entered value, keep blanks incomplete, save all entries before review/submission, and display products A–Z. The page no longer requests `expected_quantity`.
