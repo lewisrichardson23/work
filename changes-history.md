@@ -1,5 +1,9 @@
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Stock Check location loading verification: Confirmed four active locations exist in Supabase (Burger Van, Drinks Cupboard, Shack and Warehouse). Inspected the Stock Check initialisation path and identified an undeclared `initialising` variable in strict mode, which caused a ReferenceError before location loading could begin.
+
+- **time not recorded — Stock Check initialisation fix:** Declared the `initialising` guard in `assets/stocktracker/js/stock-check.js`, allowing the page's `begin()` function to run and continue to permission and location loading.
+
 - **time not recorded — Update version handling:** Persisted the installed StockTracker version after the user activates an update, so the banner does not reappear on every refresh. Restricted the service-worker scope to the StockTracker application path, compatible with GitHub Pages hosting.
 
 # Changes History
