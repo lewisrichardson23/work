@@ -126,7 +126,7 @@
   }
 
   function goToWarehouse() {
-    return goTo("/work/stocktracker/locations/warehouse/");
+    return goTo("/work/stocktracker/all-locations.html");
   }
 
   function goToManagement() {
