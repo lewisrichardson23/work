@@ -48,7 +48,7 @@
       selector.appendChild(option);
     });
 
-    selector.disabled = locations.length < 2;
+    selector.disabled = locations.length === 0;
     if (current && locations.some(location => location.id === current.id)) {
       selector.value = current.id;
     } else if (locations[0]) {
@@ -428,6 +428,22 @@
     }
   }
 
+  async function waitForLocationList(locations) {
+    if (locations.getAll().length) return;
+    await new Promise(resolve => {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener("stocktracker:locationchange", finish);
+        window.clearTimeout(timer);
+        resolve();
+      };
+      const timer = window.setTimeout(finish, 8000);
+      window.addEventListener("stocktracker:locationchange", finish);
+    });
+  }
+
   async function initialisePage() {
     if (initialising) return;
     initialising = true;
@@ -441,6 +457,9 @@
       if (!await permissions.load()) throw new Error("Could not load your permissions.");
       suppressLocationEvent = true;
       await locations.load();
+      await waitForLocationList(locations);
+      suppressLocationEvent = false;
+
       const allowed = renderLocationOptions();
       const current = locations.getCurrent();
 
@@ -448,13 +467,15 @@
         $("productList").innerHTML = '<div class="stock-check-empty">You do not have access to any locations where you can take a stock count.</div>';
         $("progressText").textContent = "No available locations";
         $("reviewButton").disabled = true;
+        $("draftStatus").textContent = "";
         return;
       }
 
       if (!current || !allowed.some(location => location.id === current.id)) {
+        suppressLocationEvent = true;
         locations.setCurrent(allowed[0].id);
+        suppressLocationEvent = false;
       }
-      suppressLocationEvent = false;
       await loadLocationDraft();
     } catch (error) {
       suppressLocationEvent = false;
