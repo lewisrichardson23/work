@@ -321,3 +321,10 @@ html[data-theme="light"] .stock-check-modal-close{background:#e2e8f0!important;c
  header.st-app-nav .st-nav-account{margin-left:auto}
  header.home-header{flex-wrap:wrap}
 }
+
+/* StockTracker cross-device update notice */
+#st-update-banner{box-sizing:border-box;width:100%;min-height:34px;padding:7px 12px;margin:0 0 10px;border:0;border-radius:0 0 8px 8px;background:#e8f1ff;color:#173b68;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:inherit;font-size:12px;line-height:1.35;text-align:center;cursor:pointer}
+#st-update-banner .st-update-banner-copy{font-weight:400}
+#st-update-banner .st-update-banner-action{font-weight:700;text-decoration:underline;white-space:nowrap}
+#st-update-banner:disabled{opacity:.75;cursor:wait}
+@media(prefers-color-scheme:dark){#st-update-banner{background:#203650;color:#e5f1ff}}
