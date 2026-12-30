@@ -125,7 +125,13 @@ async function saveCount(){
   activeLine.full_packs_counted=full;activeLine.loose_quantity_counted=loose;activeLine.pack_size_used=size;activeLine.counted_quantity=full*(size||0)+loose;
   closeModal();renderProducts();message("Count saved.","success");
  }catch(e){message(e.message||"Could not save this count.","error");}
- finally{saving=false;$("confirmCountButton").textContent="Confirm";total();}
+ finally{
+  saving=false;
+  $("confirmCountButton").textContent="Confirm";
+  total();
+  // Re-evaluate location completion after the save lock is released.
+  renderProgress();
+ }
 }
 async function completeLocation(){
  if(saving)return;saving=true;$("completeLocationButton").disabled=true;
