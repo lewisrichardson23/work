@@ -6,6 +6,7 @@
 (function () {
   "use strict";
 
+  const STORAGE_KEY = "stocktracker.selectedLocationSlug";
   let locations = [];
   let activeLocation = null;
   let loading = false;
@@ -35,14 +36,34 @@
   function canAccess(locationId) {
     const user = getCurrentUser();
     const permissions = getPermissions();
-    if (!user || !permissions?.hasLoaded()) return false;
-    return permissions.canAccessLocation(locationId);
+    return Boolean(user && permissions?.hasLoaded() &&
+      permissions.canAccessLocation(locationId));
   }
 
   function notifyLocationChange(location) {
     window.dispatchEvent(new CustomEvent("stocktracker:locationchange", {
       detail: { location, locationId: location?.id || null }
     }));
+  }
+
+  function getRequestedSlug() {
+    try {
+      return new URLSearchParams(window.location.search).get("location")?.trim() || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function getStoredSlug() {
+    try { return localStorage.getItem(STORAGE_KEY) || ""; }
+    catch (_) { return ""; }
+  }
+
+  function storeSlug(slug) {
+    try {
+      if (slug) localStorage.setItem(STORAGE_KEY, slug);
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
   }
 
   function setActiveLocation(locationId) {
@@ -55,7 +76,9 @@
       showMessage("You do not have permission to access this location.", "error");
       return false;
     }
+
     activeLocation = selected;
+    storeSlug(selected.slug);
     const selector = getElement("locationSelector");
     if (selector) selector.value = selected.id;
     notifyLocationChange(selected);
@@ -84,6 +107,7 @@
     }
     if (loading) return getLocations();
     loading = true;
+
     try {
       const { data, error } = await db
         .from("locations")
@@ -102,14 +126,31 @@
       }
 
       locations = (data || []).filter(location => canAccess(location.id));
-      if (activeLocation && !locations.some(location => location.id === activeLocation.id)) {
-        activeLocation = null;
-      }
-      if (!activeLocation && locations.length > 0) {
-        activeLocation = locations[0];
-      }
+      const requestedSlug = getRequestedSlug();
+      const storedSlug = getStoredSlug();
+      const requestedLocation = requestedSlug
+        ? locations.find(location => location.slug === requestedSlug)
+        : null;
+      const storedLocation = storedSlug
+        ? locations.find(location => location.slug === storedSlug)
+        : null;
+
+      // Explicit homepage selection takes priority; otherwise preserve the
+      // user's last permitted location when moving between action pages.
+      const selected = requestedLocation || storedLocation ||
+        (activeLocation && locations.find(location => location.id === activeLocation.id)) ||
+        locations[0] || null;
+
+      activeLocation = selected;
+      if (selected) storeSlug(selected.slug);
+      else storeSlug("");
+
       renderLocationSelector();
       if (activeLocation) notifyLocationChange(activeLocation);
+
+      if (requestedSlug && !requestedLocation) {
+        showMessage("That location is unavailable or you do not have permission to access it. Showing your default location.", "error");
+      }
       return getLocations();
 
     } catch (error) {
