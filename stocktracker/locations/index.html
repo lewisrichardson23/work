@@ -91,8 +91,8 @@
     if (!p || !location) return;
 
     const heading = $("locationPageTitle");
-    if (heading) heading.textContent = "Stock Location";
-    document.title = "Stock Location | StockTracker";
+    if (heading) heading.textContent = location.name;
+    document.title = location.name + " | StockTracker";
     document.querySelectorAll(".action-card").forEach(link => {
       const url = new URL(link.href, window.location.origin);
       url.searchParams.set("location", location.slug);
