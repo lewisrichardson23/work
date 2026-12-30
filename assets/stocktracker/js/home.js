@@ -1,4 +1,3 @@
-
 /* =====================================
    STOCKTRACKER HOMEPAGE
    File: assets/stocktracker/js/home.js
@@ -8,93 +7,59 @@
   "use strict";
 
   const BASE = "/work/stocktracker/";
+  const SHARED_LOCATION_PAGE = BASE + "locations/warehouse/";
 
   let refreshPromise = null;
 
-  function el(id) {
-    return document.getElementById(id);
-  }
+  function el(id) { return document.getElementById(id); }
 
   function escapeHTML(value) {
-    return String(value ?? "").replace(
-      /[&<>"']/g,
-      character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[character]
-    );
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
   }
 
   function setHidden(element, hidden) {
     if (!element) return;
-
     element.classList.toggle("hidden", hidden);
     element.classList.toggle("home-hidden", hidden);
   }
 
   function showLocationMessage(message) {
     const target = el("locationCards");
-
     if (!target) return;
-
-    target.innerHTML = `
-      <div class="home-empty">
-        ${escapeHTML(message)}
-      </div>
-    `;
+    target.innerHTML = `<div class="home-empty">${escapeHTML(message)}</div>`;
   }
 
   function renderLocations() {
     const target = el("locationCards");
-
     if (!target) return;
-
-    const locations =
-      window.StockTrackerLocations?.getAll() || [];
-
-    const permissions =
-      window.StockTrackerPermissions;
+    const locations = window.StockTrackerLocations?.getAll() || [];
+    const permissions = window.StockTrackerPermissions;
 
     if (!permissions || !permissions.hasLoaded()) {
       showLocationMessage("Loading locations...");
       return;
     }
 
-    const accessibleLocations = locations.filter(location => {
-      if (!location || !location.id || !location.slug) {
-        return false;
-      }
-
-      if (location.is_active === false) {
-        return false;
-      }
-
-      return permissions.canAccessLocation(location.id);
-    });
+    const accessibleLocations = locations.filter(location =>
+      location && location.id && location.slug &&
+      location.is_active !== false &&
+      permissions.canAccessLocation(location.id)
+    );
 
     if (!accessibleLocations.length) {
-      showLocationMessage(
-        "No locations are currently available."
-      );
+      showLocationMessage("No locations are currently available.");
       return;
     }
 
     target.innerHTML = accessibleLocations.map(location => {
       const slug = encodeURIComponent(location.slug);
-
       return `
-        <a
-          class="home-tile"
-          href="${BASE}locations/${slug}/"
-        >
+        <a class="home-tile"
+           href="${SHARED_LOCATION_PAGE}?location=${slug}">
           <span class="home-tile-icon">📦</span>
-
-          <span class="home-tile-name">
-            ${escapeHTML(location.name)}
-          </span>
+          <span class="home-tile-name">${escapeHTML(location.name)}</span>
         </a>
       `;
     }).join("");
@@ -102,158 +67,77 @@
 
   function renderManagement() {
     const card = el("managementCard");
-
     if (!card) return;
-
-    const permissions =
-      window.StockTrackerPermissions;
-
+    const permissions = window.StockTrackerPermissions;
     const allowed = Boolean(
-      permissions &&
-      permissions.hasLoaded() &&
+      permissions && permissions.hasLoaded() &&
       permissions.canViewManagement()
     );
-
     setHidden(card, !allowed);
   }
 
   function waitForPermissions() {
-    const permissions =
-      window.StockTrackerPermissions;
-
-    if (!permissions) {
-      return Promise.resolve(false);
-    }
-
-    if (permissions.hasLoaded()) {
-      return Promise.resolve(true);
-    }
+    const permissions = window.StockTrackerPermissions;
+    if (!permissions) return Promise.resolve(false);
+    if (permissions.hasLoaded()) return Promise.resolve(true);
 
     return new Promise(resolve => {
       let finished = false;
       let timeout;
-
       function finish(result) {
         if (finished) return;
-
         finished = true;
-
-        window.removeEventListener(
-          "stocktracker:permissionsloaded",
-          onLoaded
-        );
-
+        window.removeEventListener("stocktracker:permissionsloaded", onLoaded);
         clearTimeout(timeout);
-
         resolve(result);
       }
-
-      function onLoaded() {
-        finish(permissions.hasLoaded());
-      }
-
-      window.addEventListener(
-        "stocktracker:permissionsloaded",
-        onLoaded
-      );
-
-      timeout = setTimeout(() => {
-        finish(permissions.hasLoaded());
-      }, 12000);
-
-      if (permissions.hasLoaded()) {
-        finish(true);
-      }
+      function onLoaded() { finish(permissions.hasLoaded()); }
+      window.addEventListener("stocktracker:permissionsloaded", onLoaded);
+      timeout = setTimeout(() => finish(permissions.hasLoaded()), 12000);
+      if (permissions.hasLoaded()) finish(true);
     });
   }
 
   async function refreshDashboard() {
-    if (refreshPromise) {
-      return refreshPromise;
-    }
+    if (refreshPromise) return refreshPromise;
 
     refreshPromise = (async function () {
-      const permissions =
-        window.StockTrackerPermissions;
-
-      const locations =
-        window.StockTrackerLocations;
-
+      const permissions = window.StockTrackerPermissions;
+      const locations = window.StockTrackerLocations;
       if (!permissions || !locations) {
-        showLocationMessage(
-          "Could not load the application."
-        );
+        showLocationMessage("Could not load the application.");
         return;
       }
 
       showLocationMessage("Loading locations...");
-
-      const permissionsReady =
-        await waitForPermissions();
-
+      const permissionsReady = await waitForPermissions();
       if (!permissionsReady) {
-        showLocationMessage(
-          "Could not load your locations. Please refresh."
-        );
-
+        showLocationMessage("Could not load your locations. Please refresh.");
         setHidden(el("managementCard"), true);
         return;
       }
 
       try {
         await locations.load();
-
         renderLocations();
         renderManagement();
-
       } catch (error) {
-        console.error(
-          "StockTracker homepage error:",
-          error
-        );
-
-        showLocationMessage(
-          "Could not load your locations."
-        );
+        console.error("StockTracker homepage error:", error);
+        showLocationMessage("Could not load your locations.");
       }
     })();
 
-    try {
-      await refreshPromise;
-    } finally {
-      refreshPromise = null;
-    }
+    try { await refreshPromise; }
+    finally { refreshPromise = null; }
   }
 
   window.refreshDashboard = refreshDashboard;
-
-  // Successful login.
-  window.addEventListener(
-    "stocktracker:authenticated",
-    () => {
-      refreshDashboard();
-    }
-  );
-
-  // Permissions have loaded.
-  window.addEventListener(
-    "stocktracker:permissionsloaded",
-    () => {
-      if (
-        window.StockTrackerAuth?.isAuthenticated()
-      ) {
-        renderLocations();
-        renderManagement();
-      }
-    }
-  );
-
-  // Location changes.
-  window.addEventListener(
-    "stocktracker:locationchange",
-    () => {
+  window.addEventListener("stocktracker:authenticated", refreshDashboard);
+  window.addEventListener("stocktracker:permissionsloaded", () => {
+    if (window.StockTrackerAuth?.isAuthenticated()) {
       renderLocations();
+      renderManagement();
     }
-  );
-
+  });
+  window.addEventListener("stocktracker:locationchange", renderLocations);
 })();
