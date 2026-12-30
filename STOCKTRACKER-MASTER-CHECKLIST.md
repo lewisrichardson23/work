@@ -109,7 +109,7 @@ The Manager's permission settings must support finer-grained product actions and
 
 ### Guided multi-location stock-count sessions — agreed design (2026-12-29; implementation outstanding)
 
-- [ ] On the count screen, provide both a product search bar and an additional filter (using the shared tags) so the user can narrow the count to a product group such as Coca-Cola and count those products first.
+- [ ] Lock the product set when the count session starts. Search and tag filters are temporary views of that fixed set: filtering to 5 Coca-Cola products out of 20 must leave overall progress at 5/20 until the filter is cleared and the remaining products are completed. Filtering must never remove products from the session or alter its total.
 - [ ] In the count summary, provide one selector with the individual counted locations and **Total**. Show exactly one selected view at a time: selecting Burger Van displays only the products and quantities counted at Burger Van; switching to Drinks Cupboard replaces that view with only Drinks Cupboard's results; Total displays the combined figures. Do not show multiple locations side-by-side or mixed together in an individual-location view.
 - [ ] Save each product's **full-pack quantity** and **loose-container quantity** as distinct values, and additionally calculate/store or expose their derived total individual-container count. Never collapse the breakdown into only a total: for example, 3 full packs must remain visibly 3 full packs, not be represented as 72 loose bottles or otherwise lose the pack count.
 - [ ] Treat durability of saved count data as a critical requirement. Persist each confirmed product count immediately to the server and acknowledge it as saved only after the server confirms the write. Also keep a durable local draft/queued-write copy (for example, IndexedDB) so unsynchronised work can be recovered and retried after a browser close, phone restart, timeout or connection loss. Restore the session and each product's last confirmed quantities on reopening; clearly distinguish saved/synchronised data from unsent or retrying data. Use idempotent writes and conflict-safe reconciliation so retries cannot duplicate or overwrite newer counts. Do not rely on in-memory page state or a still-open tab as the only copy.
@@ -120,17 +120,33 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] For each selected location, provide product search and a **Left to check** list containing the selected products relevant to that location.
 - [ ] Display all product lists in alphabetical order by product name (A–Z), including the count-to-do list and each location's summary/results. Apply the ordering consistently when searching or filtering, without changing the underlying count data. Show progress such as **3 / 12 products confirmed for Drinks Cupboard**.
 - [ ] Selecting a product opens a focused modal/overlay above a dimmed page. The overlay follows the active light/dark theme and displays product name, container type, pack size, full-pack quantity input and loose-container quantity input.
-- [ ] Require an explicit quantity for every product, including zero. Zero means the user has checked and confirmed that no stock is present; an unentered quantity remains incomplete.
+- [ ] Require an explicit quantity for every selected product before allowing the user to move on. An explicitly entered zero is a completed count; a blank field is not a quantity and must never be silently converted to zero.
 - [ ] After entering pack and loose quantities, show a confirmation step with the entered breakdown and calculated total loose-container count. On confirmation, mark the product complete, remove it from **Left to check**, update progress and return to the list.
 - [ ] Once all products for a location are confirmed, offer a **Next location** selector containing the other eligible locations. Repeat the same count workflow for each selected location.
-- [ ] When all chosen locations are complete, provide **View summary then submit**. The summary must support selecting each counted location or an overall total, filtering by tags, and searching products. Show product name, full packs, loose containers and total individual containers for each location, plus a combined total across locations.
+- [ ] When all chosen locations are complete, provide **View summary then submit**. The summary must support selecting each counted location or an overall total, filtering by tags, and searching products. Show product name, full packs, loose containers and total individual containers for each location, plus a combined total across locations. Filters are temporary and do not change the locked session product set or progress total. Do not add a zero-stock filter or missing-items summary.
 - [ ] Do not show existing/on-hand stock quantities to the person performing the count during product entry or the ordinary count summary. Approvers may see the existing quantity, submitted quantity and resulting difference in their review summary.
 - [ ] Require a final submit action at the bottom of the review summary, followed by a separate confirmation prompt before submission.
-- [ ] If the user requires approval, submit the complete count session into the authorised approval workflow; do not change live stock until approved. The approver's summary includes current stock, counted stock and the difference.
+- [ ] If the user requires approval, submit the complete count session into the authorised approval workflow; do not change live stock until approved. The approver's summary includes current stock, counted stock and the difference. The original submitter may amend a submitted count while it is awaiting approval; every amendment must be versioned/audited and the approver must clearly see that it changed since submission, including who changed what and when. Approval must apply the latest submitted revision.
 - [ ] If the user's effective permission allows submission without approval, apply the completed count through the authorised server-side workflow and show a results page listing stock changes by product (for example **Coke -12 units**, **Fanta +2 units**), without exposing the previous stock quantities during the count itself.
 - [ ] Preserve the stock snapshot/version used for comparison and detect concurrent stock changes between count start and submission/review. Do not silently calculate or apply a misleading variance if stock changed during the session; require a safe conflict/reconciliation path.
 - [ ] Keep multi-location count session progress and drafts recoverable if the user leaves the page or loses connection. Enforce all count and submit permissions server-side; frontend controls are not security boundaries.
 
+
+### Latest stock-count clarifications and live audit — 2026-12-30
+
+- [ ] Submitted counts awaiting approval remain editable by their original submitter. Every amendment must be captured as an immutable revision/event with the original value, new value, actor and timestamp. The approval card must visibly say **Changed since submission**, show the amendment history, and make the approver review the latest revision. Approved counts are locked; later corrections use the separately authorised correction/undo workflow.
+- [ ] The product set is fixed when a count session starts. Search/tag filters only narrow the visible list; they never remove products from the session or change the overall progress denominator. Example: 5 Coca-Cola products visible out of 20 total remains 5/20 until the filter is cleared and the remaining products are counted.
+- [ ] Do not build a missing-items summary or zero-stock filter. The guided workflow must require a confirmed quantity before moving on from each product. Blank is incomplete; an explicitly entered zero is a valid quantity and must not be auto-filled by the submit handler.
+- [ ] Drafts persist indefinitely and only the creator can edit them. When another user attempts to count an overlapping product/location pair, show the draft owner's name and progress (for example, “Ben is partway through a stock check for this”) and prevent duplicate counting/takeover. Do not disclose draft quantities or existing stock to that user.
+- [ ] When a different user's overlapping count is submitted for approval, show the approver the unfinished draft owner's name and progress. Remove the overlapping draft only after the other submission is successfully approved; not on submission or rejection. Record the removal in the event history. The creator must be informed that their unfinished draft was superseded.
+- [x] Read-only Supabase audit (2026-12-30): stock_counts, stock_count_lines and stock_count_events exist; all count tables have RLS enabled. Count statuses are draft, pending_approval, approved and rejected. Count lines currently store one integer counted_quantity, expected_quantity, and applied-before/applied-after integer values; they do not store full packs and loose containers separately. Each count is currently tied to one location. The line table enforces one row per product per count.
+- [x] Read-only Supabase audit (2026-12-30): create_stock_count(location_id) snapshots all active products assigned to one location and stores the expected quantity. It does not implement the agreed tag-selected product set or multi-location session. save_stock_count_line is owner/draft-only and accepts one integer quantity; it does not record an amendment event because submitted lines cannot currently be edited.
+- [x] Read-only Supabase audit (2026-12-30): submit_stock_count rejects NULL quantities at database level and routes the draft to approval according to the effective permission settings. However, the current confirm-stock.html submit handler converts blank inputs to zero before saving, which bypasses the intended explicit-entry rule. Its pre-submit review also displays expected stock quantities, contrary to the requirement to hide existing stock from the counter.
+- [x] Read-only Supabase audit (2026-12-30): approve_stock_count applies the counted integer quantities to stock_levels and writes stock movements and an approval event. reject_stock_count records rejection and leaves stock unchanged. undo_stock_count_approval is Manager-only and refuses reversal if stock has changed since approval. get_pending_stock_approvals supplies expected/count/difference to approvers but does not include submitted amendments or unfinished overlapping drafts.
+- [x] Read-only Supabase audit (2026-12-30): count tables have SELECT policies through can_view_stock_count; workflow writes use authenticated RPCs. The reviewed count RPCs are not executable by anon or PUBLIC; they are executable by authenticated and use pinned empty search paths. The live count tables currently contain zero count headers, zero lines and zero count events, so there is no existing count history to migrate.
+- [ ] Extend the schema and RPCs for full-pack/loose-container counts, calculated individual-container totals, immutable submitted revisions/amendment events, overlapping-draft metadata/locking and approval-triggered draft supersession. Add durable local queued-write recovery and idempotent server saves before enabling the new workflow.
+- [ ] Correct the current count UI so blank values cannot be silently converted to zero, existing quantities are hidden from counters (including pre-submit summary), filters preserve the fixed session product set/progress, and draft/approval views show the required overlap and amendment details.
+- [ ] Existing count UI/backend are a basic single-location integer-count implementation, not the agreed guided multi-location pack/loose workflow. No live database schema or application code was changed during this audit.
 
 ### Username and PIN authentication
 - [~] Implement secure username + six-digit PIN authentication — successful end-to-end login confirmed with `FohStaff` (FOH Staff, approved/active); `PendingFoh` was correctly blocked with an awaiting-approval message. `RejectedBoh` was correctly blocked with “This account is not approved”, and `InactiveFoh` was correctly blocked with “This account is inactive”. `BohStaff` (BOH Staff, approved/active) also logged in successfully. `FohLeader` (FOH Team Leader, approved/active) also logged in successfully. `BohLeader` (BOH Team Leader, approved/active) also logged in successfully. `BohChef` (BOH Head Chef, approved/active), `FohDeputy` (FOH Deputy Manager, approved/active) and `TestManager` (Manager, approved/active) have now all logged in successfully. All ten account login scenarios have been tested; further role-based access and permission enforcement tests remain outstanding
@@ -273,7 +289,7 @@ The Manager's permission settings must support finer-grained product actions and
 **Level 1 – Staff**
 - [x] Perform Stock Count (default ON so Staff can enter a count)
 - [x] Submit Count Without Approval (default OFF)
-- [x] Count submission requires approval; blank entries are saved as zero when submitted
+- [ ] Require a confirmed quantity for every product before moving to the next product; never auto-convert a blank field to zero. An explicitly entered zero is valid.
 
 **Level 2 – Team Leader**
 - [x] Perform Stock Count (default ON)
@@ -315,9 +331,9 @@ The Manager's permission settings must support finer-grained product actions and
 - [x] Drafts have no automatic expiry
 - [ ] Allow users to delete their own drafts
 - [ ] Record draft deletions in history
-- [x] Lock counts after submission
-- [x] Prevent the original employee editing submitted counts
-- [ ] Add My Outstanding Draft Counts banner
+- [ ] Do not permanently lock a submitted count while it is awaiting approval: allow the original submitter to amend it, recording every before/after value, actor, timestamp and revision. Clearly flag amendments in the approver's queue. Once approved, lock that revision; any later correction must use a separately authorised correction/undo process.
+- [ ] Show the creator their outstanding drafts and progress. When another employee attempts to count any overlapping product/location pair, warn them that the named employee has an unfinished count (for example, “Ben is partway through a stock check for this”), show progress only, and prevent a duplicate count/takeover. Do not disclose the other employee's entered quantities or existing stock values.
+- [ ] Include any relevant unfinished overlapping draft and its progress in the approver's view when another employee submits an overlapping count. If that other employee's submission is approved, remove the overlapping unfinished draft; do not remove it on submission or rejection. Record the removal and reason in the event history.
 - [ ] Show number of drafts and storage area names
 - [x] Allow employees to reopen their existing draft
 - [ ] Show saved-progress reminder when leaving
@@ -329,13 +345,9 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Manual quantity entry only
 - [ ] Quantity fields start blank
 - [ ] Allow zero as a valid entered quantity
-- [ ] Add Show 0 stock items checkbox
-- [ ] Hide zero-stock items by default
 - [ ] Show count progress bar
 - [ ] Show number counted and total products
 - [ ] Show completion percentage
-- [ ] Create Missing Items Summary
-- [ ] Allow missing quantities to be entered easily from summary
 - [ ] Prevent submission while any required quantity is blank
 - [ ] Distinguish zero from blank
 - [ ] Show full count history where the user has permission
@@ -486,7 +498,7 @@ The Manager's permission settings must support finer-grained product actions and
 - [x] Test pending request visibility is scoped to authorised approvers
 - [ ] Complete browser/iPhone UI testing for additions, withdrawals, counts and approval decisions
 - [ ] Test count undo in the browser
-- [ ] Test missing quantity summary and zero-stock display
+- [ ] Test explicit-zero versus blank handling, locked product-set progress under temporary filters, submitted-count amendment audit and approver change indicators, overlapping draft warnings, and draft removal only after approval.
 - [ ] Test history visibility in the website
 
 ### Security and final checks
@@ -576,7 +588,7 @@ The Manager's permission settings must support finer-grained product actions and
 2. Complete remaining Management modules: member role/department editing, PIN reset/change, account activation and full location/product management interfaces.
 3. Complete dynamic location creation/editing and verify All Locations remains read-only.
 4. Add homepage banners for pending registrations, stock approvals and outstanding count drafts.
-5. Finish remaining stock-count interface requirements (multiple drafts, progress, zero-stock filter, missing-items summary and history presentation).
+5. Finish remaining stock-count interface requirements (multiple drafts, fixed product set and temporary filters, progress, submitted-count amendment history, overlap warnings and draft lifecycle).
 6. Complete browser tests for undo approval, rejection, history and every location override.
 7. Complete secure PIN change/reset and persistent-session testing.
 8. Finish role-based, department, location, security and end-to-end testing before launch.
