@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Shared location routing fix:** Updated the homepage location links to open the existing shared Warehouse location interface with the selected database location slug in the URL. Updated location loading to validate that slug against the signed-in user's accessible active locations, persist the selected slug between stock-action pages, and safely fall back when the requested location is unavailable. The shared location heading and browser title now show the selected location name. No database schema or location data was changed.
+- time not recorded — Location routing code check: Inspected the homepage link generation, shared location loader and location page navigation before changing them. Confirmed the previous links targeted per-slug folders that do not exist for the three test locations; only the shared Warehouse folder is present. Browser/device testing remains outstanding.
+
+
 - 01:19 — Documentation verification check: Re-fetched the master checklist and changes history from `main`; confirmed the Apple HIG design standard and its responsive, accessibility, consistency, feedback and usability requirements are present, with the change entry at the top and bold formatting retained. No application code or Supabase settings were changed.
 
 - **01:19 — StockTracker design standard:** Adopted Apple's Human Interface Guidelines as the design reference for all StockTracker pages, adapted for a responsive workplace web application. Added requirements covering fluid layouts without forced overflow, clarity and simplicity, consistency, truthful feedback and save states, efficient data entry, accessibility, search/navigation, and cross-device/usability testing. This records a design requirement; application-wide implementation and testing remain outstanding.
