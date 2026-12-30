@@ -1,3 +1,8 @@
+### Generic Locations CSS and script path correction — 2026-12-30
+
+- [x] Correct the generic locations page asset paths to resolve shared CSS and JavaScript from the repository root assets directory.
+- [ ] Confirm the page styling and scripts load in the live GitHub Pages deployment on iPhone and desktop.
+
 ### Navbar account layout and All Locations page — implemented 2026-12-30
 
 - [x] Move the site-wide System/Light/Dark theme selector to the top row of the right-hand navbar account stack.
