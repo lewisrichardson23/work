@@ -6,6 +6,16 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Final verification check: Re-fetched the revised Stock Check JavaScript and HTML from GitHub and parsed the JavaScript successfully. Checked every statically referenced element ID; no missing or duplicate IDs were found. Queried Supabase and confirmed authenticated SELECT on stock_count_lines, RLS enabled on all three new session tables, all four session RPCs executable by authenticated only (zero PUBLIC/anon EXECUTE grants), and the seeded tag catalogue contains 7 tags with 28 product/location tag associations. These checks do not replace live browser and account-level end-to-end testing.
+
+- **time not recorded — Multi-location Stock Check workflow:** Replaced the single-location page with a setup stage (starting location and multi-select tag dropdown) followed by a counting stage (current location, tag filters, search, product cards and per-location progress). Added a multi-location session schema and secure RPCs for session creation, location count creation, location completion and final submission. Final submission checks every accessible location holding selected products and submits all location counts atomically; if any location requires approval, every count in that session is held for approval so no part is applied early. Added the next-location selector and final session submission action. Updated the master checklist. Live browser testing and session-level grouping in the Management approval UI remain outstanding.
+
+- **time not recorded — Stock Check tag data:** Added the Drinks tag and tags derived from the existing products' group_value values, then associated them with the active product/location assignments. Verified 7 tags and 28 associations. The current catalogue did not previously contain any tags or tag associations; no product names, stock balances or count quantities were changed.
+
+- **time not recorded — Stock Check loading permission fix:** Applied Supabase migration grant_stock_count_lines_select_to_authenticated, granting only SELECT on public.stock_count_lines to the authenticated role. Kept the existing RLS policy enabled and did not grant direct write privileges. A follow-up catalogue query confirmed the SELECT grant is present.
+
+- **time not recorded — Site-wide theme selector:** Added persistent System, Light and Dark theme selection to the shared StockTracker bootstrap and common stylesheet. The selected preference is stored locally and applies across pages that use the shared StockTracker assets. No account or stock data was changed.
+
 - time not recorded — Documentation verification check: Re-fetched the master checklist and changes history after the Stock Check updates. Confirmed the standalone homepage section/page, location selector, product modal, saved pack-size rule, pack/loose count breakdown, secure save RPC, legacy redirect and outstanding device/offline/balance-breakdown tests are documented. Confirmed history entries remain newest-first, change entries are bold and check entries are normal text.
 
 
