@@ -19,7 +19,21 @@
 - Product permission refinements agreed on 2026-12-29 were implemented in the live database on 2026-12-30. The former broad `manage_products` permission is retired; separate Create, Edit and Deactivate permissions now exist with the agreed Level 2 and Level 3+ defaults. The product page and Manager permission UI still need implementation and testing.
 - Product security migration `product_change_approval_security` applied to Supabase on 2026-12-30. It adds product metadata fields, a global stock-tag catalogue and per-location product-tag association table, a product-change request queue, and secured submission/review RPCs. Authenticated direct INSERT/UPDATE/DELETE access has been removed from `products`, `categories` and `product_locations`; safe reads remain. The application must use the new RPCs for product changes. Product-location assignment/tag write RPCs and the Manage Products UI are still outstanding.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
-### Dedicated Stock Check page — implemented 2026-12-30
+### Revised Stock Check workflow and site-wide themes — in progress 2026-12-30
+
+- [x] Add a persistent site-wide theme selector with System, Light and Dark options. Store the preference locally and apply shared theme tokens across StockTracker pages through the common stylesheet and bootstrap.
+- [x] Fix the product-loading permission error: grant SELECT on public.stock_count_lines to authenticated while retaining RLS and the existing row policy. No direct INSERT/UPDATE/DELETE grant was added.
+- [x] Replace the previous single-location Stock Check page with a two-stage setup/count workflow. Setup asks for a starting location and tag filters; product counting starts only after Continue is selected.
+- [x] Hide the starting-location selector during counting. The counting stage shows the current location, tag filters, search, product cards and location progress.
+- [x] Add a persistent server-side multi-location stock-check session, selected-product records, per-location count records and secure RPCs to create, complete and submit the session.
+- [x] Require every accessible location holding one or more selected products to be counted before final submission. Submit the whole session in one database transaction; if any location requires approval, all location counts remain pending and no part of that session is applied early.
+- [x] Seed the existing catalogue with a Drinks tag and tags from the current product group_value values; associate these tags with the existing active product/location assignments (7 tags and 28 associations).
+- [ ] Add session-level grouping to the Management approval interface so approvers can review and approve/reject a multi-location session as one unit. The current session submission creates the location count records for the existing approval queue.
+- [ ] Ensure future product creation/assignment automatically creates and associates the appropriate category and brand tags, including brands such as Fanta and Fentimans when those products are added.
+- [ ] Browser-test the setup tag dropdown, product selection, each location's count, draft resume, final submission, atomic approval behaviour and both themes on iPhone and desktop. JavaScript syntax and static element-ID checks have passed; live browser interaction has not yet been tested.
+- [ ] Extend stock balances and movements to retain the full-pack/loose breakdown as well as the calculated individual-unit total.
+
+### Previous single-location Stock Check implementation — superseded 2026-12-30
 
 - [x] Add a separate Stock Check section to the homepage, outside the storage-location tiles; show it only when the user can count at least one accessible location.
 - [x] Create the dedicated `stocktracker/stock-check/` page with a location dropdown limited to locations where the user can perform a count.
