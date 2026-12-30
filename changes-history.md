@@ -6,6 +6,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **01:19 — StockTracker design standard:** Adopted Apple's Human Interface Guidelines as the design reference for all StockTracker pages, adapted for a responsive workplace web application. Added requirements covering fluid layouts without forced overflow, clarity and simplicity, consistency, truthful feedback and save states, efficient data entry, accessibility, search/navigation, and cross-device/usability testing. This records a design requirement; application-wide implementation and testing remain outstanding.
+
+
 - **time not recorded — Site-wide responsive design requirement:** Agreed that every StockTracker page must automatically adapt to the available device viewport, with no fixed page/table minimum widths or other hard sizing limits that cause overflow. Wide tables must become readable mobile layouts rather than requiring horizontal scrolling. This applies across stock, location, Management, approvals, history, profile and home pages; implementation and cross-device testing remain outstanding.
 
 - time not recorded — Responsive-layout audit: Inspected all StockTracker HTML page paths and the shared `style.css`, `home.css` and `warehouse.css`. Found a shared 600px table minimum (including mobile), a 650px minimum in Approve Members, and fixed minimum widths/horizontal scrolling in the Permissions page. No files or live data were changed during this audit.
