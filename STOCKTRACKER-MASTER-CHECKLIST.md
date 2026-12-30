@@ -114,6 +114,12 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Update product/category permissions and approval workflows to cover global product creation, product edits/deactivation and location-specific tag assignment. Do not change live RLS or data until the complete workflow and approval boundaries are designed and tested.
 
 
+### Confirm Stock mobile table layout (2026-12-30)
+- [x] Identified that the reported screenshot is the Confirm Stock page, not the Current Stock page; the earlier responsive table change targeted the wrong page.
+- [x] Added dedicated responsive classes to the count-entry and count-review tables. Both now use fixed table layout, no 600px minimum width, and fit the available panel width without an internal horizontal scrollbar.
+- [x] Set the count-entry Product column to 72% and the quantity column to 28%; count inputs shrink to the available column width on mobile.
+- [ ] User visual confirmation on iPhone remains outstanding.
+
 ### Count-entry screen privacy and explicit quantity validation (2026-12-30)
 
 - [x] Removed recorded/current stock quantities and calculated differences from the counter's table and review screen.
