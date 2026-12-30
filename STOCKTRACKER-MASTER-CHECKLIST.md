@@ -120,6 +120,16 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Remove/retire the broad manage_products permission from effective authorization after the three product-action permissions are in place. Update product UI visibility, Supabase functions/RLS and audit logging to use the specific action keys.
 - [ ] Preserve all other Level 2 defaults unless explicitly changed above. Verify role defaults, individual overrides, approval queues, and server-side denial/approval behaviour after implementation.
 
+### Product workflow readiness audit — 2026-12-30
+
+- [x] Inspected the current Manage Products page and repository JavaScript. The page has disabled create-product inputs and button, placeholder product-list/category content, and no product-management JavaScript module or active create/edit/deactivate workflow.
+- [x] Inspected the live Supabase product schema. The current `products` table contains only the legacy fields (name, SKU, category_id, unit, minimum_stock, active, group_type and group_value, plus IDs/timestamps); it does not yet contain the agreed brand, description, container type, pack size/unit or created_by fields.
+- [x] Confirmed `product_locations` currently stores only product/location assignment and active status. No tag catalogue or product-location tag assignment tables currently exist.
+- [x] Confirmed current product/category RLS policies and role defaults still use the broad `manage_products` permission. The permission catalogue currently has only `manage_products` for product management; the agreed separate create/edit/deactivate permissions and approval settings are not implemented.
+- [x] Confirmed no product-specific pending-change/approval workflow was found in the inspected schema. Existing stock-action approvals cannot safely be reused for product changes without a separate design.
+- [ ] Before implementation, design and test the complete product-change approval flow and migration plan. Then implement the new product schema, permission catalogue/defaults, server-side RPC/RLS enforcement and audit records before wiring the Create/Edit/Deactivate UI. Preserve existing product IDs, stock rows, movements and test data throughout migration.
+- [ ] Once the product workflow is operational, add barcode camera capture and duplicate checks, then attach the optional Open Food Facts lookup proxy and user-controlled suggestion panel. Sample API response testing can precede the physical camera test.
+
 ### Global product catalogue and location-specific tags — agreed design (2026-12-29; implementation outstanding)
 
 - [ ] Maintain one global catalogue of products. Each real-world product has one canonical global record and can be assigned to multiple locations; stock quantities and stock movements remain location-specific.
