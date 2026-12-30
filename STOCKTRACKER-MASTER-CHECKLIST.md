@@ -22,6 +22,8 @@
 
 
 ### Authentication and homepage session restoration — 2026-12-30
+- [x] Add an explicit `hidden` property and `aria-hidden` state when switching authentication panels, and version the homepage authentication script URL to prevent stale browser-cached JavaScript from keeping the checking panel visible.
+- [ ] Confirm on iPhone that the checking panel disappears completely once the homepage tiles appear; investigate runtime errors if it remains visible.
 
 - [x] Keep the login and registration interface hidden while Supabase checks for a saved session.
 - [x] Show a neutral “Checking your session...” state during restoration instead of briefly displaying the login form.
