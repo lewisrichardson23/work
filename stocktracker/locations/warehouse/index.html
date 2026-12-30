@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
-<title>Warehouse | StockTracker</title>
+<title>Stock Location | StockTracker</title>
 <link rel="stylesheet" href="../../../assets/stocktracker/css/style.css">
 <link rel="stylesheet" href="../../../assets/stocktracker/css/warehouse.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -19,7 +19,7 @@
 <body>
 <header class="st-app-nav">
   <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
-  <div class="st-app-title"><h1>Warehouse</h1></div>
+  <div class="st-app-title"><h1 id="locationPageTitle">Stock Location</h1></div>
   <nav class="st-app-nav-links" aria-label="Account navigation">
     <a href="/work/stocktracker/profile/">My Profile</a>
     <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
@@ -95,6 +95,11 @@
     if (!p || !location) return;
 
     const id = location.id;
+    const heading = $("locationPageTitle");
+    if (heading) heading.textContent = location.name;
+    document.title = location.name + " | StockTracker";
+
+    const id2 = location.id;
     const actions = [
       ["viewAction", "view_stock"],
       ["countAction", "confirm_stock"],
@@ -104,7 +109,7 @@
     ];
 
     actions.forEach(([elementId, permission]) => {
-      const allowed = p.hasLocationPermission(permission, id);
+      const allowed = p.hasLocationPermission(permission, id2);
 
       $(elementId).classList.toggle("hidden", !allowed);
     });
