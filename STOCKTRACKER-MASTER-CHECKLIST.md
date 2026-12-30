@@ -26,14 +26,21 @@
 - [ ] Before go-live, remove all six `TEST-DRINK-%` products and their stock/assignment rows, then remove the three temporary locations after confirming no remaining references. Do not delete or alter the existing Warehouse location or any future real products.
 - [ ] Test the location pages, stock lists and count flow using the dummy data. The current database stock model stores integer individual units; pack/loose representation remains part of the future agreed redesign.
 
-### Site-wide responsive layout standard (2026-12-30)
-- [ ] Apply a consistent responsive-layout standard to every StockTracker page: home, stock/location pages, Management, approvals, history and profile.
-- [ ] Layouts must adapt fluidly to the available viewport on phones, tablets and desktops. Avoid fixed widths and fixed minimum widths that force content outside the viewport or create horizontal page/table scrolling.
-- [ ] Use flexible grid/flex sizing, wrapping and fluid dimensions for page containers, navigation, cards, forms, controls, text and tables. Keep sensible content max-widths only where they improve readability; these must not prevent smaller screens from fitting.
-- [ ] Convert wide data tables into readable mobile layouts (for example stacked labelled rows/cards) instead of shrinking text to unusable sizes or requiring horizontal scrolling. Preserve accessible labels and all actions.
-- [ ] Audit every StockTracker HTML page and shared/inline stylesheet for fixed widths, min-width rules, overflow and non-responsive components; test representative pages at narrow phone, standard phone, tablet and desktop widths.
-- [ ] Existing findings: `assets/stocktracker/css/warehouse.css` applies `min-width:600px` to shared tables, including in its mobile media query; `stocktracker/management/approve-members.html` applies a 650px table minimum on mobile; `stocktracker/management/permissions.html` has fixed minimum widths and a horizontally scrolling permission grid. These are audit findings, not yet a site-wide fix.
-- [ ] Do not mark this standard complete until all pages have been updated and visually tested across viewport sizes.
+### Site-wide design standard — Apple Human Interface Guidelines principles (2026-12-30)
+
+- [ ] Use Apple's Human Interface Guidelines as a design reference for all StockTracker pages: https://developer.apple.com/design/human-interface-guidelines/. Apply the underlying principles to a responsive web application; do not copy native iOS-only components or styling blindly.
+- [ ] **Responsive and adaptive layout:** Every page must adapt to the available viewport on phones, tablets and desktops. Avoid fixed page, component or table widths/minimum widths that cause overflow. Rearrange content when needed; do not simply shrink everything.
+- [ ] **No unnecessary hard sizing limits:** Use fluid sizing, flexible grid/flex layouts, wrapping and content-aware dimensions. Sensible maximum widths are allowed only where they improve readability and still fit smaller viewports. No horizontal page scrolling; wide tables must become usable mobile layouts rather than forcing sideways scrolling.
+- [ ] **Clarity and simplicity:** Prioritise the user's task, clear page hierarchy, descriptive labels, obvious primary actions and uncluttered screens. Keep advanced or infrequent options out of the way until needed.
+- [ ] **Consistency and predictability:** Reuse common navigation, headers, typography, spacing, buttons, form controls, status indicators, dialogs and interaction patterns across the application.
+- [ ] **Feedback and user control:** Clearly communicate saving, synchronisation, pending approval, success, rejection and failure. Never display a saved/success state before the server confirms it. Provide clear confirmations for consequential actions and safe recovery from mistakes.
+- [ ] **Efficient data entry:** Minimise typing, use appropriate choices and defaults, validate input clearly, identify required fields, and distinguish blank/unentered values from valid zero values. Do not ask users to re-enter information already known by the system.
+- [ ] **Accessibility:** Support readable text and text enlargement, sufficient contrast, appropriately sized touch targets, keyboard navigation and screen readers. Never communicate status through colour alone; pair colour with text and/or a recognisable icon.
+- [ ] **Search and navigation:** Make frequently used search easy to find, keep search behaviour and scope clear, and make navigation predictable on every page.
+- [ ] **Workplace-first implementation:** Keep staff workflows fast and practical during busy shifts. Prefer clarity, speed, reliability and task completion over decorative effects or unnecessary animation.
+- [ ] **Responsive and usability audit:** Audit every StockTracker HTML page and shared/inline stylesheet for fixed widths, minimum widths, overflow and non-responsive components. Test narrow and standard phones, tablet and desktop, including enlarged text, keyboard use and representative long content.
+- [ ] Existing responsive findings: `assets/stocktracker/css/warehouse.css` applies `min-width:600px` to shared tables, including in its mobile media query; `stocktracker/management/approve-members.html` applies a 650px table minimum on mobile; `stocktracker/management/permissions.html` has fixed minimum widths and a horizontally scrolling permission grid. These are audit findings, not yet a site-wide fix.
+- [ ] Do not mark this design standard complete until implementation and cross-device/accessibility checks have been completed across all pages.
 
 ## PHASE 1 – DATABASE & SECURITY
 
