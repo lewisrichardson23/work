@@ -26,6 +26,15 @@
 - [ ] Before go-live, remove all six `TEST-DRINK-%` products and their stock/assignment rows, then remove the three temporary locations after confirming no remaining references. Do not delete or alter the existing Warehouse location or any future real products.
 - [ ] Test the location pages, stock lists and count flow using the dummy data. The current database stock model stores integer individual units; pack/loose representation remains part of the future agreed redesign.
 
+### Site-wide responsive layout standard (2026-12-30)
+- [ ] Apply a consistent responsive-layout standard to every StockTracker page: home, stock/location pages, Management, approvals, history and profile.
+- [ ] Layouts must adapt fluidly to the available viewport on phones, tablets and desktops. Avoid fixed widths and fixed minimum widths that force content outside the viewport or create horizontal page/table scrolling.
+- [ ] Use flexible grid/flex sizing, wrapping and fluid dimensions for page containers, navigation, cards, forms, controls, text and tables. Keep sensible content max-widths only where they improve readability; these must not prevent smaller screens from fitting.
+- [ ] Convert wide data tables into readable mobile layouts (for example stacked labelled rows/cards) instead of shrinking text to unusable sizes or requiring horizontal scrolling. Preserve accessible labels and all actions.
+- [ ] Audit every StockTracker HTML page and shared/inline stylesheet for fixed widths, min-width rules, overflow and non-responsive components; test representative pages at narrow phone, standard phone, tablet and desktop widths.
+- [ ] Existing findings: `assets/stocktracker/css/warehouse.css` applies `min-width:600px` to shared tables, including in its mobile media query; `stocktracker/management/approve-members.html` applies a 650px table minimum on mobile; `stocktracker/management/permissions.html` has fixed minimum widths and a horizontally scrolling permission grid. These are audit findings, not yet a site-wide fix.
+- [ ] Do not mark this standard complete until all pages have been updated and visually tested across viewport sizes.
+
 ## PHASE 1 – DATABASE & SECURITY
 
 ### Database foundations
