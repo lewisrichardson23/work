@@ -6,6 +6,12 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Navbar and All Locations verification check: Re-fetched the homepage, shared navigation, All Locations page, legacy overview redirect, shared theme bootstrap and styles. Confirmed homepage location links and shared navigation point to all-locations.html, the old warehouse overview redirects while preserving the location query string, and the responsive navbar styles place the theme control above the profile/sign-out links. Live iPhone/desktop rendering remains to be tested.
+
+- **time not recorded — Navbar account layout:** Updated the shared navbar builder so the theme selector is the top row and My Profile and Sign out are directly beneath it. Added responsive sizing/wrapping so the account controls adapt to available width. The homepage account links only appear after authentication.
+
+- **time not recorded — All Locations page rename:** Created stocktracker/all-locations.html as the shared location overview, updated homepage location tiles and shared navigation to use it, and preserved the selected location slug when opening stock action pages. Replaced the old /locations/warehouse/ overview with a redirect to the new All Locations page so existing bookmarks continue to work.
+
 - time not recorded — Final repository/documentation check: Re-fetched the homepage, Stock Check page, shared stylesheet/bootstrap, Stock Check JavaScript and both root documents. Confirmed the homepage Stock Check tile and renderer remain present, shared theme assets are included through the common files, both JavaScript files parse successfully, the setup and counting tag dropdowns are present, and changes-history remains newest-first with bold change entries and normal check entries. No live browser test was possible from the web viewer.
 
 - time not recorded — Deployment check: Tried to open the public Stock Check URL through the available web viewer, but GitHub Pages was not accessible from that viewer. The repository and Supabase changes are committed and database checks pass; the live website deployment and iPhone rendering remain unverified.
