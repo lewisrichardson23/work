@@ -19,6 +19,13 @@
 - New permission refinement requirements were agreed on 2026-12-29: split product create/edit/deactivate rights, enable Level 2 registration approval, and expose conditional approval settings for every enabled permission. These refinements are documented as outstanding and have not yet been implemented.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
+### Temporary test data seeded (2026-12-30)
+- [x] Created temporary locations: Drinks Cupboard, Burger Van and Shack. They are active, assigned to department `both` for test visibility, and have View/Add/Withdraw/Confirm/History location toggles enabled.
+- [x] Created six clearly labelled dummy products, all named with the `TEST - ` prefix and SKUs `TEST-DRINK-001` through `TEST-DRINK-006`: Coca-Cola 330ml Can, Still Water 500ml Bottle, Orange Juice 1L Carton, Lemonade 330ml Can, Energy Drink 250ml Can and Tonic Water 200ml Bottle.
+- [x] Assigned the products across the three test locations (14 product-location assignments) and seeded 14 stock balances with varied non-zero quantities.
+- [ ] Before go-live, remove all six `TEST-DRINK-%` products and their stock/assignment rows, then remove the three temporary locations after confirming no remaining references. Do not delete or alter the existing Warehouse location or any future real products.
+- [ ] Test the location pages, stock lists and count flow using the dummy data. The current database stock model stores integer individual units; pack/loose representation remains part of the future agreed redesign.
+
 ## PHASE 1 – DATABASE & SECURITY
 
 ### Database foundations
