@@ -1,3 +1,9 @@
+### Stock Check location loading fix — 2026-12-30
+
+- [x] Declare the Stock Check initialisation guard so the page can enter its asynchronous initialisation routine.
+- [x] Confirm four active locations are present in Supabase.
+- [ ] Verify the live Stock Check dropdown populates with the locations on the website.
+
 ### Cross-device update notification — 2026-12-30
 
 - [x] Add central StockTracker version file, initially V0.0.2.
