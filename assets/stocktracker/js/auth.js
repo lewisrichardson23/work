@@ -560,7 +560,15 @@
     }
   }
 
+  function showChecking() {
+    setVisible("checkingSection", true);
+    setVisible("authSection", false);
+    setVisible("waitingSection", false);
+    setVisible("appSection", false);
+  }
+
   function showAuth() {
+    setVisible("checkingSection", false);
     setVisible("authSection", true);
     setVisible("waitingSection", false);
     setVisible("appSection", false);
@@ -575,6 +583,7 @@
   }
 
   function showWaiting(title, message) {
+    setVisible("checkingSection", false);
     setVisible("authSection", false);
     setVisible("waitingSection", true);
     setVisible("appSection", false);
@@ -608,6 +617,7 @@
   );
 
   function showApp(profile) {
+    setVisible("checkingSection", false);
     setVisible("authSection", false);
     setVisible("waitingSection", false);
     setVisible("appSection", true);
@@ -692,6 +702,9 @@
     if (initialised) return;
 
     initialised = true;
+
+    // Keep the login form hidden until the saved session has been checked.
+    showChecking();
 
     const db = getDb();
 
