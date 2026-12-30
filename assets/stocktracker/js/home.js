@@ -156,5 +156,8 @@
       renderStockCheck();
     }
   });
-  window.addEventListener("stocktracker:locationchange", renderLocations);
+  window.addEventListener("stocktracker:locationchange", () => {
+    renderLocations();
+    renderStockCheck();
+  });
 })();
