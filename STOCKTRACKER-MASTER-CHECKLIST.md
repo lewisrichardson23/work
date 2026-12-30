@@ -1,3 +1,14 @@
+### Global Stock and product lifecycle — agreed 2026-12-30
+
+- [ ] Add a homepage Global Stock tile beside Stock Checks, using the same tile dimensions and styling as the location tiles.
+- [ ] Build Global Stock as the main cross-location stock view, showing only locations where the signed-in user has view permission.
+- [ ] Put product catalogue management in Global Stock, with permission-controlled add, edit and discontinue actions.
+- [ ] Make Management → Manage Products link to Global Stock instead of maintaining a separate product-management interface.
+- [x] Establish the product lifecycle rule: products must never be permanently deleted. Removing a product means changing its status to discontinued; retain the product record and its historical stock/count/movement references.
+- [ ] Ensure discontinued products are excluded from normal active-stock workflows and clearly identifiable in catalogue management; allow authorised users to view them where needed.
+- [ ] Use the existing secure product-change request/review RPCs and permission model; do not add direct browser table writes or bypass server-side approval/security.
+- [ ] Increment the shared version by 0.01 when the homepage and Global Stock implementation is committed, and retain the fresh version check on every page navigation.
+
 ### Stock Check location dropdown concurrency fix — 2026-12-30
 
 - [x] Ensure simultaneous location-load requests share and await the same in-flight Supabase request instead of returning a temporarily empty location list.
