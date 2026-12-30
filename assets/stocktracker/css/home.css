@@ -175,3 +175,9 @@ body {
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
+
+
+/* Stock Checks and Global Stock match the location tile dimensions. */
+.home-feature-grid{margin:0 0 14px}
+.home-feature-grid .home-tile{min-height:135px}
+.home-feature-grid .home-tile.hidden{display:none!important}
