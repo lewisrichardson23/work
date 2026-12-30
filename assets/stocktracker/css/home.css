@@ -10,11 +10,16 @@ body {
 }
 
 .home-header {
-  display: block;
   width: 100%;
   padding: 22px 20px;
   text-align: center;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.home-brand {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: center;
 }
 
 .home-header h1 {
