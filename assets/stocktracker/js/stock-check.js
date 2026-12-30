@@ -80,7 +80,7 @@
     }
 
     return {
-      fullPacks: 0,
+      fullPacks: line.counted_quantity == null ? null : 0,
       loose: line.counted_quantity == null
         ? null : Number(line.counted_quantity),
       packSize: productSize
@@ -198,7 +198,9 @@
       $("fullPacksInput").disabled = true;
     }
 
-    $("fullPacksInput").value = String(state.fullPacks ?? 0);
+    $("fullPacksInput").value = savedPackSize
+      ? (state.fullPacks === null ? "" : String(state.fullPacks))
+      : "0";
     $("looseQuantityInput").value = state.loose === null ? "" : String(state.loose);
     $("countModal").classList.remove("hidden");
     $("countModal").setAttribute("aria-hidden", "false");
