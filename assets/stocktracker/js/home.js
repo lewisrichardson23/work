@@ -7,7 +7,7 @@
   "use strict";
 
   const BASE = "/work/stocktracker/";
-  const SHARED_LOCATION_PAGE = BASE + "all-locations.html";
+  const SHARED_LOCATION_PAGE = BASE + "locations/";
 
   let refreshPromise = null;
 
