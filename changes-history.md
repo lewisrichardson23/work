@@ -4,6 +4,18 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 **Formatting:** Bold entries are changes. Normal, non-bold entries are checks only. Use UK local date and 24-hour time (HH:MM). If an exact time cannot be verified, write "time not recorded" rather than estimating.
 
+## 2026-12-30 (UK local time)
+
+- **time not recorded — Stock-count requirements clarified:** Submitted counts awaiting approval may be amended by their original submitter. Every amendment must be recorded with before/after values, actor and timestamp, visibly flagged to the approver as changed since submission, and approval must apply the latest revision. Removed the missing-items summary and zero-stock filter from the requested workflow; each product still requires an explicit quantity before moving on, with blank distinct from an entered zero. The product set is fixed at session start; search/tag filters are temporary and do not alter the progress denominator. Drafts persist indefinitely; overlapping users see only the draft owner's name and progress, not quantities, and cannot take over the draft. Approvers see relevant unfinished draft progress; the overlapping draft is removed only after the other user's count is approved. Design/documentation only; no application code or live Supabase schema/data changed.
+
+- time not recorded — Supabase count workflow audit: Inspected live count table columns, constraints, RLS policies, RPC definitions and effective execute grants. Confirmed the schema currently supports single-location integer counts only; full-pack/loose quantities, immutable submitted amendments, overlapping draft notifications/supersession and durable local queue recovery are not implemented. Confirmed the count RPCs are not executable by anon/PUBLIC and use pinned empty search paths. No database changes were made.
+
+- time not recorded — Supabase count data check: Confirmed there are currently zero stock_count headers, zero stock_count_lines and zero stock_count_events. No existing count history needs migration. Read-only check; no data changed.
+
+- time not recorded — Stock-count UI audit: Reviewed the deployed Warehouse Confirm Stock and Management Stock Approvals pages. Found that the counter's submit handler converts blank fields to zero, and the pre-submit review exposes expected quantities. The approver view shows expected/count/difference but has no submitted-amendment indicator/history or unfinished-draft context. No website code changed.
+
+- time not recorded — Documentation verification check: Re-fetched the updated master checklist and changes history from main; confirmed the new count requirements and live audit findings are recorded, the dated history is newest-first, changes are bold and checks are normal text.
+
 ## 2026-12-29 (UK local time)
 
 - time not recorded — Documentation verification check: Re-fetched the checklist and history after adding the alphabetical product-order requirement; confirmed the new requirement is recorded and the history remains newest-first with bold changes and normal-text checks.
