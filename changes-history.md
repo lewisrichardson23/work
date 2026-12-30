@@ -6,6 +6,9 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Documentation verification check: Re-fetched the master checklist and changes history after the Stock Check updates. Confirmed the standalone homepage section/page, location selector, product modal, saved pack-size rule, pack/loose count breakdown, secure save RPC, legacy redirect and outstanding device/offline/balance-breakdown tests are documented. Confirmed history entries remain newest-first, change entries are bold and check entries are normal text.
+
+
 - time not recorded — Final code and database verification: Re-fetched the homepage, Stock Check page, JavaScript/CSS, location page, legacy redirect and both documentation files. Parsed the committed `stock-check.js` and `home.js` source in the JavaScript runtime; both passed syntax parsing. Rechecked every `$()` element reference against the page markup and found no missing or duplicate IDs. Confirmed the homepage tile, location-change refresh, review button, progress percentage and legacy redirect are present. Supabase verification again confirmed three breakdown columns, one secure RPC, EXECUTE for `authenticated` only, and no pack/loose columns yet on `stock_levels`. No stock/count records were changed by these checks.
 
 - time not recorded — Public deployment check: Tried to open the homepage, new Stock Check URL and location page on GitHub Pages, but the web viewer could not access those URLs. Repository commits and database schema are verified; live GitHub Pages deployment and real-device behaviour are not confirmed yet.
