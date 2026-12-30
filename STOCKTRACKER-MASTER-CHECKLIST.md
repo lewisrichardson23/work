@@ -830,3 +830,9 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - ☑ Removed the 600px minimum table width for this stock table only; the product name column is constrained and long names wrap onto multiple lines.
 - ☑ Reduced mobile table cell spacing and allowed status badges to wrap.
 - ~ Outstanding: visually test the deployed page on an iPhone and confirm no horizontal scrolling remains at the user's screen width.
+
+
+## Stock-check live progress refresh
+
+- [x] Recalculate location progress and the Complete this location button after the save lock is released, so a successful product count immediately updates the button without a page refresh (V0.0.9).
+- [ ] Verify the fix in the live browser after deployment, including a one-product location and a multi-product location.
