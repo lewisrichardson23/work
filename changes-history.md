@@ -6,6 +6,14 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **00:53 — Count-entry page privacy and validation:** Updated `stocktracker/locations/warehouse/confirm-stock.html` to remove existing stock and variance from the counter's table and review screen, require an explicit quantity for every product, accept zero as an entered value, keep blanks incomplete, save all entries before review/submission, and display products A–Z. The page no longer requests `expected_quantity`.
+
+- **00:53 — Database column-access change:** Revoked table-level SELECT on `public.stock_count_lines` from `authenticated` and granted SELECT only on the columns needed by the counter page and safe count history. Direct reads of `expected_quantity` are blocked for authenticated clients; the SECURITY DEFINER approval RPC retains its ability to return expected quantities to authorised approvers.
+
+- 00:53 — Verification check: Re-fetched the deployed GitHub page and confirmed it contains no `expected_quantity` or difference display, includes explicit blank validation and alphabetical sorting. Queried live database privileges: authenticated has no table-level SELECT and cannot read `expected_quantity`, but can read `counted_quantity` and `product_id`; confirmed the pending-approval RPC is SECURITY DEFINER. There are currently zero stock-count headers and lines, so a real-user end-to-end test remains outstanding.
+
+- 00:53 — Read-only backend check: Inspected live definitions of `create_stock_count`, `save_stock_count_line` and `submit_stock_count`. Confirmed that count creation snapshots existing quantities, save requires a non-negative integer, and server-side submission rejects any NULL line rather than treating it as zero.
+
 - **time not recorded — Stock-count visibility security fix:** Updated `public.can_view_stock_count(uuid)` so draft count headers, lines and events are visible only to their creator, while pending-approval counts are visible only to their creator and authorised count approvers. Approved/rejected history visibility was deliberately left unchanged pending a separate access decision.
 
 - time not recorded — Supabase verification check: Re-read the deployed `can_view_stock_count(uuid)` definition and confirmed the draft/pending status rules, empty pinned search path, no EXECUTE grant for `anon`, and EXECUTE grant for `authenticated`. Confirmed there are currently zero stock-count headers, lines and events, so real-account RLS scenarios remain untested.
