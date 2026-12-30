@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- **time not recorded — Current stock list responsive layout:** Updated `stocktracker/locations/warehouse/view-stock.html` and `assets/stocktracker/css/warehouse.css` so the current stock table fits the available mobile viewport, constrains the product-name column, wraps long product names and status badges, and removes the 600px minimum width for this table only.
+
+- time not recorded — Responsive stock-list code check: Re-fetched both deployed GitHub files and confirmed the stock page uses the dedicated responsive table classes and the stylesheet contains the fixed-layout, minimum-width and column-width rules. A visual check on the user's iPhone is still outstanding.
+
 - **time not recorded — Temporary test data seeded:** Created three temporary active locations (Drinks Cupboard, Burger Van and Shack), with department set to `both` and all location action toggles enabled for testing. Created six dummy products named with the `TEST - ` prefix and SKUs `TEST-DRINK-001` to `TEST-DRINK-006`, assigned them across the three locations (14 assignments), and populated 14 non-zero stock balances. This data is temporary and must be removed before go-live; the existing Warehouse location was not changed.
 
 - time not recorded — Test-data verification check: Queried the live database after seeding and confirmed all six TEST products appear in the intended locations with 14 active assignments and 14 stock balances. No unrelated products or locations were included in the test-data query.
