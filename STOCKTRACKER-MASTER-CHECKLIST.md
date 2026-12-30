@@ -19,6 +19,15 @@
 - New permission refinement requirements were agreed on 2026-12-29: split product create/edit/deactivate rights, enable Level 2 registration approval, and expose conditional approval settings for every enabled permission. These refinements are documented as outstanding and have not yet been implemented.
 - Record every meaningful change and every check performed in the root changes-history.md, using UK local date and 24-hour time (HH:MM). Format change entries in **bold** and check-only entries in normal, non-bold text. If an exact time cannot be verified, write “time not recorded”; never guess.
 
+
+### Shared location routing — 2026-12-30
+
+- [x] Use the existing shared location interface for every active location; do not require a separate GitHub Pages folder for each database location.
+- [x] Homepage location tiles open the shared location page and pass the selected database slug in the URL.
+- [x] Resolve the requested slug against locations the signed-in user is authorised to access. Keep the selected location when navigating between stock actions by storing its slug locally; an explicit homepage selection takes priority. Invalid or inaccessible slugs fall back safely to an accessible location with a clear message.
+- [x] Show the selected location name in the shared location page heading and browser title.
+- [ ] Browser-test all location tiles and confirm View Stock, Confirm Stock, Add Stock, Withdraw Stock and History stay scoped to the selected location on iPhone and desktop.
+
 ### Temporary test data seeded (2026-12-30)
 - [x] Created temporary locations: Drinks Cupboard, Burger Van and Shack. They are active, assigned to department `both` for test visibility, and have View/Add/Withdraw/Confirm/History location toggles enabled.
 - [x] Created six clearly labelled dummy products, all named with the `TEST - ` prefix and SKUs `TEST-DRINK-001` through `TEST-DRINK-006`: Coca-Cola 330ml Can, Still Water 500ml Bottle, Orange Juice 1L Carton, Lemonade 330ml Can, Energy Drink 250ml Can and Tonic Water 200ml Bottle.
