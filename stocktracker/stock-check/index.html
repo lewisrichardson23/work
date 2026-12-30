@@ -1,136 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>Stock Check | StockTracker</title>
-  <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
-  <link rel="stylesheet" href="../../assets/stocktracker/css/stock-check.css?v=20261230-1">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../assets/stocktracker/js/supabase.js"></script>
-  <script src="../../assets/stocktracker/js/auth.js"></script>
-  <script src="../../assets/stocktracker/js/permissions.js"></script>
-  <script src="../../assets/stocktracker/js/locations.js"></script>
-  <script src="../../assets/stocktracker/js/navigation.js"></script>
-  <script src="../../assets/stocktracker/js/stock-check.js?v=20261230-1" defer></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827"><title>Stock Check | StockTracker</title>
+<link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/stock-check.css?v=20261230-2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/stocktracker/js/supabase.js"></script>
+<script src="../../assets/stocktracker/js/auth.js"></script>
+<script src="../../assets/stocktracker/js/permissions.js"></script>
+<script src="../../assets/stocktracker/js/locations.js"></script>
+<script src="../../assets/stocktracker/js/navigation.js"></script>
+<script src="../../assets/stocktracker/js/stock-check.js?v=20261230-2" defer></script>
 </head>
 <body>
-  <header class="st-app-nav">
-    <a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a>
-    <div class="st-app-title"><h1>Stock Check</h1></div>
-    <nav class="st-app-nav-links" aria-label="Account navigation">
-      <a href="/work/stocktracker/profile/">My Profile</a>
-      <button type="button" class="st-app-signout" onclick="logout()">Sign out</button>
-    </nav>
-  </header>
+<header class="st-app-nav"><a class="st-app-home" href="/work/stocktracker/" aria-label="Home" title="Home">⌂</a><div class="st-app-title"><h1>Stock Check</h1></div><nav class="st-app-nav-links" aria-label="Account navigation"><a href="/work/stocktracker/profile/">My Profile</a><button type="button" class="st-app-signout" onclick="logout()">Sign out</button></nav></header>
+<main class="page-container stock-check-page">
+<div id="stockCheckContent">
+ <div class="page-heading"><div><h1>Stock Check</h1><p id="pageIntro">Set up the products you want to count. You will count each selected product at every location where it is assigned.</p></div></div>
+ <div id="message" aria-live="polite"></div>
+ <section id="setupPanel" class="panel">
+  <h2>Set up stock check</h2>
+  <div class="form-group"><label for="setupLocation">Starting location</label><select id="setupLocation"><option value="">Loading locations...</option></select></div>
+  <div class="form-group"><label>Choose product tags</label>
+   <details class="stock-check-tag-dropdown"><summary id="setupTagSummary">Select tags to include</summary><div id="setupTagOptions" class="stock-check-tag-options"></div></details>
+   <p class="stock-check-help">Choose one or more tags. Products assigned to the selected tags at this location will be included.</p>
+  </div>
+  <div class="stock-check-selection-summary"><strong id="setupProductCount">0 products selected</strong><span id="setupLocationSummary"></span></div>
+  <button id="startSessionButton" class="btn btn-primary stock-check-primary" type="button" disabled>Continue stock checking selected items</button>
+ </section>
 
-  <main class="page-container stock-check-page">
-    <div id="stockCheckContent">
-      <div class="page-heading">
-        <div>
-          <h1>Stock Check</h1>
-          <p>Count the physical stock at one location. Your confirmed product counts are saved to your draft as you go.</p>
-        </div>
-      </div>
+ <section id="countPanel" class="hidden">
+  <div class="stock-check-current-location panel"><div><span class="stock-check-kicker">CURRENT LOCATION</span><h2 id="currentLocationName"></h2><p id="currentLocationMeta"></p></div></div>
+  <section class="stock-check-progress panel" aria-live="polite">
+   <div class="stock-check-progress-heading"><strong>Location progress</strong><span id="progressText">0 of 0 counted · 0%</span></div>
+   <div class="stock-check-progress-track"><div id="progressBar" class="stock-check-progress-fill"></div></div>
+   <p id="draftStatus" class="stock-check-draft-status">Your counts save as you confirm each product.</p>
+  </section>
+  <section class="panel">
+   <div class="stock-check-list-heading"><div><h2>Products to count</h2><p class="text-muted">Tap a product to enter its physical count. Existing stock levels are never shown.</p></div></div>
+   <div class="form-group stock-check-search"><label class="visually-hidden" for="searchInput">Search products</label><input id="searchInput" type="search" placeholder="Search products..." autocomplete="off"></div>
+   <div class="form-group"><label>Filter by tags</label><details class="stock-check-tag-dropdown"><summary id="countTagSummary">All selected products</summary><div id="countTagOptions" class="stock-check-tag-options"></div></details></div>
+   <div id="productList" class="stock-check-product-list" aria-live="polite"></div>
+   <div class="stock-check-review-actions"><button id="completeLocationButton" class="btn btn-primary stock-check-primary" type="button" disabled>Complete this location</button></div>
+  </section>
+ </section>
 
-      <div id="message" aria-live="polite"></div>
-
-      <section class="panel stock-check-location">
-        <div class="form-group">
-          <label for="locationSelector">Select location</label>
-          <select id="locationSelector" aria-label="Stock check location">
-            <option value="">Loading locations...</option>
-          </select>
-        </div>
-      </section>
-
-      <section class="stock-check-progress" aria-live="polite">
-        <div class="stock-check-progress-heading">
-          <strong>Count progress</strong>
-          <span id="progressText">Loading products...</span>
-        </div>
-        <div class="stock-check-progress-track">
-          <div id="progressBar" class="stock-check-progress-fill"></div>
-        </div>
-        <p id="draftStatus" class="stock-check-draft-status">Loading your saved count...</p>
-      </section>
-
-      <section class="panel">
-        <div class="stock-check-list-heading">
-          <div>
-            <h2>Products</h2>
-            <p class="text-muted">Tap a product to enter its count. Existing stock levels are not shown.</p>
-          </div>
-          <button id="refreshButton" class="btn btn-secondary" type="button">Refresh</button>
-        </div>
-        <div class="form-group stock-check-search">
-          <label class="visually-hidden" for="searchInput">Search products</label>
-          <input id="searchInput" type="search" placeholder="Search products..." autocomplete="off">
-        </div>
-        <div id="productList" class="stock-check-product-list" aria-live="polite">
-          <div class="stock-check-empty">Loading products...</div>
-        </div>
-        <div class="stock-check-review-actions stock-check-list-footer">
-          <button id="reviewButton" class="btn btn-primary" type="button" disabled>Review stock check</button>
-        </div>
-      </section>
-
-      <section id="reviewPanel" class="panel hidden stock-check-review">
-        <h2>Review stock check</h2>
-        <p>Check the quantities you entered. Current stock levels and stock differences are not displayed.</p>
-        <div id="reviewSummary"></div>
-        <div class="stock-check-review-actions">
-          <button id="backButton" class="btn btn-secondary" type="button">Back to products</button>
-          <button id="submitCountButton" class="btn btn-primary" type="button">Submit stock check</button>
-        </div>
-      </section>
-    </div>
-
-    <div id="countModal" class="stock-check-modal hidden" aria-hidden="true">
-      <div class="stock-check-modal-backdrop" data-close-modal></div>
-      <section class="stock-check-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalProductName">
-        <div class="stock-check-modal-heading">
-          <div>
-            <p class="stock-check-modal-eyebrow">Enter physical count</p>
-            <h2 id="modalProductName">Product</h2>
-            <p id="modalProductMeta" class="stock-check-modal-meta"></p>
-          </div>
-          <button id="closeModalButton" class="stock-check-modal-close" type="button" aria-label="Close count">×</button>
-        </div>
-
-        <div class="stock-check-modal-fields">
-          <div class="form-group stock-check-pack-group">
-            <label for="packSizeSelect">Pack size</label>
-            <select id="packSizeSelect">
-              <option value="">No saved pack size</option>
-            </select>
-            <small id="packSizeHelp">Full-pack entry is unavailable for this product.</small>
-          </div>
-
-          <div class="stock-check-quantity-grid">
-            <div class="form-group">
-              <label for="fullPacksInput">Full packs</label>
-              <input id="fullPacksInput" type="number" min="0" step="1" inputmode="numeric" value="0">
-            </div>
-            <div class="form-group">
-              <label for="looseQuantityInput">Loose bottles</label>
-              <input id="looseQuantityInput" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
-            </div>
-          </div>
-
-          <div class="stock-check-total">
-            <span>Total bottles</span>
-            <strong id="calculatedTotal">—</strong>
-          </div>
-        </div>
-
-        <div class="stock-check-modal-actions">
-          <button id="cancelCountButton" class="btn btn-secondary" type="button">Cancel</button>
-          <button id="confirmCountButton" class="btn btn-primary stock-check-confirm" type="button" disabled>Confirm</button>
-        </div>
-      </section>
-    </div>
-  </main>
+ <section id="nextLocationPanel" class="panel hidden">
+  <h2>Location completed</h2><p id="nextLocationText">Your counts for this location have been saved.</p>
+  <div id="nextLocationChooser"><label for="nextLocationSelect">Select the next location</label><select id="nextLocationSelect"></select><button id="nextLocationButton" class="btn btn-primary stock-check-primary" type="button">Continue to next location</button></div>
+  <button id="finalSubmitButton" class="btn btn-primary stock-check-primary hidden" type="button">Submit stock check for approval</button>
+ </section>
+ <section id="finishedPanel" class="panel hidden"><h2>Stock check submitted</h2><p id="finishedMessage"></p><a class="btn btn-secondary" href="/work/stocktracker/">Return to homepage</a></section>
+</div>
+<div id="countModal" class="stock-check-modal hidden" aria-hidden="true">
+ <div class="stock-check-modal-backdrop" data-close-modal></div>
+ <section class="stock-check-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalProductName">
+  <div class="stock-check-modal-heading"><div><p class="stock-check-modal-eyebrow">Enter physical count</p><h2 id="modalProductName">Product</h2><p id="modalProductMeta" class="stock-check-modal-meta"></p></div><button id="closeModalButton" class="stock-check-modal-close" type="button" aria-label="Close count">×</button></div>
+  <div class="stock-check-modal-fields">
+   <div class="form-group stock-check-pack-group"><label for="packSizeSelect">Pack size</label><select id="packSizeSelect"></select><small id="packSizeHelp"></small></div>
+   <div class="stock-check-quantity-grid"><div class="form-group"><label for="fullPacksInput">Full packs</label><input id="fullPacksInput" type="number" min="0" step="1" inputmode="numeric"></div><div class="form-group"><label for="looseQuantityInput">Loose bottles</label><input id="looseQuantityInput" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div></div>
+   <div class="stock-check-total"><span>Total bottles</span><strong id="calculatedTotal">—</strong></div>
+  </div>
+  <div class="stock-check-modal-actions"><button id="cancelCountButton" class="btn btn-secondary" type="button">Cancel</button><button id="confirmCountButton" class="btn btn-primary stock-check-confirm" type="button" disabled>Confirm</button></div>
+ </section>
+</div>
+</main>
 </body>
 </html>
