@@ -1,5 +1,7 @@
 ### Stock Check location loading fix — 2026-12-30
 
+- [x] Increment the shared version manifest to V0.0.3 so existing devices receive an update notification for this fix.
+
 - [x] Declare the Stock Check initialisation guard so the page can enter its asynchronous initialisation routine.
 - [x] Confirm four active locations are present in Supabase.
 - [ ] Verify the live Stock Check dropdown populates with the locations on the website.
