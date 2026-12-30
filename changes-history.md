@@ -1,3 +1,7 @@
+- **time not recorded — Homepage navbar position correction (V0.0.6):** Restored the homepage header to the shared horizontal flex layout and grouped the StockTracker heading with its version label. The version now sits beneath the heading inside the left-hand brand area; the existing right-hand navbar controls remain inline in their original position. Shared navbar sizing rules were not changed. Incremented the manifest from V0.0.5 to V0.0.6 and updated the master checklist.
+
+- time not recorded — Homepage layout source check: Confirmed the header uses the shared flex layout again, the heading and version are grouped as one flex item, and the navbar account controls remain a separate right-hand item. Confirmed the shared navbar CSS was not modified. Live device rendering remains to be verified.
+
 ## 2026-12-30 (UK local time)
 
 - **time not recorded — Homepage heading and navbar sizing correction (V0.0.5):** Kept the homepage header in a block layout so the version is a second line directly below StockTracker rather than a flex item. Matched the version label to the My Profile tile text size and weight, removed the visible loading placeholder, and left shared navbar sizing rules unchanged. Incremented the shared version manifest from V0.0.4 to V0.0.5 and updated the master checklist.
