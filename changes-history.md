@@ -6,6 +6,10 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Navbar theme sizing verification: Re-fetched the shared stylesheet and confirmed the theme select and the My Profile/Sign out controls now share a 36px height, equal flex sizing, and centred content. The visible Theme label is hidden while the select retains its accessible aria-label. Device rendering remains to be confirmed.
+
+- **time not recorded — Navbar theme control sizing:** Updated the shared navbar CSS so the theme dropdown is the same width and height as the My Profile and Sign out buttons, with matching alignment, padding and centred text. Removed the visible Theme label to keep the control itself the same size, while retaining its accessible label. Updated the master checklist.
+
 - time not recorded — Generic Locations asset path verification: Re-fetched stocktracker/locations/index.html and checked every local stylesheet and script URL against the repository tree. Confirmed the previous ../assets paths resolved inside stocktracker/assets (which does not exist); corrected them to ../../assets so they resolve to the shared /assets/stocktracker files. Re-fetched the page and confirmed both CSS files and all local JavaScript references now use the corrected prefix. Live browser rendering remains unverified.
 
 - **time not recorded — Generic Locations CSS and script path fix:** Corrected the relative paths in stocktracker/locations/index.html from ../assets/stocktracker/... to ../../assets/stocktracker/... for both stylesheets and scripts. This restores loading of the shared site-wide styles, warehouse page styles and page JavaScript on the generic location route. Updated the master checklist.
