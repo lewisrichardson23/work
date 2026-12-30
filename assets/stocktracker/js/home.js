@@ -96,7 +96,7 @@
   }
 
   function renderHomeFeatures() {
-    renderHomeFeatures();
+    renderStockCheck();
     renderGlobalStock();
     const wrapper = el("homeFeatureCards");
     if (wrapper) {
