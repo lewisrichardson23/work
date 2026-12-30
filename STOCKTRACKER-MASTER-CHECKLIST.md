@@ -1,3 +1,10 @@
+### Versioning and navigation update checks — agreed 2026-12-30
+
+- [x] Establish the release rule: every meaningful StockTracker change must increment the shared version by 0.01 (for example, V0.0.3 to V0.0.4). Apply the increment as part of the same change, not later.
+- [x] Require a fresh version-manifest check whenever a user navigates to another page, as well as on page load and the existing periodic check. The update banner must be able to notify users promptly on every supported device/browser.
+- [ ] Implement and verify the navigation-triggered check across internal page links, browser back/forward navigation and supported browsers.
+- [ ] Verify each release increments the manifest exactly once and that users on older versions are offered the update.
+
 ### Stock Check location loading fix — 2026-12-30
 
 - [x] Increment the shared version manifest to V0.0.3 so existing devices receive an update notification for this fix.
