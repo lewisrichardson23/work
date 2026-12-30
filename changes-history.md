@@ -6,6 +6,11 @@ A brief record of changes made to the StockTracker repository and checks perform
 
 ## 2026-12-30 (UK local time)
 
+- time not recorded — Homepage spacing verification: Inspected the homepage HTML and stylesheet. Confirmed the Stock Check wrapper had a 14px bottom margin, while the location grid had no bottom margin and the My Profile wrapper explicitly removed its top margin. Added explicit 14px spacing rules; live device rendering remains to be confirmed.
+
+- **time not recorded — Homepage tile spacing:** Updated `assets/stocktracker/css/home.css` to enforce a consistent 14px vertical gap between the Stock Check tile and the location grid, and between the final location row and My Profile. Updated the master checklist.
+
+
 - time not recorded — Navbar theme sizing verification: Re-fetched the shared stylesheet and confirmed the theme select and the My Profile/Sign out controls now share a 36px height, equal flex sizing, and centred content. The visible Theme label is hidden while the select retains its accessible aria-label. Device rendering remains to be confirmed.
 
 - **time not recorded — Navbar theme control sizing:** Updated the shared navbar CSS so the theme dropdown is the same width and height as the My Profile and Sign out buttons, with matching alignment, padding and centred text. Removed the visible Theme label to keep the control itself the same size, while retaining its accessible label. Updated the master checklist.
