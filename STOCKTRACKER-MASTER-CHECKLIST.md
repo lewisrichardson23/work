@@ -107,6 +107,11 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Update product/category permissions and approval workflows to cover global product creation, product edits/deactivation and location-specific tag assignment. Do not change live RLS or data until the complete workflow and approval boundaries are designed and tested.
 
 
+### Stock-count data visibility security fix (2026-12-30)
+
+- [x] Updated `public.can_view_stock_count(uuid)` so draft headers, lines and events are visible only to the draft creator; pending-approval counts are visible only to their creator and authorised count approvers. Approved/rejected history visibility retains the previous access rule pending a separate history-access decision.
+- [ ] Complete authenticated runtime tests using real creator, unrelated stock-viewer and authorised-approver accounts. The live database currently contains no count headers, lines or events, so these scenarios have not yet been exercised with real count records.
+
 ### Guided multi-location stock-count sessions — agreed design (2026-12-29; implementation outstanding)
 
 - [ ] Lock the product set when the count session starts. Search and tag filters are temporary views of that fixed set: filtering to 5 Coca-Cola products out of 20 must leave overall progress at 5/20 until the filter is cleared and the remaining products are completed. Filtering must never remove products from the session or alter its total.
