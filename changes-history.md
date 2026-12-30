@@ -1,5 +1,9 @@
 ## 2026-12-30 (UK local time)
 
+- **20:50 — StockTracker release/versioning rule:** Agreed that every meaningful change must increment the shared application version by 0.01 (the current recorded version is V0.0.3, so the next change must use V0.0.4). Agreed that every page navigation must trigger a fresh version check, in addition to page-load and periodic checks, so update notifications are not dependent on waiting for the polling interval. Added this requirement to the master checklist; implementation and cross-browser verification remain outstanding.
+
+- 20:50 — Documentation check: Re-fetched the root master checklist and changes history, confirmed the new versioning/navigation rule is recorded, and retained newest-first history ordering with changes bold and checks non-bold. No application code or version manifest was changed in this documentation-only update.
+
 - **time not recorded — StockTracker version V0.0.3:** Incremented the shared version manifest so devices that already acknowledged V0.0.2 are notified about the Stock Check location-loading fix.
 
 - time not recorded — Stock Check location loading verification: Confirmed four active locations exist in Supabase (Burger Van, Drinks Cupboard, Shack and Warehouse). Inspected the Stock Check initialisation path and identified an undeclared `initialising` variable in strict mode, which caused a ReferenceError before location loading could begin.
