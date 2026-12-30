@@ -53,7 +53,7 @@
 - [x] Homepage location tiles open the shared location page and pass the selected database slug in the URL.
 - [x] Resolve the requested slug against locations the signed-in user is authorised to access. Keep the selected location when navigating between stock actions by storing its slug locally; an explicit homepage selection takes priority. Invalid or inaccessible slugs fall back safely to an accessible location with a clear message.
 - [x] Show the selected location name in the shared location page heading and browser title.
-- [ ] Browser-test all location tiles and confirm View Stock, Confirm Stock, Add Stock, Withdraw Stock and History stay scoped to the selected location on iPhone and desktop.
+- [ ] Browser-test all location tiles and confirm View Stock, Add Stock, Withdraw Stock and History stay scoped to the selected location on iPhone and desktop; separately test the Stock Check location dropdown and count workflow.
 
 ### Temporary test data seeded (2026-12-30)
 - [x] Created temporary locations: Drinks Cupboard, Burger Van and Shack. They are active, assigned to department `both` for test visibility, and have View/Add/Withdraw/Confirm/History location toggles enabled.
