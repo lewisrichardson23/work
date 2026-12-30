@@ -107,6 +107,14 @@ The Manager's permission settings must support finer-grained product actions and
 - [ ] Update product/category permissions and approval workflows to cover global product creation, product edits/deactivation and location-specific tag assignment. Do not change live RLS or data until the complete workflow and approval boundaries are designed and tested.
 
 
+### Count-entry screen privacy and explicit quantity validation (2026-12-30)
+
+- [x] Removed recorded/current stock quantities and calculated differences from the counter's table and review screen.
+- [x] The counter page no longer requests `expected_quantity` from Supabase. Authenticated users also no longer have direct column permission to read `stock_count_lines.expected_quantity`; safe count-line columns remain selectable under RLS. The authorised approval RPC remains SECURITY DEFINER so approvers can receive the expected/count/difference review.
+- [x] Blank quantities remain incomplete; explicit zero is accepted. Review and submission stop while any product is blank, and the page never converts blank values to zero. The database submit function independently rejects NULL count lines.
+- [x] Count products are displayed alphabetically by product name; search only filters the visible list and does not remove products from the count.
+- [ ] Test the live page with a real count using blank, zero, positive quantities, search/filtering and a second account. There are currently no count headers or lines in the live database, so end-to-end runtime behaviour is not yet verified.
+
 ### Stock-count data visibility security fix (2026-12-30)
 
 - [x] Updated `public.can_view_stock_count(uuid)` so draft headers, lines and events are visible only to the draft creator; pending-approval counts are visible only to their creator and authorised count approvers. Approved/rejected history visibility retains the previous access rule pending a separate history-access decision.
