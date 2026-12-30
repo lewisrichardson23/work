@@ -136,6 +136,7 @@
         await locations.load();
         renderLocations();
         renderManagement();
+        renderStockCheck();
       } catch (error) {
         console.error("StockTracker homepage error:", error);
         showLocationMessage("Could not load your locations.");
@@ -152,6 +153,7 @@
     if (window.StockTrackerAuth?.isAuthenticated()) {
       renderLocations();
       renderManagement();
+      renderStockCheck();
     }
   });
   window.addEventListener("stocktracker:locationchange", renderLocations);
