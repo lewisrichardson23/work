@@ -50,8 +50,8 @@
       <button class="btn btn-secondary" id="refreshButton" type="button">Refresh</button>
     </div>
     <p class="count-status" id="draftStatus" aria-live="polite"></p>
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap count-table-wrap">
+      <table class="count-entry-table">
         <thead><tr><th>Product</th><th>Your count</th></tr></thead>
         <tbody id="countTableBody"><tr><td colspan="2">Loading stock count...</td></tr></tbody>
       </table>
@@ -322,7 +322,7 @@
 
       $("reviewSummary").innerHTML =
         '<p><strong>Products counted:</strong> ' + entries.length + '</p>' +
-        '<div class="table-wrap"><table class="count-review-table">' +
+        '<div class="table-wrap count-review-wrap"><table class="count-review-table">' +
         '<thead><tr><th>Product</th><th>Counted quantity</th></tr></thead><tbody>' +
         entries.map(entry =>
           '<tr><td>' + escapeHTML(entry.product) + '</td><td>' + entry.quantity + '</td></tr>'
