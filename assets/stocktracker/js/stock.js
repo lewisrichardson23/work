@@ -81,7 +81,7 @@
             id,
             name,
             sku,
-            unit,
+            container_type, unit_size, unit_size_unit,
             minimum_stock,
             category_id,
             active,
@@ -162,7 +162,7 @@
             id,
             name,
             sku,
-            unit,
+            container_type, unit_size, unit_size_unit,
             minimum_stock,
             category_id,
             active,
@@ -396,7 +396,7 @@
           <td>${escapeHTML(product.name || "Unknown product")}</td>
           <td>${escapeHTML(product.sku || "—")}</td>
           <td>${escapeHTML(quantity)}</td>
-          <td>${escapeHTML(product.unit || "units")}</td>
+          <td>${escapeHTML([product.container_type, product.unit_size ? String(product.unit_size) + (product.unit_size_unit || "") : ""].filter(Boolean).join(" ") || "units")}</td>
           <td>
             <span class="badge ${lowStock ? "low" : "good"}">
               ${lowStock ? "Low stock" : "In stock"}
