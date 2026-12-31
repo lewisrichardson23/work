@@ -7,13 +7,13 @@
 <title>Global Stock | StockTracker</title>
 <link rel="stylesheet" href="../../assets/stocktracker/css/style.css">
 <link rel="stylesheet" href="../../assets/stocktracker/css/warehouse.css">
-<link rel="stylesheet" href="../../assets/stocktracker/css/global-stock.css">
+<link rel="stylesheet" href="../../assets/stocktracker/css/global-stock.css?v=20261231-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../assets/stocktracker/js/supabase.js"></script>
 <script src="../../assets/stocktracker/js/auth.js"></script>
 <script src="../../assets/stocktracker/js/permissions.js"></script>
 <script src="../../assets/stocktracker/js/locations.js"></script>
-<script src="../../assets/stocktracker/js/global-stock.js" defer></script>
+<script src="../../assets/stocktracker/js/global-stock.js?v=20261231-1" defer></script>
 </head>
 <body>
 <header class="st-app-nav">
@@ -25,112 +25,63 @@
   </nav>
 </header>
 <main class="page-container global-stock-page">
-  <section class="page-heading">
-    <div>
-      <h2>Global Stock</h2>
-      <p>View products and stock across every location you are permitted to access.</p>
-    </div>
+  <section class="page-heading global-stock-heading">
+    <div><h2>Global Stock</h2><p>Products and total stock across your accessible locations.</p></div>
     <button id="refreshGlobalStock" class="btn btn-secondary" type="button">Refresh</button>
   </section>
-
-  <div id="globalStockMessage" class="global-stock-message" role="status" aria-live="polite"></div>
-
-  <section class="global-stock-summary" aria-label="Stock summary">
-    <article class="stat-card"><small>Products shown</small><strong id="globalProductCount">—</strong></article>
-    <article class="stat-card"><small>Locations available</small><strong id="globalLocationCount">—</strong></article>
-    <article class="stat-card"><small>Total units</small><strong id="globalUnitCount">—</strong></article>
-  </section>
-
+  <div id="globalStockMessage" class="global-stock-message" role="status" aria-live="polite" hidden></div>
   <section class="panel global-stock-controls">
     <div class="global-stock-toolbar">
-      <div class="form-group">
-        <label for="globalProductSearch">Search products</label>
-        <input id="globalProductSearch" type="search" placeholder="Name, brand or SKU">
-      </div>
-      <div class="form-group">
-        <label for="globalCategoryFilter">Category</label>
-        <select id="globalCategoryFilter"><option value="">All categories</option></select>
-      </div>
-      <div class="form-group">
-        <label for="globalStatusFilter">Product status</label>
-        <select id="globalStatusFilter">
-          <option value="active">Active products</option>
-          <option value="all">All products</option>
-          <option value="discontinued">Discontinued</option>
-        </select>
-      </div>
+      <div class="form-group"><label for="globalProductSearch">Search products</label><input id="globalProductSearch" type="search" placeholder="Name, display name, brand or SKU"></div>
+      <div class="form-group"><label for="globalCategoryFilter">Category</label><select id="globalCategoryFilter"><option value="">All categories</option></select></div>
+      <div class="form-group"><label for="globalStatusFilter">Product status</label><select id="globalStatusFilter"><option value="active">Active products</option><option value="all">All products</option><option value="discontinued">Discontinued</option></select></div>
     </div>
-    <div class="global-stock-actions">
-      <button id="showAddProduct" class="btn btn-primary" type="button" hidden>＋ Add product</button>
-      <span class="text-muted" id="productPermissionHint"></span>
-    </div>
+    <div class="global-stock-actions"><span id="globalTableCount" class="global-table-count"></span><button id="showAddProduct" class="btn btn-primary" type="button" hidden>＋ Add product</button></div>
   </section>
+  <section id="globalStockList" class="global-stock-list" aria-live="polite"><div class="global-stock-loading">Loading products and stock…</div></section>
+  <p class="global-stock-footnote">Stock totals are calculated from the locations you are permitted to view. Discontinued products and their history are retained.</p>
+</main>
 
-  <section id="productEditor" class="panel global-product-editor" hidden>
-    <div class="global-editor-heading">
-      <div><h2 id="productEditorTitle">Add product</h2><p>Product details are saved to the StockTracker database.</p></div>
-      <button id="closeProductEditor" class="btn btn-secondary" type="button">Close</button>
+<div id="globalProductModal" class="global-product-modal" aria-hidden="true">
+  <div class="global-product-backdrop" data-close-product></div>
+  <section class="global-product-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="global-product-modal-top">
+      <div class="global-product-modal-heading"><p class="global-product-eyebrow">GLOBAL PRODUCT</p><h2 id="detailTitle">Product details</h2><p id="detailSubtitle" class="global-product-subtitle"></p></div>
+      <div class="global-product-modal-tools"><button id="editProductButton" type="button" class="global-icon-button" aria-label="Edit product" title="Edit product">✎</button><button id="closeProductModal" type="button" class="global-icon-button" aria-label="Close product details" title="Close">×</button></div>
     </div>
-    <form id="globalProductForm">
-      <div class="global-product-form-grid">
-        <div class="form-group">
-          <label for="globalProductName">Product name *</label>
-          <input id="globalProductName" maxlength="160" required>
-        </div>
-        <div class="form-group">
-          <label for="globalProductBrand">Brand</label>
-          <input id="globalProductBrand" maxlength="120">
-        </div>
-        <div class="form-group">
-          <label for="globalProductSku">SKU / barcode</label>
-          <input id="globalProductSku" maxlength="120">
-        </div>
-        <div class="form-group">
-          <label for="globalProductCategory">Category</label>
-          <select id="globalProductCategory"><option value="">No category</option></select>
-        </div>
-        <div class="form-group">
-          <label for="globalProductUnit">Stock unit *</label>
-          <input id="globalProductUnit" value="individual" maxlength="40" required>
-        </div>
-        <div class="form-group">
-          <label for="globalProductMinimum">Minimum stock</label>
-          <input id="globalProductMinimum" type="number" min="0" step="1" value="0" required>
-        </div>
-        <div class="form-group">
-          <label for="globalProductPackSize">Pack size (optional)</label>
-          <input id="globalProductPackSize" type="number" min="0.001" step="0.001">
-        </div>
-        <div class="form-group">
-          <label for="globalProductPackUnit">Pack unit (required with pack size)</label>
-          <input id="globalProductPackUnit" maxlength="40" placeholder="e.g. bottles, cans">
-        </div>
-        <div class="form-group global-form-wide">
-          <label for="globalProductDescription">Description</label>
-          <textarea id="globalProductDescription" rows="3" maxlength="2000"></textarea>
-        </div>
+    <div id="globalProductMessage" class="global-product-inline-message" role="status" aria-live="polite" hidden></div>
+    <form id="globalProductForm" novalidate>
+      <div class="global-detail-section-title">PRODUCT INFORMATION</div>
+      <div class="global-detail-grid">
+        <div class="global-detail-field global-wide"><label for="detailId">ID</label><input id="detailId" readonly disabled></div>
+        <div class="global-detail-field"><label for="detailSku">SKU</label><input id="detailSku" maxlength="120" disabled></div>
+        <div class="global-detail-field"><label for="detailDisplayName">Display Name</label><input id="detailDisplayName" maxlength="180" disabled></div>
+        <div class="global-detail-field global-wide"><label for="detailName">Name</label><input id="detailName" maxlength="160" required disabled></div>
+        <div class="global-detail-field global-wide"><label for="detailDescription">Description</label><textarea id="detailDescription" rows="2" maxlength="2000" disabled></textarea></div>
+        <div class="global-detail-field"><label>Container Type</label><div class="global-picker" data-picker="container_type"><input id="containerTypeSearch" type="search" placeholder="Search container types" autocomplete="off" disabled><input id="detailContainerType" type="hidden"><div class="global-picker-results" id="containerTypeResults"></div></div></div>
+        <div class="global-detail-field"><label>Brand</label><div class="global-picker" data-picker="brand"><input id="brandSearch" type="search" placeholder="Search brands" autocomplete="off" disabled><input id="detailBrand" type="hidden"><div class="global-picker-results" id="brandResults"></div></div></div>
+        <div class="global-detail-field"><label>Category</label><div class="global-picker" data-picker="category"><input id="categorySearch" type="search" placeholder="Search categories" autocomplete="off" disabled><input id="detailCategory" type="hidden"><div class="global-picker-results" id="categoryResults"></div></div></div>
+        <div class="global-detail-field"><label for="detailMinimumStock">Minimum Stock</label><input id="detailMinimumStock" type="number" min="0" step="1" disabled></div>
+        <div class="global-detail-field"><label for="detailUnitSize">Unit Size</label><input id="detailUnitSize" type="number" min="0.001" step="0.001" placeholder="e.g. 330" disabled></div>
+        <div class="global-detail-field"><label for="detailUnitSizeUnit">Unit Size Unit</label><select id="detailUnitSizeUnit" disabled><option value="">Choose measurement</option><option value="ml">ml</option><option value="L">L</option><option value="g">g</option><option value="kg">kg</option><option value="cl">cl</option><option value="each">Each</option></select></div>
+        <div class="global-detail-field global-wide"><label>Global Tags</label><div class="global-tag-picker"><input id="tagSearch" type="search" placeholder="Search global tags" autocomplete="off" disabled><div id="tagResults" class="global-picker-results"></div><div id="selectedTags" class="global-selected-tags"></div></div></div>
       </div>
-      <div class="global-editor-footer">
-        <button id="cancelProductEdit" class="btn btn-secondary" type="button">Cancel</button>
-        <button id="saveGlobalProduct" class="btn btn-primary" type="submit">Save product</button>
+
+      <div class="global-detail-section-title global-section-with-action"><span>PACK CONFIGURATIONS</span><span id="packEditHint"></span></div>
+      <div id="packConfigurationList" class="global-pack-list"></div>
+      <div id="addPackConfiguration" class="global-add-pack" hidden><label for="newPackSize">Add another pack size</label><div><input id="newPackSize" type="number" min="1" step="1" placeholder="e.g. 36"><button id="addPackSizeButton" class="btn btn-secondary" type="button">Add pack size</button></div></div>
+
+      <div class="global-detail-section-title">GLOBAL STOCK</div>
+      <div class="global-stock-total-card">
+        <div><span class="global-stock-label">Global Stock Level</span><strong id="detailGlobalTotal">—</strong><small id="detailGlobalUnit"></small></div>
+        <div class="global-stock-equivalent-grid"><div><span id="detailFullPackLabel">Equivalent full packs</span><strong id="detailGlobalPacks">—</strong></div><div><span id="detailLooseLabel">Remaining loose</span><strong id="detailGlobalLoose">—</strong></div></div>
       </div>
+      <details class="global-location-breakdown"><summary>Expand to see location breakdown</summary><div id="globalLocationBreakdown" class="global-location-list"></div></details>
+      <div class="global-detail-last-updated"><span>Last updated</span><strong id="detailLastUpdated">—</strong></div>
+      <div id="globalProductEditActions" class="global-editor-footer" hidden><button id="cancelProductEdit" class="btn btn-secondary" type="button">Cancel</button><button id="saveGlobalProduct" class="btn btn-primary" type="submit">Save changes</button></div>
     </form>
   </section>
-
-  <section class="panel global-stock-table-panel">
-    <div class="global-table-heading">
-      <div><h2>Products and stock by location</h2><p>Only locations you can view are included.</p></div>
-      <span id="globalTableCount" class="global-table-count"></span>
-    </div>
-    <div class="global-stock-table-wrap">
-      <table class="global-stock-table">
-        <thead id="globalStockHead"></thead>
-        <tbody id="globalStockBody"><tr><td>Loading products and stock…</td></tr></tbody>
-      </table>
-    </div>
-    <p class="global-stock-footnote">A dash means no stock record is currently assigned for that product at that location. Discontinued products remain in the database and their history is retained.</p>
-  </section>
-</main>
+</div>
 <script src="/work/assets/stocktracker/js/update-check.js" defer></script>
 </body>
 </html>
