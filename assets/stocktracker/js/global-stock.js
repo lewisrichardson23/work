@@ -106,7 +106,7 @@ async function createOption(kind,name){
  }catch(e){detailSay(e.message||"Could not add this option.","error");}
 }
 function renderTagPicker(){
- const q=normal($("tagSearch").value),box=$("tagResults"),matches=state.tags.filter(t=>normal(t.name).includes(q));
+ const q=normal($("tagSearch").value),box=$("tagResults"),matches=q?state.tags.filter(t=>normal(t.name).includes(q)):[];
  box.innerHTML="";
  if(q&&matches.length){
   box.innerHTML=matches.map(t=>t.active===false?'<div class="global-tag-result is-inactive"><span>'+esc(t.name)+'</span><small>Inactive</small></div>':'<label class="global-tag-result"><input type="checkbox" value="'+esc(t.id)+'" '+(state.selectedTags.has(t.id)?"checked":"")+'><span>'+esc(t.name)+'</span></label>').join("");
