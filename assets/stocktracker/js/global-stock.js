@@ -1,221 +1,213 @@
-/* =========================================================
-   STOCKTRACKER - GLOBAL STOCK AND PRODUCT CATALOGUE
-   ========================================================= */
-(function () {
-  "use strict";
-  const $ = id => document.getElementById(id);
-  const state = { products: [], categories: [], locations: [], stock: [], editingId: null, busy: false };
-  const db = () => window.stockTrackerDb;
-  const permissions = () => window.StockTrackerPermissions;
-
-  function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-    })[c]);
-  }
-  function message(text, kind = "info") {
-    const target = $("globalStockMessage");
-    target.textContent = text;
-    target.className = "global-stock-message " + kind;
-    target.hidden = !text;
-  }
-  function can(key) { return Boolean(permissions()?.hasGlobalPermission(key)); }
-  function renderPermissionControls() {
-    const create = can("create_products");
-    $("showAddProduct").hidden = !create;
-    const any = create || can("edit_products") || can("deactivate_products");
-    $("productPermissionHint").textContent = any ? "" : "You have view-only access to the product catalogue.";
-  }
-  function categoryName(id) {
-    return state.categories.find(c => c.id === id)?.name || "Uncategorised";
-  }
-  function stockFor(productId, locationId) {
-    const row = state.stock.find(x => x.product_id === productId && x.location_id === locationId);
-    return row ? Number(row.quantity || 0) : null;
-  }
-  function visibleProducts() {
-    const q = $("globalProductSearch").value.trim().toLowerCase();
-    const category = $("globalCategoryFilter").value;
-    const status = $("globalStatusFilter").value;
-    return state.products.filter(p => {
-      const matchesText = !q || [p.name,p.brand,p.sku,p.description].some(v => String(v || "").toLowerCase().includes(q));
-      const matchesCategory = !category || p.category_id === category;
-      const matchesStatus = status === "all" || (status === "discontinued" ? !p.active : p.active);
-      return matchesText && matchesCategory && matchesStatus;
-    });
-  }
-  function renderTable() {
-    const head = $("globalStockHead"), body = $("globalStockBody");
-    head.innerHTML = "<tr><th>Product</th><th>Brand / SKU</th><th>Category</th>" +
-      state.locations.map(l => "<th>" + esc(l.name) + "</th>").join("") +
-      "<th>Status</th><th>Actions</th></tr>";
-    const products = visibleProducts();
-    $("globalTableCount").textContent = products.length + (products.length === 1 ? " product" : " products");
-    if (!products.length) {
-      body.innerHTML = '<tr><td colspan="' + (5 + state.locations.length) + '">No matching products found.</td></tr>';
-    } else {
-      body.innerHTML = products.map(p => {
-        const cells = state.locations.map(l => {
-          const qty = stockFor(p.id,l.id);
-          return "<td class=\"global-quantity\">" + (qty === null ? "—" : esc(qty) + " " + esc(p.unit || "units")) + "</td>";
-        }).join("");
-        const actions = [
-          can("edit_products") && p.active ? '<button type="button" class="btn btn-small btn-secondary" data-edit="' + esc(p.id) + '">Edit</button>' : "",
-          can("deactivate_products") && p.active ? '<button type="button" class="btn btn-small btn-danger" data-discontinue="' + esc(p.id) + '">Discontinue</button>' : ""
-        ].filter(Boolean).join(" ");
-        return "<tr><td><strong>" + esc(p.name) + "</strong>" + (p.description ? '<small class="global-product-description">' + esc(p.description) + '</small>' : "") + "</td>" +
-          "<td>" + esc(p.brand || "—") + "<small class=\"global-product-description\">" + esc(p.sku || "No SKU") + "</small></td>" +
-          "<td>" + esc(categoryName(p.category_id)) + "</td>" + cells +
-          '<td><span class="global-status ' + (p.active ? "active" : "discontinued") + '">' + (p.active ? "Active" : "Discontinued") + "</span></td>" +
-          "<td class=\"global-product-actions\">" + (actions || "—") + "</td></tr>";
-      }).join("");
-    }
-    const active = state.products.filter(p => p.active);
-    const totalUnits = state.stock.reduce((sum,row) => sum + Number(row.quantity || 0),0);
-    const low = active.filter(p => {
-      const total = state.stock.filter(s => s.product_id === p.id).reduce((sum,s) => sum + Number(s.quantity || 0),0);
-      return total <= Number(p.minimum_stock || 0);
-    }).length;
-    $("globalProductCount").textContent = active.length;
-    $("globalLocationCount").textContent = state.locations.length;
-    $("globalUnitCount").textContent = totalUnits;
-  }
-  function fillCategorySelects() {
-    const options = state.categories.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>").join("");
-    $("globalCategoryFilter").innerHTML = '<option value="">All categories</option>' + options;
-    $("globalProductCategory").innerHTML = '<option value="">No category</option>' + options;
-  }
-  async function loadData() {
-    if (!db() || !permissions()) throw new Error("The database connection is not ready.");
-    if (!permissions().hasLoaded()) {
-      const ok = await permissions().load();
-      if (!ok) throw new Error("Your permissions could not be loaded.");
-    }
-    const allLocations = await window.StockTrackerLocations.load();
-    state.locations = (allLocations || []).filter(l => permissions().canAccessLocation(l.id));
-    if (!state.locations.length) throw new Error("You do not currently have permission to view stock at any active location.");
-    const [productsResult,categoriesResult,stockResult] = await Promise.all([
-      db().from("products").select("id,name,brand,sku,category_id,unit,minimum_stock,active,description,container_type,pack_size,pack_unit,group_type,group_value,updated_at").order("name",{ascending:true}),
-      db().from("categories").select("id,name,description").order("name",{ascending:true}),
-      db().from("stock_levels").select("id,product_id,location_id,quantity,updated_at").in("location_id",state.locations.map(l=>l.id))
-    ]);
-    if (productsResult.error) throw productsResult.error;
-    if (categoriesResult.error) throw categoriesResult.error;
-    if (stockResult.error) throw stockResult.error;
-    state.products = productsResult.data || [];
-    state.categories = categoriesResult.data || [];
-    state.stock = stockResult.data || [];
-    fillCategorySelects();
-    renderPermissionControls();
-    renderTable();
-  }
-  function openEditor(product) {
-    state.editingId = product?.id || null;
-    $("globalProductForm").reset();
-    $("productEditorTitle").textContent = product ? "Edit product" : "Add product";
-    $("globalProductName").value = product?.name || "";
-    $("globalProductBrand").value = product?.brand || "";
-    $("globalProductSku").value = product?.sku || "";
-    $("globalProductCategory").value = product?.category_id || "";
-    $("globalProductUnit").value = product?.unit || "individual";
-    $("globalProductMinimum").value = product?.minimum_stock ?? 0;
-    $("globalProductPackSize").value = product?.pack_size ?? "";
-    $("globalProductPackUnit").value = product?.pack_unit || "";
-    $("globalProductDescription").value = product?.description || "";
-    $("saveGlobalProduct").textContent = product ? "Save changes" : "Add product";
-    $("productEditor").hidden = false;
-    $("productEditor").scrollIntoView({behavior:"smooth",block:"start"});
-    $("globalProductName").focus({preventScroll:true});
-  }
-  function closeEditor() {
-    state.editingId = null;
-    $("productEditor").hidden = true;
-    $("globalProductForm").reset();
-  }
-  async function saveProduct(event) {
-    event.preventDefault();
-    if (state.busy) return;
-    const action = state.editingId ? "update" : "create";
-    const permission = action === "create" ? "create_products" : "edit_products";
-    if (!can(permission)) { message("You do not have permission to " + action + " products.","error"); return; }
-    const packSize = $("globalProductPackSize").value.trim();
-    const packUnit = $("globalProductPackUnit").value.trim();
-    if ((packSize && !packUnit) || (!packSize && packUnit)) {
-      message("Enter both pack size and pack unit, or leave both blank.","error"); return;
-    }
-    const payload = {
-      name:$("globalProductName").value.trim(),
-      brand:$("globalProductBrand").value.trim(),
-      sku:$("globalProductSku").value.trim(),
-      category_id:$("globalProductCategory").value,
-      unit:$("globalProductUnit").value.trim(),
-      minimum_stock:Number($("globalProductMinimum").value),
-      pack_size:packSize || null,
-      pack_unit:packUnit || null,
-      description:$("globalProductDescription").value.trim()
-    };
-    state.busy = true;
-    $("saveGlobalProduct").disabled = true;
-    try {
-      const {data,error} = await db().rpc("submit_product_change",{
-        p_action:action,p_product_id:state.editingId,p_payload:payload
-      });
-      if (error) throw error;
-      closeEditor();
-      await loadData();
-      message(data?.status === "pending_approval" ? "Product change submitted for approval." : (action === "create" ? "Product added successfully." : "Product updated successfully."),"success");
-    } catch (error) {
-      console.error("Global Stock product save failed:",error);
-      message(error.message || "Could not save the product.","error");
-    } finally {
-      state.busy = false;
-      $("saveGlobalProduct").disabled = false;
-    }
-  }
-  async function discontinueProduct(id) {
-    const product = state.products.find(p=>p.id===id);
-    if (!product || !product.active || !can("deactivate_products")) return;
-    if (!window.confirm('Discontinue "' + product.name + '"? It will remain in the database and its stock history will be retained.')) return;
-    try {
-      const {data,error} = await db().rpc("submit_product_change",{
-        p_action:"deactivate",p_product_id:id,p_payload:{}
-      });
-      if (error) throw error;
-      await loadData();
-      message(data?.status === "pending_approval" ? "Discontinuation submitted for approval." : "Product discontinued. Its database record and history have been retained.","success");
-    } catch (error) {
-      console.error("Global Stock discontinue failed:",error);
-      message(error.message || "Could not discontinue the product.","error");
-    }
-  }
-  async function refresh() {
-    message("Loading global stock…");
-    $("refreshGlobalStock").disabled = true;
-    try { await loadData(); message("Global Stock is up to date.","success"); }
-    catch (error) { console.error("Global Stock load failed:",error); message(error.message || "Could not load Global Stock.","error"); }
-    finally { $("refreshGlobalStock").disabled = false; }
-  }
-  function bind() {
-    $("refreshGlobalStock").addEventListener("click",refresh);
-    $("showAddProduct").addEventListener("click",()=>openEditor(null));
-    $("closeProductEditor").addEventListener("click",closeEditor);
-    $("cancelProductEdit").addEventListener("click",closeEditor);
-    $("globalProductForm").addEventListener("submit",saveProduct);
-    ["globalProductSearch","globalCategoryFilter","globalStatusFilter"].forEach(id => {
-      $(id).addEventListener(id==="globalProductSearch"?"input":"change",renderTable);
-    });
-    $("globalStockBody").addEventListener("click",event=>{
-      const edit=event.target.closest("[data-edit]");
-      const discontinue=event.target.closest("[data-discontinue]");
-      if(edit){const product=state.products.find(p=>p.id===edit.dataset.edit);if(product)openEditor(product);}
-      if(discontinue)discontinueProduct(discontinue.dataset.discontinue);
-    });
-  }
-  async function start() {
-    bind();
-    if (window.StockTrackerAuth?.getCurrentUser()) await refresh();
-    window.addEventListener("stocktracker:authenticated",refresh);
-    window.addEventListener("stocktracker:permissionsloaded",refresh);
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+/* StockTracker — Global Stock catalogue and product details. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const state={products:[],categories:[],brands:[],containerTypes:[],tags:[],productTags:[],packSizes:[],locations:[],stock:[],current:null,editing:false,busy:false,selectedTags:new Set(),draftPacks:[]};
+const db=()=>window.stockTrackerDb;
+const perms=()=>window.StockTrackerPermissions;
+const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const normal=v=>String(v??"").trim().toLocaleLowerCase();
+function can(k){return Boolean(perms()?.hasGlobalPermission(k));}
+function say(t,kind){const e=$("globalStockMessage");e.textContent=t||"";e.className="global-stock-message "+(kind||"");e.hidden=!t;}
+function detailSay(t,kind){const e=$("globalProductMessage");e.textContent=t||"";e.className="global-product-inline-message "+(kind||"");e.hidden=!t;}
+function locationsFor(p){return state.locations.map(l=>({id:l.id,name:l.name,quantity:stockFor(p.id,l.id)}));}
+function stockFor(pid,lid){const r=state.stock.find(x=>x.product_id===pid&&x.location_id===lid);return r?Number(r.quantity||0):0;}
+function totalFor(p){return state.stock.filter(x=>x.product_id===p.id).reduce((n,x)=>n+Number(x.quantity||0),0);}
+function productTags(p){return state.productTags.filter(x=>x.product_id===p.id&&x.active).map(x=>state.tags.find(t=>t.id===x.tag_id)).filter(Boolean);}
+function packsFor(p){return state.packSizes.filter(x=>x.product_id===p.id).sort((a,b)=>Number(a.pack_size)-Number(b.pack_size));}
+function pluralFor(p){const c=state.containerTypes.find(x=>normal(x.singular_name)===normal(p.container_type));return c?.plural_name||(p.container_type?String(p.container_type)+"s":"units");}
+function visibleProducts(){
+ const q=normal($("globalProductSearch").value),cat=$("globalCategoryFilter").value,status=$("globalStatusFilter").value;
+ return state.products.filter(p=>{
+  const text=[p.name,p.display_name,p.brand,p.sku,p.description].some(v=>normal(v).includes(q));
+  return (!q||text)&&(!cat||p.category_id===cat)&&(status==="all"||(status==="discontinued"?!p.active:p.active));
+ }).sort((a,b)=>String(a.display_name||a.name).localeCompare(String(b.display_name||b.name),"en",{sensitivity:"base",numeric:true}));
+}
+function renderList(){
+ const list=$("globalStockList"),products=visibleProducts();
+ $("globalTableCount").textContent=products.length+(products.length===1?" product":" products");
+ if(!products.length){list.innerHTML='<div class="global-stock-empty">No matching products found.</div>';return;}
+ list.innerHTML=products.map(p=>{
+  const total=totalFor(p);
+  return '<button type="button" class="global-stock-product" data-product="'+esc(p.id)+'"><span class="global-stock-product-info"><strong>'+esc(p.display_name||p.name)+'</strong><small aria-hidden="true">&nbsp;</small></span><span class="global-stock-product-quantity">'+total.toLocaleString("en-GB")+'</span></button>';
+ }).join("");
+ list.querySelectorAll("[data-product]").forEach(b=>b.addEventListener("click",()=>openProduct(b.dataset.product,false)));
+}
+function fillFilters(){
+ $("globalCategoryFilter").innerHTML='<option value="">All categories</option>'+state.categories.filter(c=>c.active!==false).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
+}
+async function loadData(){
+ if(!db()||!perms())throw new Error("The database connection is not ready.");
+ if(!perms().hasLoaded()){const ok=await perms().load();if(!ok)throw new Error("Your permissions could not be loaded.");}
+ const all=await window.StockTrackerLocations.load();
+ state.locations=(all||[]).filter(l=>perms().canAccessLocation(l.id));
+ if(!state.locations.length)throw new Error("You do not currently have permission to view stock at any active location.");
+ const ids=state.locations.map(l=>l.id);
+ const results=await Promise.all([
+  db().from("products").select("id,name,display_name,sku,category_id,minimum_stock,active,created_at,updated_at,group_type,group_value,brand,description,container_type,unit_size,unit_size_unit,created_by,updated_by").order("name"),
+  db().from("categories").select("id,name,description,active").order("name"),
+  db().from("brands").select("id,name,active").order("name"),
+  db().from("container_types").select("id,singular_name,plural_name,active").order("singular_name"),
+  db().from("stock_tags").select("id,name,active,description").order("name"),
+  db().from("product_tags").select("id,product_id,tag_id,active,created_at,removed_at"),
+  db().from("product_pack_sizes").select("id,product_id,pack_size,label,active,created_at,deactivated_at"),
+  db().from("stock_levels").select("id,product_id,location_id,quantity,updated_at").in("location_id",ids)
+ ]);
+ const names=["products","categories","brands","container types","global tags","product tags","pack configurations","stock levels"];
+ results.forEach((r,i)=>{if(r.error)throw new Error("Could not load "+names[i]+": "+r.error.message);});
+ [state.products,state.categories,state.brands,state.containerTypes,state.tags,state.productTags,state.packSizes,state.stock]=results.map(r=>r.data||[]);
+ fillFilters();renderList();
+ $("showAddProduct").hidden=!can("create_products");
+}
+function field(id){return $(id).value.trim();}
+function setDisabled(disabled){
+ $("globalProductForm").querySelectorAll("input,textarea,select").forEach(el=>{if(el.id!=="detailId")el.disabled=disabled;});
+ ["containerTypeSearch","brandSearch","categorySearch","tagSearch"].forEach(id=>$(id).disabled=disabled);
+ $("addPackConfiguration").hidden=disabled;
+ $("globalProductEditActions").hidden=disabled;
+ $("editProductButton").hidden=disabled||!state.current||!can("edit_products");
+}
+function pickerData(kind){
+ if(kind==="brand")return state.brands.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));
+ if(kind==="category")return state.categories.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));
+ return state.containerTypes.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.singular_name,plural_name:x.plural_name}));
+}
+function setPicker(kind,item){
+ const map={brand:["brandSearch","detailBrand"],category:["categorySearch","detailCategory"],container_type:["containerTypeSearch","detailContainerType"]};
+ const [search,hidden]=map[kind];$(hidden).value=item?.name||"";$(search).value=item?.name||"";$(kind+"Results").innerHTML="";
+}
+function renderPicker(kind){
+ const map={brand:["brandSearch","brandResults","detailBrand"],category:["categorySearch","categoryResults","detailCategory"],container_type:["containerTypeSearch","containerTypeResults","detailContainerType"]};
+ const [inputId,resultId,hiddenId]=map[kind],input=$(inputId),box=$(resultId),q=normal(input.value),all=pickerData(kind),matches=all.filter(x=>normal(x.name).includes(q));
+ const selected=all.find(x=>normal(x.name)===normal($(hiddenId).value));
+ box.innerHTML="";
+ if(!q&&selected){box.innerHTML='<div class="global-picker-current">Selected: '+esc(selected.name)+'</div>';return;}
+ if(matches.length){
+  box.innerHTML=matches.map(x=>'<button type="button" class="global-picker-option" data-option="'+esc(x.id)+'">'+esc(x.name)+'</button>').join("");
+  box.querySelectorAll("[data-option]").forEach(b=>b.addEventListener("click",()=>setPicker(kind,all.find(x=>x.id===b.dataset.option))));
+ }else if(q){
+  box.innerHTML='<div class="global-picker-no-results">No matching '+(kind==="container_type"?"container types":kind==="brand"?"brands":"categories")+'.</div><button type="button" class="global-picker-create" data-create-option>Create “'+esc(input.value.trim())+'”</button>';
+  box.querySelector("[data-create-option]").addEventListener("click",()=>createOption(kind,input.value.trim()));
+ }else box.innerHTML='<div class="global-picker-no-results">Search to find an existing option.</div>';
+}
+async function createOption(kind,name){
+ let plural=null;if(kind==="container_type"){plural=window.prompt("Enter the plural form for "+name+". For example, Bottle → Bottles or Glass → Glasses.");if(!plural||!plural.trim())return;}
+ try{
+  const {data,error}=await db().rpc("create_global_catalogue_option",{p_kind:kind,p_name:name,p_plural_name:plural});
+  if(error)throw error;
+  await loadData();const all=pickerData(kind),item=all.find(x=>x.id===data.id);if(item)setPicker(kind,item);
+  detailSay("New "+(kind==="container_type"?"container type":kind)+" added to the global catalogue.","success");
+ }catch(e){detailSay(e.message||"Could not add this option.","error");}
+}
+function renderTagPicker(){
+ const q=normal($("tagSearch").value),box=$("tagResults"),matches=state.tags.filter(t=>t.active!==false&&normal(t.name).includes(q));
+ box.innerHTML="";
+ if(q&&matches.length){
+  box.innerHTML=matches.map(t=>'<label class="global-tag-result"><input type="checkbox" value="'+esc(t.id)+'" '+(state.selectedTags.has(t.id)?"checked":"")+'><span>'+esc(t.name)+'</span></label>').join("");
+  box.querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{if(i.checked)state.selectedTags.add(i.value);else state.selectedTags.delete(i.value);renderSelectedTags();}));
+ }else if(q){
+  box.innerHTML='<div class="global-picker-no-results">No matching global tags.</div><button type="button" class="global-picker-create" data-create-tag>Create “'+esc($("tagSearch").value.trim())+'”</button>';
+  box.querySelector("[data-create-tag]").addEventListener("click",createTag);
+ }else box.innerHTML='<div class="global-picker-no-results">Search for an existing global tag.</div>';
+ renderSelectedTags();
+}
+function renderSelectedTags(){
+ const selected=[...state.selectedTags].map(id=>state.tags.find(t=>t.id===id)).filter(Boolean);
+ $("selectedTags").innerHTML=selected.length?selected.map(t=>'<span class="global-selected-tag '+(t.active===false?"inactive":"")+'">'+esc(t.name)+(t.active===false?" (inactive)":"")+'</span>').join(""):'<span class="global-picker-no-results">No tags assigned.</span>';
+}
+async function createTag(){
+ const name=$("tagSearch").value.trim();if(!name)return;
+ try{
+  const {data,error}=await db().rpc("create_global_catalogue_option",{p_kind:"tag",p_name:name,p_plural_name:null});if(error)throw error;
+  await loadData();state.selectedTags.add(data.id);$("tagSearch").value="";renderTagPicker();detailSay("Global tag created and selected.","success");
+ }catch(e){detailSay(e.message||"Could not create tag.","error");}
+}
+function renderPacks(){
+ const list=$("packConfigurationList"),active=state.draftPacks.filter(p=>p.active);
+ if(!state.draftPacks.length)list.innerHTML='<div class="global-picker-no-results">No pack configurations have been added.</div>';
+ else list.innerHTML=state.draftPacks.map((p,i)=>{
+  return '<div class="global-pack-row '+(p.active?"":"is-inactive")+'"><label class="global-pack-active"><input type="checkbox" data-pack-active="'+i+'" '+(p.active?"checked":"")+'><span>Pack of <strong>'+esc(p.pack_size)+'</strong></span></label><span class="global-pack-status">'+(p.active?"Active":"Inactive")+'</span></div>';
+ }).join("");
+ list.querySelectorAll("[data-pack-active]").forEach(c=>c.addEventListener("change",()=>{state.draftPacks[Number(c.dataset.packActive)].active=c.checked;renderPacks();}));
+ $("packEditHint").textContent=active.length?active.length+" active configuration"+(active.length===1?"":"s"):"No active pack sizes";
+}
+function addPackSize(){
+ const n=Number($("newPackSize").value);if(!Number.isSafeInteger(n)||n<=0){detailSay("Enter a positive whole-number pack size.","error");return;}
+ if(state.draftPacks.some(p=>Number(p.pack_size)===n)){detailSay("That pack size already exists for this product. Select its existing configuration instead.","error");return;}
+ state.draftPacks.push({id:null,pack_size:n,label:"Pack of "+n,active:true});$("newPackSize").value="";renderPacks();detailSay("Pack of "+n+" added. Save the product to keep it.","success");
+}
+function setForm(product,isNew){
+ state.current=product||null;state.editing=Boolean(isNew);
+ const p=product||{},packs=product?packsFor(product):[];
+ state.draftPacks=packs.map(x=>({...x}));
+ state.selectedTags=new Set(product?state.productTags.filter(x=>x.product_id===product.id&&x.active).map(x=>x.tag_id):[]);
+ $("detailId").value=p.id||"Created when saved";
+ $("detailSku").value=p.sku||"";
+ $("detailDisplayName").value=p.display_name||p.name||"";
+ $("detailName").value=p.name||"";
+ $("detailDescription").value=p.description||"";
+ $("detailMinimumStock").value=p.minimum_stock??0;
+ $("detailUnitSize").value=p.unit_size??"";
+ $("detailUnitSizeUnit").value=p.unit_size_unit||"";
+ setPicker("container_type",p.container_type?{name:p.container_type}:null);
+ setPicker("brand",p.brand?{name:p.brand}:null);
+ const cat=state.categories.find(x=>x.id===p.category_id);setPicker("category",cat?{id:cat.id,name:cat.name}:null);
+ $("tagSearch").value="";
+ renderTagPicker();renderPacks();
+ $("detailTitle").textContent=isNew?"Add product":(p.display_name||p.name||"Product details");
+ $("detailSubtitle").textContent=isNew?"Create a new product in the global catalogue.":(p.active?"Active product":"Discontinued product");
+ $("detailLastUpdated").textContent=p.updated_at?new Date(p.updated_at).toLocaleString("en-GB",{dateStyle:"short",timeStyle:"short"}):"Not yet saved";
+ const total=product?totalFor(product):0,pl=product?pluralFor(product):"units",active=packs.filter(x=>x.active).sort((a,b)=>a.pack_size-b.pack_size),base=active[0]?.pack_size||0;
+ $("detailGlobalTotal").textContent=isNew?"—":total.toLocaleString("en-GB");
+ $("detailGlobalUnit").textContent=isNew?"":pl;
+ $("detailGlobalPacks").textContent=base?(isNew?"—":Math.floor(total/base).toLocaleString("en-GB")):"—";
+ $("detailGlobalLoose").textContent=base?(isNew?"—":(total%base).toLocaleString("en-GB")):(isNew?"—":total.toLocaleString("en-GB"));
+ $("detailFullPackLabel").textContent=base?"Equivalent full packs of "+base:"Equivalent full packs";
+ $("detailLooseLabel").textContent=base?"Remaining loose "+pl:"Loose "+pl;
+ $("globalLocationBreakdown").innerHTML=product?locationsFor(product).map(l=>'<div class="global-location-row"><span>'+esc(l.name)+'</span><strong>'+l.quantity.toLocaleString("en-GB")+' '+esc(pl)+'</strong></div>').join(""):'<div class="global-picker-no-results">Save the product to see its stock by location.</div>';
+ $("globalProductEditActions").hidden=!isNew;
+ $("editProductButton").hidden=isNew||!can("edit_products");
+ $("closeProductModal").hidden=false;
+ $("cancelProductEdit").textContent=isNew?"Cancel":"Cancel editing";
+ setDisabled(!isNew);
+ $("globalProductModal").classList.add("is-open");$("globalProductModal").setAttribute("aria-hidden","false");document.body.classList.add("global-product-modal-open");
+}
+function openProduct(id,isNew){const p=state.products.find(x=>x.id===id);if(!p&&!isNew)return;setForm(p,isNew);}
+function enterEdit(){if(!state.current||!can("edit_products"))return;state.editing=true;setDisabled(false);$("globalProductEditActions").hidden=false;$("editProductButton").hidden=true;$("detailSubtitle").textContent="Editing product details";detailSay("");}
+function closeModal(){if(state.busy)return;$("globalProductModal").classList.remove("is-open");$("globalProductModal").setAttribute("aria-hidden","true");document.body.classList.remove("global-product-modal-open");state.current=null;state.editing=false;}
+function cancelEdit(){if(!state.current){closeModal();return;}setForm(state.current,false);}
+async function saveProduct(e){
+ e.preventDefault();if(state.busy)return;
+ const isNew=!state.current,permission=isNew?"create_products":"edit_products";
+ if(!can(permission)){detailSay("You do not have permission to "+(isNew?"create":"edit")+" products.","error");return;}
+ const name=field("detailName"),displayName=field("detailDisplayName")||name,container=field("detailContainerType"),brand=field("detailBrand"),category=field("detailCategory"),size=field("detailUnitSize"),sizeUnit=field("detailUnitSizeUnit");
+ if(!name){detailSay("Enter a product name.","error");return;}
+ if((size&&!sizeUnit)||(!size&&sizeUnit)){detailSay("Enter both the unit size and its measurement, or leave both blank.","error");return;}
+ if(size&&(!Number.isFinite(Number(size))||Number(size)<=0)){detailSay("Unit size must be greater than zero.","error");return;}
+ if(!container){detailSay("Choose a container type.","error");return;}
+ const payload={name,display_name:displayName,sku:field("detailSku"),brand,category_id:category||null,description:field("detailDescription"),container_type:container,unit_size:size||null,unit_size_unit:sizeUnit||null,minimum_stock:Number(field("detailMinimumStock")||0),tag_ids:[...state.selectedTags],pack_sizes:state.draftPacks.map(p=>p.id?{id:p.id,active:Boolean(p.active)}:{pack_size:Number(p.pack_size),label:p.label,active:Boolean(p.active)})};
+ state.busy=true;$("saveGlobalProduct").disabled=true;$("saveGlobalProduct").textContent="Saving…";
+ try{
+  const {data,error}=await db().rpc("submit_product_change",{p_action:isNew?"create":"update",p_product_id:state.current?.id||null,p_payload:payload});if(error)throw error;
+  await loadData();
+  if(data?.status==="pending_approval"){closeModal();say("Product change submitted for approval.","success");return;}
+  const id=data?.product_id||state.current?.id;const p=state.products.find(x=>x.id===id);
+  if(p){setForm(p,false);detailSay(isNew?"Product added successfully.":"Product updated successfully.","success");}
+  say(isNew?"Product added successfully.":"Product updated successfully.","success");
+ }catch(err){console.error("Global Stock save failed",err);detailSay(err.message||"Could not save the product.","error");}
+ finally{state.busy=false;$("saveGlobalProduct").disabled=false;$("saveGlobalProduct").textContent=isNew?"Add product":"Save changes";}
+}
+async function refresh(){say("Loading Global Stock…","info");$("refreshGlobalStock").disabled=true;try{await loadData();say("Global Stock is up to date.","success");}catch(e){console.error(e);say(e.message||"Could not load Global Stock.","error");}finally{$("refreshGlobalStock").disabled=false;}}
+function bind(){
+ $("refreshGlobalStock").addEventListener("click",refresh);$("showAddProduct").addEventListener("click",()=>{if(can("create_products"))openProduct(null,true);});
+ $("globalProductSearch").addEventListener("input",renderList);$("globalCategoryFilter").addEventListener("change",renderList);$("globalStatusFilter").addEventListener("change",renderList);
+ $("globalStockList").addEventListener("click",e=>{const b=e.target.closest("[data-product]");if(b)openProduct(b.dataset.product,false);});
+ $("closeProductModal").addEventListener("click",closeModal);$("globalProductModal").querySelector("[data-close-product]").addEventListener("click",closeModal);
+ $("editProductButton").addEventListener("click",enterEdit);$("cancelProductEdit").addEventListener("click",cancelEdit);$("globalProductForm").addEventListener("submit",saveProduct);
+ $("addPackSizeButton").addEventListener("click",addPackSize);
+ $("containerTypeSearch").addEventListener("input",()=>renderPicker("container_type"));$("brandSearch").addEventListener("input",()=>renderPicker("brand"));$("categorySearch").addEventListener("input",()=>renderPicker("category"));$("tagSearch").addEventListener("input",renderTagPicker);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("globalProductModal").classList.contains("is-open"))closeModal();});
+}
+async function start(){bind();if(window.StockTrackerAuth?.getCurrentUser())await refresh();window.addEventListener("stocktracker:authenticated",refresh);window.addEventListener("stocktracker:permissionsloaded",refresh);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
