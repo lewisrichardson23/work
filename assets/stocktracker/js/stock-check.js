@@ -66,7 +66,7 @@ async function loadCountLocation(locationId){
    db.from("product_tags").select("tag_id,product_id,stock_tags(id,name,active)").eq("active",true).in("product_id",ids)
   ]);
   if(packs.error)throw packs.error;if(counts.error)throw counts.error;if(tags.error)throw tags.error;
-  lines.forEach(l=>{l.packSizes=(packs.data||[]).filter(p=>p.product_id===l.product_id&&p.active!==false);l.packCounts=(counts.data||[]).filter(c=>c.stock_count_line_id===l.id);});
+  lines.forEach(l=>{l.packCounts=(counts.data||[]).filter(c=>c.stock_count_line_id===l.id);l.packSizes=(packs.data||[]).filter(p=>p.product_id===l.product_id&&(p.active!==false||l.packCounts.some(c=>c.product_pack_size_id===p.id)));});
   window._stockCheckTagRows=tags.data||[];
   const tagMap=new Map();window._stockCheckTagRows.forEach(r=>{if(r.stock_tags?.id&&r.stock_tags.active!==false)tagMap.set(r.stock_tags.id,r.stock_tags);});
   countTags=[...tagMap.values()].sort((a,b)=>a.name.localeCompare(b.name));
