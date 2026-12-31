@@ -176,7 +176,7 @@ function setForm(product,isNew){
  $("globalProductEditActions").hidden=!isNew;
  $("globalProductViewActions").hidden=isNew||!p.active||!can("deactivate_products");
  $("discontinueProductButton").hidden=isNew||!p.active||!can("deactivate_products");
- $("manageGlobalTagsButton").hidden=!(can("edit_products")||can("deactivate_products"));
+ $("manageGlobalTagsButton").hidden=isNew||!(can("edit_products")||can("deactivate_products"));
  $("editProductButton").hidden=isNew||!p.active||!can("edit_products");
  $("closeProductModal").hidden=false;
  $("cancelProductEdit").textContent=isNew?"Cancel":"Cancel editing";
