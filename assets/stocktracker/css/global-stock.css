@@ -117,3 +117,5 @@ body.global-product-modal-open{overflow:hidden}
 .global-tag-products-using>div{padding:5px 0;border-bottom:1px solid var(--border-color,#e2e8f0)}
 .global-tag-products-using>div:last-child{border-bottom:0}
 .global-tag-history-note{margin:10px 0 0;font-size:12px!important}
+
+.global-stock-equivalent-note{margin:7px 2px 0;color:var(--text-muted,#64748b);font-size:11px;line-height:1.4}
