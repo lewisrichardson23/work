@@ -75,6 +75,13 @@ function setPicker(kind,item){
  const map={brand:["brandSearch","detailBrand","brandResults"],category:["categorySearch","detailCategory","categoryResults"],container_type:["containerTypeSearch","detailContainerType","containerTypeResults"]};
  const [search,hidden,results]=map[kind];$(hidden).value=kind==="category"?(item?.id||""):(item?.name||"");$(search).value=item?.name||"";$(results).innerHTML="";
 }
+function onPickerInput(kind){
+ const map={brand:["brandSearch","detailBrand"],category:["categorySearch","detailCategory"],container_type:["containerTypeSearch","detailContainerType"]};
+ const [search,hidden]=map[kind],all=pickerData(kind);
+ const current=kind==="category"?all.find(x=>x.id===$(hidden).value):all.find(x=>normal(x.name)===normal($(hidden).value));
+ if(normal($(search).value)!==normal(current?.name))$(hidden).value="";
+ renderPicker(kind);
+}
 function renderPicker(kind){
  const map={brand:["brandSearch","brandResults","detailBrand"],category:["categorySearch","categoryResults","detailCategory"],container_type:["containerTypeSearch","containerTypeResults","detailContainerType"]};
  const [inputId,resultId,hiddenId]=map[kind],input=$(inputId),box=$(resultId),q=normal(input.value),all=pickerData(kind),matches=all.filter(x=>normal(x.name).includes(q));
@@ -186,6 +193,9 @@ async function saveProduct(e){
  if(!can(permission)){detailSay("You do not have permission to "+(isNew?"create":"edit")+" products.","error");return;}
  const name=field("detailName"),displayName=field("detailDisplayName")||name,container=field("detailContainerType"),brand=field("detailBrand"),category=field("detailCategory"),size=field("detailUnitSize"),sizeUnit=field("detailUnitSizeUnit");
  if(!name){detailSay("Enter a product name.","error");return;}
+ if(field("brandSearch")&&!brand){detailSay("Select the existing brand or create it after checking the search results.","error");return;}
+ if(field("categorySearch")&&!category){detailSay("Select the existing category or create it after checking the search results.","error");return;}
+ if(field("containerTypeSearch")&&!container){detailSay("Select the existing container type or create it after checking the search results.","error");return;}
  if((size&&!sizeUnit)||(!size&&sizeUnit)){detailSay("Enter both the unit size and its measurement, or leave both blank.","error");return;}
  if(size&&(!Number.isFinite(Number(size))||Number(size)<=0)){detailSay("Unit size must be greater than zero.","error");return;}
  const payload={name,display_name:displayName,sku:field("detailSku"),brand,category_id:category||null,description:field("detailDescription"),container_type:container,unit_size:size||null,unit_size_unit:sizeUnit||null,minimum_stock:Number(field("detailMinimumStock")||0),tag_ids:[...state.selectedTags],pack_sizes:state.draftPacks.map(p=>p.id?{id:p.id,active:Boolean(p.active)}:{pack_size:Number(p.pack_size),label:p.label,active:Boolean(p.active)})};
@@ -260,7 +270,7 @@ function bind(){
  $("cancelTagDeactivation").addEventListener("click",()=>$("tagDeactivationPanel").hidden=true);
  $("confirmTagDeactivation").addEventListener("click",confirmTagDeactivation);
  $("discontinueProductButton").addEventListener("click",discontinueCurrentProduct);
- $("containerTypeSearch").addEventListener("input",()=>renderPicker("container_type"));$("brandSearch").addEventListener("input",()=>renderPicker("brand"));$("categorySearch").addEventListener("input",()=>renderPicker("category"));$("tagSearch").addEventListener("input",renderTagPicker);
+ $("containerTypeSearch").addEventListener("input",()=>onPickerInput("container_type"));$("brandSearch").addEventListener("input",()=>onPickerInput("brand"));$("categorySearch").addEventListener("input",()=>onPickerInput("category"));$("tagSearch").addEventListener("input",renderTagPicker);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("tagManagementModal").classList.contains("is-open"))closeTagManager();else if(e.key==="Escape"&&$("globalProductModal").classList.contains("is-open"))closeModal();});
 }
 async function start(){bind();if(window.StockTrackerAuth?.getCurrentUser())await refresh();window.addEventListener("stocktracker:authenticated",refresh);window.addEventListener("stocktracker:permissionsloaded",refresh);}
