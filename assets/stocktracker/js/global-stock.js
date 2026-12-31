@@ -65,7 +65,6 @@ function setDisabled(disabled){
  ["containerTypeSearch","brandSearch","categorySearch","tagSearch"].forEach(id=>$(id).disabled=disabled);
  $("addPackConfiguration").hidden=disabled;
  $("globalProductEditActions").hidden=disabled;
- $("editProductButton").hidden=disabled||!state.current||!can("edit_products");
 }
 function pickerData(kind){
  if(kind==="brand")return state.brands.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));
