@@ -129,7 +129,8 @@
 
     $("movementRequests").innerHTML = items.map(item => {
       const action = item.action_type === "addition" ? "Stock addition" : "Stock withdrawal";
-      const quantity = escapeHTML(item.quantity) + " " + escapeHTML(item.unit || "units");
+      const unitLabel = [item.container_type || item.unit, item.unit_size ? String(item.unit_size) + (item.unit_size_unit || "") : ""].filter(Boolean).join(" ") || "units";
+      const quantity = escapeHTML(item.quantity) + " " + escapeHTML(unitLabel);
       const reasonId = "movement-reason-" + item.id;
       return '<article class="approval-card">' +
         '<h3>' + action + ': ' + escapeHTML(item.product_name) + '</h3>' +
