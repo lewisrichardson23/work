@@ -170,7 +170,7 @@ function setForm(product,isNew){
  $("globalProductEditActions").hidden=!isNew;
  $("globalProductViewActions").hidden=isNew||!p.active||!can("deactivate_products");
  $("discontinueProductButton").hidden=isNew||!p.active||!can("deactivate_products");
- $("manageGlobalTagsButton").hidden=!(can("edit_products")||can("deactivate_products")||can("create_products"));
+ $("manageGlobalTagsButton").hidden=!(can("edit_products")||can("deactivate_products"));
  $("editProductButton").hidden=isNew||!can("edit_products");
  $("closeProductModal").hidden=false;
  $("cancelProductEdit").textContent=isNew?"Cancel":"Cancel editing";
@@ -211,7 +211,7 @@ function renderTagManager(){
  $("tagManagerList").querySelectorAll("[data-deactivate-tag]").forEach(b=>b.addEventListener("click",()=>beginTagDeactivation(b.dataset.deactivateTag)));
 }
 function openTagManager(){
- if(!(can("edit_products")||can("deactivate_products")||can("create_products")))return;
+ if(!(can("edit_products")||can("deactivate_products")))return;
  renderTagManager();$("tagDeactivationPanel").hidden=true;$("tagManagementModal").classList.add("is-open");$("tagManagementModal").setAttribute("aria-hidden","false");
 }
 function closeTagManager(){$("tagManagementModal").classList.remove("is-open");$("tagManagementModal").setAttribute("aria-hidden","true");state.pendingTagId=null;}
@@ -262,7 +262,7 @@ function bind(){
  $("confirmTagDeactivation").addEventListener("click",confirmTagDeactivation);
  $("discontinueProductButton").addEventListener("click",discontinueCurrentProduct);
  $("containerTypeSearch").addEventListener("input",()=>renderPicker("container_type"));$("brandSearch").addEventListener("input",()=>renderPicker("brand"));$("categorySearch").addEventListener("input",()=>renderPicker("category"));$("tagSearch").addEventListener("input",renderTagPicker);
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("globalProductModal").classList.contains("is-open"))closeModal();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("tagManagementModal").classList.contains("is-open"))closeTagManager();else if(e.key==="Escape"&&$("globalProductModal").classList.contains("is-open"))closeModal();});
 }
 async function start(){bind();if(window.StockTrackerAuth?.getCurrentUser())await refresh();window.addEventListener("stocktracker:authenticated",refresh);window.addEventListener("stocktracker:permissionsloaded",refresh);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
