@@ -83,6 +83,21 @@
     </form>
   </section>
 </div>
+<div id="tagManagementModal" class="global-product-modal" aria-hidden="true">
+  <div class="global-product-backdrop" data-close-tags></div>
+  <section class="global-product-card global-tag-manager-card" role="dialog" aria-modal="true" aria-labelledby="tagManagerTitle">
+    <div class="global-product-modal-top"><div class="global-product-modal-heading"><p class="global-product-eyebrow">GLOBAL CATALOGUE</p><h2 id="tagManagerTitle">Manage global tags</h2><p class="global-product-subtitle">Tags are shared across all products and locations.</p></div><button id="closeTagManager" type="button" class="global-icon-button" aria-label="Close tag manager">×</button></div>
+    <div id="tagManagerList" class="global-tag-manager-list"></div>
+    <section id="tagDeactivationPanel" class="global-tag-deactivation" hidden>
+      <h3 id="tagDeactivationTitle">Deactivate tag</h3>
+      <p id="tagDeactivationIntro"></p>
+      <div id="tagProductsUsing" class="global-tag-products-using"></div>
+      <div class="global-detail-field"><label for="tagReplacementSelect">Replacement global tag (optional)</label><select id="tagReplacementSelect"><option value="">Do not replace</option></select></div>
+      <p class="global-tag-history-note">If you choose a replacement, current product assignments will move to it. If you do not, existing assignments remain attached to the inactive tag. Historical records are never rewritten.</p>
+      <div class="global-editor-footer"><button id="cancelTagDeactivation" class="btn btn-secondary" type="button">Cancel</button><button id="confirmTagDeactivation" class="btn btn-danger" type="button">Deactivate tag</button></div>
+    </section>
+  </section>
+</div>
 <script src="/work/assets/stocktracker/js/update-check.js" defer></script>
 </body>
 </html>
