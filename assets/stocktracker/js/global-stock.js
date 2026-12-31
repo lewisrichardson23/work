@@ -73,8 +73,8 @@ function pickerData(kind){
  return state.containerTypes.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.singular_name,plural_name:x.plural_name}));
 }
 function setPicker(kind,item){
- const map={brand:["brandSearch","detailBrand"],category:["categorySearch","detailCategory"],container_type:["containerTypeSearch","detailContainerType"]};
- const [search,hidden]=map[kind];$(hidden).value=kind==="category"?(item?.id||""):(item?.name||"");$(search).value=item?.name||"";$(kind+"Results").innerHTML="";
+ const map={brand:["brandSearch","detailBrand","brandResults"],category:["categorySearch","detailCategory","categoryResults"],container_type:["containerTypeSearch","detailContainerType","containerTypeResults"]};
+ const [search,hidden,results]=map[kind];$(hidden).value=kind==="category"?(item?.id||""):(item?.name||"");$(search).value=item?.name||"";$(results).innerHTML="";
 }
 function renderPicker(kind){
  const map={brand:["brandSearch","brandResults","detailBrand"],category:["categorySearch","categoryResults","detailCategory"],container_type:["containerTypeSearch","containerTypeResults","detailContainerType"]};
@@ -171,7 +171,7 @@ function setForm(product,isNew){
  $("globalProductViewActions").hidden=isNew||!p.active||!can("deactivate_products");
  $("discontinueProductButton").hidden=isNew||!p.active||!can("deactivate_products");
  $("manageGlobalTagsButton").hidden=!(can("edit_products")||can("deactivate_products"));
- $("editProductButton").hidden=isNew||!can("edit_products");
+ $("editProductButton").hidden=isNew||!p.active||!can("edit_products");
  $("closeProductModal").hidden=false;
  $("cancelProductEdit").textContent=isNew?"Cancel":"Cancel editing";
  setDisabled(!isNew);
