@@ -119,3 +119,5 @@ body.global-product-modal-open{overflow:hidden}
 .global-tag-history-note{margin:10px 0 0;font-size:12px!important}
 
 .global-stock-equivalent-note{margin:7px 2px 0;color:var(--text-muted,#64748b);font-size:11px;line-height:1.4}
+
+.global-picker-option.is-inactive,.global-tag-result.is-inactive{display:flex;justify-content:space-between;gap:12px;opacity:.6;cursor:not-allowed}.global-picker-option.is-inactive small,.global-tag-result.is-inactive small{font-size:11px;color:var(--text-muted,#64748b);font-weight:700}
