@@ -64,7 +64,7 @@
         <div class="global-detail-field"><label for="detailMinimumStock">Minimum Stock</label><input id="detailMinimumStock" type="number" min="0" step="1" disabled></div>
         <div class="global-detail-field"><label for="detailUnitSize">Unit Size</label><input id="detailUnitSize" type="number" min="0.001" step="0.001" placeholder="e.g. 330" disabled></div>
         <div class="global-detail-field"><label for="detailUnitSizeUnit">Unit Size Unit</label><select id="detailUnitSizeUnit" disabled><option value="">Choose measurement</option><option value="ml">ml</option><option value="L">L</option><option value="g">g</option><option value="kg">kg</option><option value="cl">cl</option><option value="each">Each</option></select></div>
-        <div class="global-detail-field global-wide"><label>Global Tags</label><div class="global-tag-picker"><input id="tagSearch" type="search" placeholder="Search global tags" autocomplete="off" disabled><div id="tagResults" class="global-picker-results"></div><div id="selectedTags" class="global-selected-tags"></div></div></div>
+        <div class="global-detail-field global-wide"><label>Global Tags</label><button id="manageGlobalTagsButton" class="global-manage-tags-button" type="button" hidden>Manage global tags</button><div class="global-tag-picker"><input id="tagSearch" type="search" placeholder="Search global tags" autocomplete="off" disabled><div id="tagResults" class="global-picker-results"></div><div id="selectedTags" class="global-selected-tags"></div></div></div>
       </div>
 
       <div class="global-detail-section-title global-section-with-action"><span>PACK CONFIGURATIONS</span><span id="packEditHint"></span></div>
@@ -78,7 +78,7 @@
       </div>
       <details class="global-location-breakdown"><summary>Expand to see location breakdown</summary><div id="globalLocationBreakdown" class="global-location-list"></div></details>
       <div class="global-detail-last-updated"><span>Last updated</span><strong id="detailLastUpdated">—</strong></div>
-      <div id="globalProductEditActions" class="global-editor-footer" hidden><button id="cancelProductEdit" class="btn btn-secondary" type="button">Cancel</button><button id="saveGlobalProduct" class="btn btn-primary" type="submit">Save changes</button></div>
+      <div id="globalProductViewActions" class="global-editor-footer" hidden><button id="discontinueProductButton" class="btn btn-danger" type="button">Discontinue product</button></div>\n    <div id="globalProductEditActions" class="global-editor-footer" hidden><button id="cancelProductEdit" class="btn btn-secondary" type="button">Cancel</button><button id="saveGlobalProduct" class="btn btn-primary" type="submit">Save changes</button></div>
     </form>
   </section>
 </div>
