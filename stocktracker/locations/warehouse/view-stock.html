@@ -43,7 +43,7 @@
     </div>
     <div class="table-wrap stock-table-wrap">
       <table class="stock-table">
-        <thead><tr><th>Product</th><th>SKU</th><th>Quantity</th><th>Unit</th><th>Status</th></tr></thead>
+        <thead><tr><th>Product</th><th>SKU</th><th>Quantity</th><th>Container</th><th>Status</th></tr></thead>
         <tbody id="stockTableBody"><tr><td colspan="5">Loading stock...</td></tr></tbody>
       </table>
     </div>
@@ -85,7 +85,7 @@
             <td>${escapeHTML(p.name || "Unknown product")}</td>
             <td>${escapeHTML(p.sku || "—")}</td>
             <td>${quantity}</td>
-            <td>${escapeHTML(p.unit || "units")}</td>
+            <td>${escapeHTML([p.container_type, p.unit_size ? String(p.unit_size) + (p.unit_size_unit || "") : ""].filter(Boolean).join(" ") || "units")}</td>
             <td><span class="badge ${low ? "low" : "good"}">${low ? "Low stock" : "In stock"}</span></td>
           </tr>`;
         }).join("")
