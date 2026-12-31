@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const state={products:[],categories:[],brands:[],containerTypes:[],tags:[],productTags:[],packSizes:[],locations:[],stock:[],current:null,editing:false,busy:false,selectedTags:new Set(),draftPacks:[]};
+const state={products:[],categories:[],brands:[],containerTypes:[],tags:[],productTags:[],packSizes:[],locations:[],stock:[],current:null,editing:false,busy:false,selectedTags:new Set(),draftPacks:[],pendingTagId:null};
 const db=()=>window.stockTrackerDb;
 const perms=()=>window.StockTrackerPermissions;
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -197,14 +197,59 @@ async function saveProduct(e){
  }catch(err){console.error("Global Stock save failed",err);detailSay(err.message||"Could not save the product.","error");}
  finally{state.busy=false;$("saveGlobalProduct").disabled=false;$("saveGlobalProduct").textContent=isNew?"Add product":"Save changes";}
 }
-async function refresh(){say("Loading Global Stock…","info");$("refreshGlobalStock").disabled=true;try{await loadData();say("Global Stock is up to date.","success");}catch(e){console.error(e);say(e.message||"Could not load Global Stock.","error");}finally{$("refreshGlobalStock").disabled=false;}}
+
+function renderTagManager(){
+ const rows=state.tags.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ $("tagManagerList").innerHTML=rows.length?rows.map(t=>{
+  const used=state.productTags.filter(x=>x.tag_id===t.id&&x.active).length;
+  return '<div class="global-tag-manager-row"><div><strong>'+esc(t.name)+'</strong><small>'+used+' product'+(used===1?"":"s")+' using this tag'+(t.active===false?" · Inactive":"")+'</small></div>'+(t.active===false?'<span class="global-tag-inactive-label">Inactive</span>':'<button type="button" class="btn btn-secondary btn-small" data-deactivate-tag="'+esc(t.id)+'">Deactivate</button>')+'</div>';
+ }).join(""):'<div class="global-picker-no-results">No global tags have been created.</div>';
+ $("tagManagerList").querySelectorAll("[data-deactivate-tag]").forEach(b=>b.addEventListener("click",()=>beginTagDeactivation(b.dataset.deactivateTag)));
+}
+function openTagManager(){
+ if(!(can("edit_products")||can("deactivate_products")||can("create_products")))return;
+ renderTagManager();$("tagDeactivationPanel").hidden=true;$("tagManagementModal").classList.add("is-open");$("tagManagementModal").setAttribute("aria-hidden","false");
+}
+function closeTagManager(){$("tagManagementModal").classList.remove("is-open");$("tagManagementModal").setAttribute("aria-hidden","true");state.pendingTagId=null;}
+function beginTagDeactivation(id){
+ const tag=state.tags.find(t=>t.id===id);if(!tag||tag.active===false)return;state.pendingTagId=id;
+ const products=state.productTags.filter(x=>x.tag_id===id&&x.active).map(x=>state.products.find(p=>p.id===x.product_id)).filter(Boolean);
+ $("tagDeactivationTitle").textContent='Deactivate "'+tag.name+'"';
+ $("tagDeactivationIntro").textContent=products.length?"The following products currently use this tag. Would you like to replace it with another global tag?":"No products currently use this tag. You can safely deactivate it.";
+ $("tagProductsUsing").innerHTML=products.length?products.map(p=>'<div>'+esc(p.display_name||p.name)+'</div>').join(""):'<div class="global-picker-no-results">No products are using this tag.</div>';
+ $("tagReplacementSelect").innerHTML='<option value="">Do not replace</option>'+state.tags.filter(t=>t.active!==false&&t.id!==id).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join("");
+ $("confirmTagDeactivation").textContent=products.length?"Deactivate tag":"Deactivate tag";
+ $("tagDeactivationPanel").hidden=false;
+}
+async function confirmTagDeactivation(){
+ const id=state.pendingTagId;if(!id)return;const replacement=$("tagReplacementSelect").value||null;
+ const tag=state.tags.find(t=>t.id===id);const count=state.productTags.filter(x=>x.tag_id===id&&x.active).length;
+ const promptText=replacement?"Replace "+tag.name+" with "+state.tags.find(t=>t.id===replacement)?.name+" on "+count+" products, then deactivate the old tag?":"Deactivate "+tag.name+" without replacing it? Existing product assignments will remain attached to the inactive tag.";
+ if(!window.confirm(promptText))return;
+ $("confirmTagDeactivation").disabled=true;
+ try{
+  const {error}=await db().rpc("deactivate_global_tag",{p_tag_id:id,p_replacement_tag_id:replacement});if(error)throw error;
+  await loadData();closeTagManager();if(state.current){const fresh=state.products.find(p=>p.id===state.current.id);if(fresh)setForm(fresh,false);}
+  say("Global tag deactivated. "+(replacement?"Current product assignments were replaced.":"Existing assignments were retained for historical consistency."),"success");
+ }catch(e){detailSay(e.message||"Could not deactivate the tag.","error");}
+ finally{$("confirmTagDeactivation").disabled=false;}
+}
+async function discontinueCurrentProduct(){
+ const p=state.current;if(!p||!p.active||!can("deactivate_products"))return;
+ if(!window.confirm('Discontinue "'+(p.display_name||p.name)+'"? The product record, stock and history will be retained.'))return;
+ try{
+  const {data,error}=await db().rpc("submit_product_change",{p_action:"deactivate",p_product_id:p.id,p_payload:{}});if(error)throw error;
+  closeModal();await loadData();say(data?.status==="pending_approval"?"Product discontinuation submitted for approval.":"Product discontinued. Its record and history have been retained.","success");
+ }catch(e){detailSay(e.message||"Could not discontinue the product.","error");}
+}
+\nasync function refresh(){say("Loading Global Stock…","info");$("refreshGlobalStock").disabled=true;try{await loadData();say("Global Stock is up to date.","success");}catch(e){console.error(e);say(e.message||"Could not load Global Stock.","error");}finally{$("refreshGlobalStock").disabled=false;}}
 function bind(){
  $("refreshGlobalStock").addEventListener("click",refresh);$("showAddProduct").addEventListener("click",()=>{if(can("create_products"))openProduct(null,true);});
  $("globalProductSearch").addEventListener("input",renderList);$("globalCategoryFilter").addEventListener("change",renderList);$("globalStatusFilter").addEventListener("change",renderList);
  $("globalStockList").addEventListener("click",e=>{const b=e.target.closest("[data-product]");if(b)openProduct(b.dataset.product,false);});
  $("closeProductModal").addEventListener("click",closeModal);$("globalProductModal").querySelector("[data-close-product]").addEventListener("click",closeModal);
  $("editProductButton").addEventListener("click",enterEdit);$("cancelProductEdit").addEventListener("click",cancelEdit);$("globalProductForm").addEventListener("submit",saveProduct);
- $("addPackSizeButton").addEventListener("click",addPackSize);
+ $("addPackSizeButton").addEventListener("click",addPackSize);\n $("manageGlobalTagsButton").addEventListener("click",openTagManager);\n $("closeTagManager").addEventListener("click",closeTagManager);\n $("tagManagementModal").querySelector("[data-close-tags]").addEventListener("click",closeTagManager);\n $("cancelTagDeactivation").addEventListener("click",()=>$("tagDeactivationPanel").hidden=true);\n $("confirmTagDeactivation").addEventListener("click",confirmTagDeactivation);\n $("discontinueProductButton").addEventListener("click",discontinueCurrentProduct);
  $("containerTypeSearch").addEventListener("input",()=>renderPicker("container_type"));$("brandSearch").addEventListener("input",()=>renderPicker("brand"));$("categorySearch").addEventListener("input",()=>renderPicker("category"));$("tagSearch").addEventListener("input",renderTagPicker);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("globalProductModal").classList.contains("is-open"))closeModal();});
 }
