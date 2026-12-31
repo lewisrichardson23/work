@@ -12,8 +12,8 @@
 - [x] Store each counted pack configuration and its pack-size snapshot in stock_count_line_pack_counts, alongside the calculated individual-container total. Preserve existing count lines and drafts.
 - [x] Keep Global Stock totals calculated from stock_levels; do not add a separately editable global quantity. Collapse the location breakdown by default.
 - [x] Show equivalent full packs and loose containers using the smallest active pack configuration. These are mathematical equivalents, not a record of physically sealed packs; actual sealed-pack balances are not yet tracked.
-- [x] Apply database RLS to the new catalogue and count-breakdown tables. Restrict catalogue and counting mutations to permission-checked RPCs; direct browser writes are not enabled.
-- [ ] Test the V0.1.0 Global Stock and Stock Check interfaces on iPhone and desktop, including create/edit, search-before-create, tag replacement/deactivation, multiple pack sizes, mixed-pack counts, draft resume and approval.
+- [x] Apply database RLS to the new catalogue and count-breakdown tables. Revoke direct anon/authenticated INSERT/UPDATE/DELETE/TRUNCATE grants; use permission-checked RPCs only. Direct catalogue creation/deactivation RPCs also enforce the relevant no-approval permission setting.
+- [x] Update the existing location stock, Add Stock, Withdraw Stock and stock-approval interfaces to use container type and unit-size metadata instead of the removed products.unit field.\n- [ ] Test the V0.1.0 Global Stock and Stock Check interfaces on iPhone and desktop, including create/edit, search-before-create, tag replacement/deactivation, multiple pack sizes, mixed-pack counts, draft resume and approval.
 - [ ] If actual sealed-pack balances are required later, extend location stock balances and movement history to retain physical pack counts as well as individual-container totals.
 
 ### Global Stock and product lifecycle — agreed 2026-12-30
