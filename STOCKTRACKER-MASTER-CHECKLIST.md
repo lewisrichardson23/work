@@ -1,3 +1,21 @@
+### Global Stock detail, global tags and multiple pack configurations — V0.1.0, 2026-12-31
+
+- [x] Replace the Global Stock table with a mobile-friendly product list matching Stock Checks: product display name, a blank secondary SKU line, and calculated global stock quantity.
+- [x] Open a product detail overlay on selection. Keep the close button at the top-right and the edit pencil directly beneath it. Product fields are read-only until editing is enabled; ID, global stock, location quantities and last-updated information remain read-only.
+- [x] Include SKU, display name, name, description, container type, brand, category, minimum stock, unit size and unit-size measurement, global tags and pack configurations in the product detail interface.
+- [x] Require search-first selection for container types, brands, categories and global tags. Only offer creation when the search has no matching result. Store container singular and plural forms explicitly; do not guess plurals by appending letters.
+- [x] Keep global tags in the shared catalogue. Migrate the 12 unique product/tag associations represented by the existing 28 location-specific tag links into product_tags; retain old location-tag records for compatibility while the new app uses global assignments.
+- [x] Add global tag deactivation review: list every product currently using the tag and offer an existing replacement tag. Replacements update current assignments only; without a replacement, existing links remain attached to the inactive tag. Retain historical tag-assignment rows.
+- [x] Move pack configurations out of products into product_pack_sizes, allowing multiple active sizes per product (for example 24 and 36). Retain configuration records when deactivated.
+- [x] Remove unit, pack_size and pack_unit from products. Add display_name, unit_size and unit_size_unit; keep container_type as the singular container name.
+- [x] Update Stock Check so the count modal has one full-pack input for every active pack configuration and one loose-container input. Calculate the total in individual containers and display the stored plural form (for example Bottles or Glasses).
+- [x] Store each counted pack configuration and its pack-size snapshot in stock_count_line_pack_counts, alongside the calculated individual-container total. Preserve existing count lines and drafts.
+- [x] Keep Global Stock totals calculated from stock_levels; do not add a separately editable global quantity. Collapse the location breakdown by default.
+- [x] Show equivalent full packs and loose containers using the smallest active pack configuration. These are mathematical equivalents, not a record of physically sealed packs; actual sealed-pack balances are not yet tracked.
+- [x] Apply database RLS to the new catalogue and count-breakdown tables. Restrict catalogue and counting mutations to permission-checked RPCs; direct browser writes are not enabled.
+- [ ] Test the V0.1.0 Global Stock and Stock Check interfaces on iPhone and desktop, including create/edit, search-before-create, tag replacement/deactivation, multiple pack sizes, mixed-pack counts, draft resume and approval.
+- [ ] If actual sealed-pack balances are required later, extend location stock balances and movement history to retain physical pack counts as well as individual-container totals.
+
 ### Global Stock and product lifecycle — agreed 2026-12-30
 
 - [x] Add homepage Stock Checks and Global Stock tiles side by side, matching the location tile dimensions and styling.
@@ -121,11 +139,11 @@
 - [x] Hide the starting-location selector during counting. The counting stage shows the current location, tag filters, search, product cards and location progress.
 - [x] Add a persistent server-side multi-location stock-check session, selected-product records, per-location count records and secure RPCs to create, complete and submit the session.
 - [x] Require every accessible location holding one or more selected products to be counted before final submission. Submit the whole session in one database transaction; if any location requires approval, all location counts remain pending and no part of that session is applied early.
-- [x] Seed the existing catalogue with a Drinks tag and tags from the current product group_value values; associate these tags with the existing active product/location assignments (7 tags and 28 associations).
+- [x] Seed the global tag catalogue with 7 tags and migrate 12 unique product/tag assignments from the existing 28 location-specific links into the new global product_tags table.
 - [ ] Add session-level grouping to the Management approval interface so approvers can review and approve/reject a multi-location session as one unit. The current session submission creates the location count records for the existing approval queue.
-- [ ] Ensure future product creation/assignment automatically creates and associates the appropriate category and brand tags, including brands such as Fanta and Fentimans when those products are added.
+- [x] Add controlled brand, category and container-type catalogues; brand and category are separate from global tags. Product creation/editing supports search-first global tag assignment and only offers a new tag when no matching result exists.
 - [ ] Browser-test the setup tag dropdown, product selection, each location's count, draft resume, final submission, atomic approval behaviour and both themes on iPhone and desktop. JavaScript syntax and static element-ID checks have passed; live browser interaction has not yet been tested.
-- [ ] Extend stock balances and movements to retain the full-pack/loose breakdown as well as the calculated individual-unit total.
+- [ ] Extend location stock balances and movement history to retain physical pack/loose balances as well as the canonical individual-container total. The current count-line breakdown is retained separately; Global Stock currently displays equivalent packs, not actual sealed-pack balances.
 
 ### Previous single-location Stock Check implementation — superseded 2026-12-30
 
@@ -136,11 +154,11 @@
 - [x] Open a modal over the product list with a dimmed and blurred background.
 - [x] Populate the pack-size dropdown only from the product's saved `products.pack_size` value. The current catalogue supports one saved pack size per product; no pack size means full-pack entry and its selector are disabled.
 - [x] Put Full Packs and Loose Bottles inputs side by side. Unentered quantities remain blank; an explicitly entered zero is valid.
-- [x] Calculate the total automatically as (full packs × saved pack size) + loose bottles and display it prominently.
+- [x] Calculate the total automatically as the sum of (full packs × each configuration size) plus loose containers, and display the individual-container total prominently.
 - [x] Make Confirm a large, touch-friendly action at the bottom right. On confirmation, save the pack/loose breakdown and calculated individual-unit total to the count line, mark the product counted and close the modal.
 - [x] Show count progress, counted/total products and completion percentage; prevent review/submission while any product is uncounted.
 - [x] Connect review and submission to the existing secure stock-count approval workflow. Existing approval rules remain server-enforced.
-- [~] The full-pack/loose breakdown is retained on each stock-count line. The current stock balance and movement tables still store the calculated total as an integer; extending those records to preserve the pack/loose split remains outstanding.
+- [x] Retain each pack configuration count and its pack-size snapshot in stock_count_line_pack_counts; stock_count_lines.counted_quantity remains the canonical individual-container total. Physical pack/loose balances in stock_levels and stock_movements remain outstanding.
 - [ ] Test the complete flow on iPhone and desktop, including location switching, refresh/resume, zero quantities, products with and without saved pack sizes, approval-required counts and automatic approval.
 - [ ] Add durable offline/IndexedDB recovery and cross-user overlapping product/location draft protection; the current page relies on the server-side draft and saves each product when Confirm is pressed.
 
@@ -249,8 +267,8 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [x] Seeded Level 1 Staff with all three product permissions disabled.
 - [x] Seeded Level 2 Team Leaders with Create enabled without approval; Edit and Deactivate enabled with approval required.
 - [x] Seeded Level 3 Head Chef and Deputy Manager with all three permissions enabled without approval. Manager/Admin retain their fixed higher authority.
-- [x] Added product metadata fields: brand, description, controlled container type, optional pack size/unit, created_by and updated_by. Existing product fields and stock relationships were retained.
-- [x] Added a global stock-tag catalogue and product/location/tag association table. Brand names are automatically added to the global tag catalogue when a product is created or its brand is supplied during an edit.
+- [x] Added product metadata fields including brand, description, controlled container type, created_by and updated_by. The V0.1.0 redesign moved pack configurations to product_pack_sizes and replaced the old product unit/pack fields with display name and unit-size metadata.
+- [x] The initial schema added a global stock-tag catalogue and location-specific associations. V0.1.0 added global product_tags assignments and migrated existing associations. Brands are now managed in a separate catalogue and are not automatically converted into tags.
 - [x] Added `product_change_requests` with requester, action, proposed payload, product version snapshot, status and reviewer details.
 - [x] Added server-side `submit_product_change` and `review_product_change` RPCs. Pending edits/deactivations do not change live product rows; Level 3+ can review requests across FOH/BOH; self-approval is blocked; stale product versions are rejected; submissions and decisions are logged to backend management/audit history.
 - [x] Added database uniqueness protection against duplicate pending product creates using the same SKU/barcode, alongside the one-pending-change-per-existing-product constraint. This also protects against concurrent submissions.
@@ -262,7 +280,9 @@ The agreed model below is now seeded in Supabase and enforced by database functi
 - [ ] Update Manager Permission Settings UI to display the three new product permissions and show each Approval required setting only while its permission is enabled.
 - [ ] Test the full workflow in the browser with Level 1, Level 2, Level 3, Manager and Admin accounts, including cross-department review, duplicate SKU/barcode, stale edits, rejection and inactive products.
 
-### Global product catalogue and location-specific tags — agreed design (2026-12-29; implementation outstanding)
+### Earlier global product catalogue and location-specific tags proposal — superseded 2026-12-31
+
+The location-specific tag model below is retained as historical planning context only. V0.1.0 replaces it with global product tags shared across all locations.
 
 - [ ] Maintain one global catalogue of products. Each real-world product has one canonical global record and can be assigned to multiple locations; stock quantities and stock movements remain location-specific.
 - [ ] Store these global product fields: unique Product ID; product name; brand; optional SKU/barcode; base unit; optional pack size and pack unit; optional description; active status; created-at and updated-at timestamps; and **created-by** user/profile reference.
