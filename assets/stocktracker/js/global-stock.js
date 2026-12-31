@@ -67,9 +67,9 @@ function setDisabled(disabled){
  $("globalProductEditActions").hidden=disabled;
 }
 function pickerData(kind){
- if(kind==="brand")return state.brands.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));
- if(kind==="category")return state.categories.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.name}));
- return state.containerTypes.filter(x=>x.active!==false).map(x=>({id:x.id,name:x.singular_name,plural_name:x.plural_name}));
+ if(kind==="brand")return state.brands.map(x=>({id:x.id,name:x.name,active:x.active}));
+ if(kind==="category")return state.categories.map(x=>({id:x.id,name:x.name,active:x.active}));
+ return state.containerTypes.map(x=>({id:x.id,name:x.singular_name,plural_name:x.plural_name,active:x.active}));
 }
 function setPicker(kind,item){
  const map={brand:["brandSearch","detailBrand","brandResults"],category:["categorySearch","detailCategory","categoryResults"],container_type:["containerTypeSearch","detailContainerType","containerTypeResults"]};
@@ -89,7 +89,7 @@ function renderPicker(kind){
  box.innerHTML="";
  if(!q&&selected){box.innerHTML='<div class="global-picker-current">Selected: '+esc(selected.name)+'</div>';return;}
  if(matches.length){
-  box.innerHTML=matches.map(x=>'<button type="button" class="global-picker-option" data-option="'+esc(x.id)+'">'+esc(x.name)+'</button>').join("");
+  box.innerHTML=matches.map(x=>x.active===false?'<div class="global-picker-option is-inactive">'+esc(x.name)+' <small>Inactive</small></div>':'<button type="button" class="global-picker-option" data-option="'+esc(x.id)+'">'+esc(x.name)+'</button>').join("");
   box.querySelectorAll("[data-option]").forEach(b=>b.addEventListener("click",()=>setPicker(kind,all.find(x=>x.id===b.dataset.option))));
  }else if(q){
   box.innerHTML='<div class="global-picker-no-results">No matching '+(kind==="container_type"?"container types":kind==="brand"?"brands":"categories")+'.</div><button type="button" class="global-picker-create" data-create-option>Create “'+esc(input.value.trim())+'”</button>';
@@ -106,10 +106,10 @@ async function createOption(kind,name){
  }catch(e){detailSay(e.message||"Could not add this option.","error");}
 }
 function renderTagPicker(){
- const q=normal($("tagSearch").value),box=$("tagResults"),matches=state.tags.filter(t=>t.active!==false&&normal(t.name).includes(q));
+ const q=normal($("tagSearch").value),box=$("tagResults"),matches=state.tags.filter(t=>normal(t.name).includes(q));
  box.innerHTML="";
  if(q&&matches.length){
-  box.innerHTML=matches.map(t=>'<label class="global-tag-result"><input type="checkbox" value="'+esc(t.id)+'" '+(state.selectedTags.has(t.id)?"checked":"")+'><span>'+esc(t.name)+'</span></label>').join("");
+  box.innerHTML=matches.map(t=>t.active===false?'<div class="global-tag-result is-inactive"><span>'+esc(t.name)+'</span><small>Inactive</small></div>':'<label class="global-tag-result"><input type="checkbox" value="'+esc(t.id)+'" '+(state.selectedTags.has(t.id)?"checked":"")+'><span>'+esc(t.name)+'</span></label>').join("");
   box.querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{if(i.checked)state.selectedTags.add(i.value);else state.selectedTags.delete(i.value);renderSelectedTags();}));
  }else if(q){
   box.innerHTML='<div class="global-picker-no-results">No matching global tags.</div><button type="button" class="global-picker-create" data-create-tag>Create “'+esc($("tagSearch").value.trim())+'”</button>';
