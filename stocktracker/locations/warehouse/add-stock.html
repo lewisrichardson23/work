@@ -83,7 +83,7 @@
 
     const { data, error } = await db
       .from("product_locations")
-      .select("product_id, products(id,name,sku,unit,active)")
+      .select("product_id, products(id,name,sku,container_type,unit_size,unit_size_unit,active)")
       .eq("location_id", location.id)
       .eq("is_active", true);
 
