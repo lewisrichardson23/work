@@ -86,7 +86,7 @@ function openModal(id){
  const saved=new Map(activeLine.packCounts.map(x=>[x.product_pack_size_id,x.full_packs_counted]));
  $("packCountsContainer").innerHTML=activeLine.packSizes.length?activeLine.packSizes.map((pack,i)=>{
   const count=saved.has(pack.id)?saved.get(pack.id):"";
-  return '<div class="form-group stock-check-pack-count-row"><label for="packCount'+i+'">Full packs of '+esc(pack.pack_size)+'</label><div class="stock-check-pack-input-wrap"><input id="packCount'+i+'" class="stock-check-pack-input" data-pack-id="'+esc(pack.id)+'" data-pack-size="'+esc(pack.pack_size)+'" type="number" min="0" step="1" inputmode="numeric" value="'+esc(count)+'" placeholder="0"><span>× '+esc(pack.pack_size)+'</span></div></div>';
+  return '<div class="form-group stock-check-pack-count-row"><label for="packCount'+i+'">Full packs of '+esc(pack.pack_size)+'</label><div class="stock-check-pack-input-wrap"><input id="packCount'+i+'" class="stock-check-pack-input" data-pack-id="'+esc(pack.id)+'" data-pack-size="'+esc(pack.pack_size)+'" type="number" min="0" step="1" inputmode="numeric" value="'+esc(count)+'" placeholder="0"></div></div>';
  }).join(""):'<p class="stock-check-help">No pack configurations are set up for this product. Enter the loose quantity below.</p>';
  $("looseQuantityLabel").textContent="Loose "+plural;$("calculatedTotalLabel").textContent="Total "+plural;
  $("looseQuantityInput").value=activeLine.loose_quantity_counted??(activeLine.counted_quantity??"");
